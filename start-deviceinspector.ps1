@@ -554,6 +554,8 @@ function Start-BackgroundWork {
     Update-ControlState
     $txtProgressTitle.Text = $Title
     $txtProgressStep.Text  = $Step
+    # Cancel is disabled while a change runs. Every new work starts with it enabled.
+    $btnCancelWork.IsEnabled = $true
     $progressOverlay.Visibility = [System.Windows.Visibility]::Visible
     Set-StatusText ($Title + '...')
 

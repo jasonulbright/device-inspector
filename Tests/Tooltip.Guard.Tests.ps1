@@ -6,7 +6,8 @@
 #   1. Each x:Name of the audit list exists once in the XAML of the app, and the control has a ToolTip attribute.
 #   2. The tooltip is not empty, holds ASCII only, ends with a period and has at most 160 characters.
 #
-# A control that gets its tooltip from code (a context menu item, or a button that shows the reason it is off) is not in the list.
+# A button that gets its tooltip from code (it shows the reason it is off) is not in the list. A context menu item has a
+# tooltip in the XAML; the code replaces it when the menu opens.
 
 BeforeAll {
     $script:TtRepoRoot = Split-Path -Parent $PSScriptRoot
@@ -18,7 +19,8 @@ BeforeAll {
     $script:TtAudited = @(
         'txtDevice', 'txtListName', 'txtListCollection', 'txtAppFilter', 'btnCancelWork',
         'btnCatConnection', 'btnCatAbout', 'txtSmsProvider', 'txtSiteCode',
-        'btnActionRun', 'btnActionDryRun', 'btnWait', 'btnCloseAnyway'
+        'btnActionRun', 'btnActionDryRun', 'btnWait', 'btnCloseAnyway',
+        'menuUninstallApp', 'menuRepairApp', 'menuInstallSelected', 'menuInstallAll', 'menuRemoveCollection', 'menuAddCollection'
     )
 
     # Every XAML document of the app: MainWindow.xaml and the XAML here-strings of the start script.
@@ -101,5 +103,14 @@ Describe 'Tooltip guard' {
         @(Get-TtTextProblem -Name 'a' -Tip 'No period').Count | Should -Be 1
         @(Get-TtTextProblem -Name 'a' -Tip (('x' * 161) + '.')).Count | Should -Be 1
         @(Get-TtTextProblem -Name 'a' -Tip 'Good tip.').Count | Should -Be 0
+    }
+}
+
+Describe 'Every context menu item has a tooltip before the menu opens' {
+    It 'gives each MenuItem of MainWindow.xaml a ToolTip' {
+        [xml]$x = Get-Content -LiteralPath (Join-Path $script:TtRepoRoot 'MainWindow.xaml') -Raw
+        $items = @($x.SelectNodes('//*') | Where-Object { $_.LocalName -eq 'MenuItem' })
+        $items.Count | Should -BeGreaterThan 0
+        @($items | Where-Object { -not $_.GetAttribute('ToolTip') } | ForEach-Object { $_.GetAttribute('Header') }) | Should -BeNullOrEmpty
     }
 }

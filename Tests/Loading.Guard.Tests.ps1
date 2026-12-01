@@ -1,5 +1,7 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
 # Guard for the load robustness (Q-47): the load can be cancelled. It parses the files and opens no window.
+[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'The extracted start script functions read the stand-in controls through scope.')]
+param ()
 
 BeforeAll {
     $script:Root = Split-Path -Parent $PSScriptRoot
@@ -53,5 +55,37 @@ Describe 'A collection change is not cut off by Cancel or Close (Q-143)' {
     It 'keeps the window open while a change runs' {
         $closing = [regex]::Match($script:Shell, '(?s)\$window\.Add_Closing\(\{.*?\r?\n\}\)').Value
         $closing | Should -Match '(?s)if \(\$script:SiteChangeRunning\) \{\s*\$e\.Cancel = \$true'
+    }
+}
+
+Describe 'Cancel is enabled again for the next background work' {
+    It 'enables the button when new work starts, after Cancel disabled it during a change' {
+        Add-Type -AssemblyName WindowsBase, PresentationCore, PresentationFramework
+        . ([scriptblock]::Create((Get-FunctionText -Name 'Start-BackgroundWork')))
+        . ([scriptblock]::Create((Get-FunctionText -Name 'Invoke-CancelWork')))
+        function Initialize-BgRunspace { }
+        function Stop-BackgroundWork { }
+        function Update-ControlState { }
+        function Set-StatusText { param($Text) $null = $Text }
+        function Add-LogLine { param($Message) $null = $Message }
+        $btnCancelWork = [pscustomobject]@{ IsEnabled = $true }
+        $txtProgressTitle = [pscustomobject]@{ Text = '' }
+        $txtProgressStep = [pscustomobject]@{ Text = '' }
+        $progressOverlay = [pscustomobject]@{ Visibility = [System.Windows.Visibility]::Collapsed }
+        $script:BgRunspace = [runspacefactory]::CreateRunspace()
+        $script:BgRunspace.Open()
+        try {
+            $work = { param($A, $State) $null = $A; $State.Done = $true }
+            Start-BackgroundWork -Title 'Change' -Step 'one' -Arguments @{} -Work $work -OnDone { }
+            $script:BgTimer.Stop()
+            $script:SiteChangeRunning = $true
+            Invoke-CancelWork
+            $btnCancelWork.IsEnabled | Should -BeFalse
+            $script:SiteChangeRunning = $false
+            Start-BackgroundWork -Title 'Read' -Step 'two' -Arguments @{} -Work $work -OnDone { }
+            $script:BgTimer.Stop()
+            $btnCancelWork.IsEnabled | Should -BeTrue
+        }
+        finally { $script:BgRunspace.Dispose() }
     }
 }

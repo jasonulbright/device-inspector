@@ -9,6 +9,10 @@ All notable changes to Device Inspector are documented in this file.
 - Cancel no longer stops a collection change in the middle, and no longer says that nothing was changed. The change finishes and shows its result.
 - The window does not close while a collection change runs.
 
+### Added
+
+- Tooltips for the context menu items before the menu opens.
+
 ## [2026.11.22.0020] - 2026-11-22
 
 ## 1 change: data per site under the data folder
