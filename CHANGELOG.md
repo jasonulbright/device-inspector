@@ -4,6 +4,11 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Cancel no longer stops a collection change in the middle, and no longer says that nothing was changed. The change finishes and shows its result.
+- The window does not close while a collection change runs.
+
 ## [2026.11.22.0020] - 2026-11-22
 
 ## 1 change: data per site under the data folder

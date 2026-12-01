@@ -583,10 +583,20 @@ function Start-BackgroundWork {
 # Cancel stops the running read. The cancel flag lets a worker that reads it stop at its next step; the pipeline is stopped
 # without blocking the window, and the background runspace is dropped, so that the next read never queues behind a call
 # that is stuck on an unresponsive provider.
+# True while a collection change of the site runs in the background. Cancel and Close do not cut it off.
+$script:SiteChangeRunning = $false
+
 function Invoke-CancelWork {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification='Stops ephemeral background work only.')]
     param()
     if (-not $script:IsBusy -or -not $script:BgPowerShell) { return }
+    if ($script:SiteChangeRunning) {
+        # A change to the site is never stopped in the middle. It finishes and its result is reported.
+        $btnCancelWork.IsEnabled = $false
+        Add-LogLine 'Cancel: a collection change is running. It is not stopped. Its result shows when it ends.'
+        Set-StatusText 'A collection change is running. Its result shows when it ends.'
+        return
+    }
     if ($script:BgState) { $script:BgState['Cancel'] = $true }
     Stop-BackgroundWork
     Close-SuiteBgRunspace -Runspace $script:BgRunspace
@@ -1510,6 +1520,7 @@ function Invoke-DeviceAction {
         Start-ActionWork -Title $title -Arguments $arguments -Step 'Connecting to the site...'
     }
     catch {
+        $script:SiteChangeRunning = $false
         Stop-BackgroundWork
         $script:IsBusy = $false
         $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
@@ -1649,6 +1660,7 @@ function Stop-DeviceActionRun {
 # Site actions only: one run at a time, with the progress overlay.
 function Start-ActionWork {
     param([Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][hashtable]$Arguments, [Parameter(Mandatory)][string]$Step)
+    $script:SiteChangeRunning = -not [bool]$Arguments.Parameters.DryRun
     Start-BackgroundWork -Title $Title -Step $Step -Arguments $Arguments -Work {
         param($A, $State)
         try {
@@ -1659,6 +1671,7 @@ function Start-ActionWork {
         finally { $State.Done = $true }
     } -OnDone {
         param($State)
+        $script:SiteChangeRunning = $false
         if ($State.ErrorMsg) {
             $failed = New-DeviceInspectorActionRecord -Action $script:ActionPending.Name -ComputerName $script:ActionPending.Device -DryRun ([bool]$script:ActionPending.DryRun) -Succeeded $false -ActionId ([string]$script:ActionPending.Id) -Summary 'The action failed. The action log has the reason.' -Steps ([string[]]@($script:ActionPending.Detail)) -Detail @([string]$State.ErrorMsg)
             Write-ActionResult -Result $failed
@@ -1967,6 +1980,12 @@ $global:WindowStatePath = Join-Path $PSScriptRoot 'DeviceInspector.windowstate.j
 # lines after the window closes, so it writes one CLOSED line for each open run (same ID as the STARTED line).
 $window.Add_Closing({
     param($s, $e)
+    if ($script:SiteChangeRunning) {
+        $e.Cancel = $true
+        Add-LogLine 'Close: a collection change is running. Close again after its result shows.'
+        Set-StatusText 'A collection change is running. Close again after its result shows.'
+        return
+    }
     if ($script:RunList.Count -gt 0) {
         $answer = Show-CloseWarningDialog -Runs @($script:RunList)
         if ($answer -ne 'Close') { $e.Cancel = $true; return }
