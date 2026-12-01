@@ -1541,7 +1541,7 @@ function Get-ActionRunspace {
         $candidate = $script:RunspaceIdle[0]
         $script:RunspaceIdle = @($script:RunspaceIdle | Select-Object -Skip 1)
         if ($candidate.RunspaceStateInfo.State -eq 'Opened' -and $candidate.RunspaceAvailability -eq 'Available') { return $candidate }
-        try { $candidate.CloseAsync() } catch { Write-ErrorLog ('An idle runspace could not be closed: {0}' -f $_.Exception.Message) }
+        Close-SuiteBgRunspace -Runspace $candidate
     }
     return (New-SuiteBgRunspace -ModulePath $__modulePath -LogPath $script:ToolLogPath)
 }
@@ -1575,7 +1575,7 @@ function Start-DeviceActionRun {
     }
     catch {
         try { $ps.Dispose() } catch { Write-ErrorLog ('A run object could not be disposed: {0}' -f $_.Exception.Message) }
-        try { $runspace.CloseAsync() } catch { Write-ErrorLog ('A runspace could not be closed: {0}' -f $_.Exception.Message) }
+        Close-SuiteBgRunspace -Runspace $runspace
         throw
     }
     $script:RunJobs[[string]$Run.ActionId] = @{ Run = $Run; PowerShell = $ps; Runspace = $runspace; Handle = $handle; State = $state; AfterRun = $AfterRun; Context = $Context; Detail = @($Detail) }
@@ -1654,7 +1654,7 @@ function Complete-DeviceActionRun {
 function Stop-DeviceActionRun {
     if ($script:RunTimer) { try { $script:RunTimer.Stop() } catch { Write-Log -Message ('The run timer could not stop: {0}' -f $_.Exception.Message) -Level WARN -Quiet } }
     foreach ($idle in @($script:RunspaceIdle)) {
-        try { $idle.CloseAsync() } catch { Write-Log -Message ('An idle runspace could not close: {0}' -f $_.Exception.Message) -Level WARN -Quiet }
+        Close-SuiteBgRunspace -Runspace $idle
     }
     $script:RunspaceIdle = @()
 }
