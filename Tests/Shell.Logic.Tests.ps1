@@ -11,6 +11,8 @@ BeforeAll {
     . "$PSScriptRoot\TestHelpers.ps1"
     Import-AppModule
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+    # The preference functions read the site of the shell. No site is chosen here: the old preferences file is used.
+    $script:Site = [pscustomobject]@{ Active = $false }
     $script:ShellPath = Join-Path $script:AppRoot 'start-deviceinspector.ps1'
     $script:Ast = [System.Management.Automation.Language.Parser]::ParseFile($script:ShellPath, [ref]$null, [ref]$null)
     $wanted = 'Get-DiPreferences', 'Save-DiPreferences', 'ConvertTo-TitleCaseText', 'Set-StatusText',

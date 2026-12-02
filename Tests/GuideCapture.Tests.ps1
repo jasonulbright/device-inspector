@@ -8,6 +8,8 @@ BeforeDiscovery {
 
 BeforeAll {
     $script:Root = Split-Path -Parent $PSScriptRoot
+    # A variable of BeforeDiscovery does not exist when a test runs. The tests that loop over the files take this list.
+    $script:CaptureFileNames = @('Invoke-GuideCapture.ps1', 'guilib.ps1', 'main.ps1', 'steps-guide.ps1', 'steps-console-missing.ps1')
     $script:CaptureDir = Join-Path $script:Root 'tools\guide-capture'
     $script:ImageDir = Join-Path $script:Root 'docs\images'
     $script:InvokePath = Join-Path $script:CaptureDir 'Invoke-GuideCapture.ps1'
@@ -260,10 +262,11 @@ Describe 'Capture scripts' {
     }
 
     It 'stops only the processes that the run started, by process id, and finds only windows of the app process' {
-        foreach ($f in $script:CaptureFiles) {
-            $text = [System.IO.File]::ReadAllText((Join-Path $script:CaptureDir $f.File))
-            $text | Should -Not -Match 'CommandLine' -Because $f.File
-            $text | Should -Not -Match 'taskkill' -Because $f.File
+        $script:CaptureFileNames.Count | Should -Be 5
+        foreach ($file in $script:CaptureFileNames) {
+            $text = [System.IO.File]::ReadAllText((Join-Path $script:CaptureDir $file))
+            $text | Should -Not -Match 'CommandLine' -Because $file
+            $text | Should -Not -Match 'taskkill' -Because $file
         }
         $lib = [System.IO.File]::ReadAllText((Join-Path $script:CaptureDir 'guilib.ps1'))
         $lib | Should -Match 'ProcessIdProperty'

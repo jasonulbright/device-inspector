@@ -4,6 +4,22 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Cancel no longer stops a collection change in the middle, and no longer says that nothing was changed. The change finishes and shows its result.
+- The window does not close while a collection change runs.
+- The window stays open when a collection change started while the close warning was open.
+- Reject a handoff that is too deep to check or that is an array, and read and write one file for a relative path.
+- Report an error that a site action writes without stopping, with the result of the steps that finished.
+- Enter the site drive again when an earlier action left the location on another drive.
+- Drop a site action at once when Cancel is selected while the connection is made.
+- Dispose a background pipeline that was abandoned, after it stops.
+- Stop the queued items of a read-only action at Cancel.
+
+### Added
+
+- Tooltips for the context menu items before the menu opens.
+
 ## [2026.11.22.0020] - 2026-11-22
 
 ## 1 change: data per site under the data folder

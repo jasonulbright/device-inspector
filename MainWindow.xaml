@@ -513,8 +513,8 @@
                               CellStyle="{StaticResource GridCellStyle}">
                         <DataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem x:Name="menuUninstallApp" Header="Uninstall..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
-                                <MenuItem x:Name="menuRepairApp"    Header="Repair..."    IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuUninstallApp" ToolTip="Uninstall the selected application on the device." Header="Uninstall..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuRepairApp" ToolTip="Repair the selected application on the device."    Header="Repair..."    IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                             </ContextMenu>
                         </DataGrid.ContextMenu>
                         <DataGrid.Columns>
@@ -539,8 +539,8 @@
                               CellStyle="{StaticResource GridCellStyle}">
                         <DataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem x:Name="menuInstallSelected" Header="Install Selected Pending Updates..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
-                                <MenuItem x:Name="menuInstallAll"      Header="Install All Pending Updates..."      IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuInstallSelected" ToolTip="Install the selected updates that the device lists as missing." Header="Install Selected Pending Updates..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuInstallAll" ToolTip="Install all updates that the device lists as missing."      Header="Install All Pending Updates..."      IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                             </ContextMenu>
                         </DataGrid.ContextMenu>
                         <DataGrid.Columns>
@@ -575,8 +575,8 @@
                               CellStyle="{StaticResource GridCellStyle}">
                         <DataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem x:Name="menuRemoveCollection" Header="Remove from Collection..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
-                                <MenuItem x:Name="menuAddCollection" Header="Add to Collection..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuRemoveCollection" ToolTip="Remove the direct membership rule of the device from the selected collection." Header="Remove from Collection..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuAddCollection" ToolTip="Add a direct membership rule for the device to a device collection." Header="Add to Collection..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                             </ContextMenu>
                         </DataGrid.ContextMenu>
                         <DataGrid.Columns>
