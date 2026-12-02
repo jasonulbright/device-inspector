@@ -56,6 +56,15 @@ Describe 'A collection change is not cut off by Cancel or Close (Q-143)' {
         $closing = [regex]::Match($script:Shell, '(?s)\$window\.Add_Closing\(\{.*?\r?\n\}\)').Value
         $closing | Should -Match '(?s)if \(\$script:SiteChangeRunning\) \{\s*\$e\.Cancel = \$true'
     }
+
+    It 'checks again after the close warning, which runs a nested message loop' {
+        $closing = [regex]::Match($script:Shell, '(?s)\$window\.Add_Closing\(\{.*?\r?\n\}\)').Value
+        $warning = $closing.IndexOf('Show-CloseWarningDialog')
+        $warning | Should -BeGreaterThan 0
+        $after = $closing.Substring($warning)
+        $after | Should -Match '(?s)if \(\$script:SiteChangeRunning\) \{\s*\$e\.Cancel = \$true'
+        $after.IndexOf('$script:SiteChangeRunning') | Should -BeLessThan $after.IndexOf('$script:WindowClosing = $true')
+    }
 }
 
 Describe 'Cancel is enabled again for the next background work' {

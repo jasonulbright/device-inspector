@@ -1991,6 +1991,14 @@ $window.Add_Closing({
     if ($script:RunList.Count -gt 0) {
         $answer = Show-CloseWarningDialog -Runs @($script:RunList)
         if ($answer -ne 'Close') { $e.Cancel = $true; return }
+        # The warning runs a nested message loop. A collection change can start while it is open (a read that ended and
+        # opened the picker), so the flag is read again after the answer.
+        if ($script:SiteChangeRunning) {
+            $e.Cancel = $true
+            Add-LogLine 'Close: a collection change is running. Close again after its result shows.'
+            Set-StatusText 'A collection change is running. Close again after its result shows.'
+            return
+        }
     }
     $script:WindowClosing = $true
     if ($script:RunTimer) { $script:RunTimer.Stop() }
