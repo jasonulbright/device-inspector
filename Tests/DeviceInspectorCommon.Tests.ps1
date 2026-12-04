@@ -635,6 +635,54 @@ Describe 'Connect-InspectorSite with a credential' {
     }
 }
 
+Describe 'Connect-InspectorSite and the import of the console module' {
+    # A stand-in in the module scope answers as the import of the console module does for a second saved connection of one
+    # site: an error of the import command, which ends the import only under -ErrorAction Stop.
+    BeforeEach {
+        Mock -ModuleName DeviceInspectorCommon Resolve-ConfigurationManagerModulePath { 'C:\Console\bin\ConfigurationManager.psd1' }
+        Mock -ModuleName DeviceInspectorCommon Get-Module { } -ParameterFilter { $Name -eq 'ConfigurationManager' }
+        Mock -ModuleName DeviceInspectorCommon Get-PSDrive { }
+        Mock -ModuleName DeviceInspectorCommon New-PSDrive { }
+        Mock -ModuleName DeviceInspectorCommon Set-Location { }
+        Mock -ModuleName DeviceInspectorCommon Get-CMSite { [pscustomobject]@{ SiteCode = 'XYZ' } }
+        InModuleScope DeviceInspectorCommon {
+            function script:Import-Module {
+                [CmdletBinding()]
+                param([Parameter()]$Name, [switch]$DisableNameChecking)
+                $null = $Name, $DisableNameChecking
+                $fault = New-Object -TypeName 'System.InvalidOperationException' -ArgumentList "A drive with the name 'XYZ' already exists."
+                $PSCmdlet.WriteError((New-Object -TypeName 'System.Management.Automation.ErrorRecord' -ArgumentList $fault, 'DriveAlreadyExists', 'ResourceExists', $null))
+            }
+        }
+    }
+    AfterEach {
+        InModuleScope DeviceInspectorCommon { Remove-Item -LiteralPath 'function:\Import-Module' -ErrorAction SilentlyContinue }
+    }
+
+    It 'opens the site when the import reports a drive that exists already' {
+        Mock -ModuleName DeviceInspectorCommon Get-Command { 'loaded' } -ParameterFilter { $Name -eq 'Get-CMSite' }
+        $objConnection = InModuleScope DeviceInspectorCommon {
+            $ErrorActionPreference = 'Stop'
+            Connect-InspectorSite -SiteServer 'sms01' -SiteCode 'XYZ'
+        }
+        $objConnection.CreatedDrive | Should -BeTrue
+        Should -Invoke -ModuleName DeviceInspectorCommon New-PSDrive -Times 1 -Exactly -Scope It
+    }
+
+    It 'fails and keeps the import error when the import gives no cmdlets' {
+        Mock -ModuleName DeviceInspectorCommon Get-Command { } -ParameterFilter { $Name -eq 'Get-CMSite' }
+        $strReason = InModuleScope DeviceInspectorCommon {
+            try {
+                $null = Connect-InspectorSite -SiteServer 'sms01' -SiteCode 'XYZ'
+            } catch {
+                [string]$_.Exception.Data['RawText']
+            }
+        }
+        $strReason | Should -BeLike '*did not load from C:\Console\bin\ConfigurationManager.psd1*already exists*'
+        Should -Invoke -ModuleName DeviceInspectorCommon New-PSDrive -Times 0 -Exactly -Scope It
+    }
+}
+
 Describe 'Test-InspectorLocalComputer' {
     BeforeEach {
         Mock -ModuleName DeviceInspectorCommon Get-InspectorLocalIdentity {
