@@ -4,7 +4,7 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
-## [2026.12.04.0022] - 2026-12-04
+## [2026.12.05.0022] - 2026-12-05
 
 ## 2 changes: the site connection works with a site saved twice
 
