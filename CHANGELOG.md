@@ -6,7 +6,7 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [2026.12.05.0022] - 2026-12-05
 
-## 7 changes: the site connection works with a site saved twice
+## 8 changes: the site connection works with a site saved twice
 
 ### Changed
 
@@ -19,7 +19,8 @@ All notable changes to Device Inspector are documented in this file.
 - Reconnect when the site drive names another server than the provider.
 - Write the shared site file from one process at a time.
 - Report a save that could not update the shared site file.
-- Copy old site data again at the next start while a conflict is open.
+- Retry old site data after a conflict, and keep files already copied.
+- Write a warning to the log when settings are not saved completely.
 
 ## [2026.12.01.0021] - 2026-12-01
 
