@@ -28,7 +28,7 @@
 
 .NOTES
     ScriptName : start-deviceinspector.ps1
-    Version    : 2026.12.01.0021
+    Version    : 2026.12.05.0022
     Updated    : 2026-11-10
 #>
 
@@ -91,7 +91,7 @@ function Get-DiPreferences {
 function Save-DiPreferences {
     param([Parameter(Mandatory)][hashtable]$Prefs)
     $site = if ($script:Site) { $script:Site } else { [pscustomobject]@{ Active = $false } }
-    $null = Save-SuiteToolPrefs -Path $global:PrefsPath -Settings $Prefs -Site $site -SiteKeys @('SiteCode', 'SMSProvider', 'LastDevice')
+    if (-not (Save-SuiteToolPrefs -Path $global:PrefsPath -Settings $Prefs -Site $site -SiteKeys @('SiteCode', 'SMSProvider', 'LastDevice'))) { try { Write-Log 'The settings were not saved completely. The next save tries again.' -Level WARN -Quiet } catch { $null = $_ } }
 }
 $global:Prefs = Get-DiPreferences
 

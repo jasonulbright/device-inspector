@@ -4,6 +4,24 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.05.0022] - 2026-12-05
+
+## 8 changes: the site connection works with a site saved twice
+
+### Changed
+
+- Synchronize the shared SuiteCommon module.
+
+### Fixed
+
+- Connect when the ConfigMgr console saved one site twice.
+- Refuse a connection to another site than the one asked for.
+- Reconnect when the site drive names another server than the provider.
+- Write the shared site file from one process at a time.
+- Report a save that could not update the shared site file.
+- Retry old site data after a conflict, and keep files already copied.
+- Write a warning to the log when settings are not saved completely.
+
 ## [2026.12.01.0021] - 2026-12-01
 
 ## 13 changes: collection changes kept whole on Cancel, tooltips and fixes
