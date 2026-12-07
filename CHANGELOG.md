@@ -4,6 +4,14 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.07.0023] - 2026-12-07
+
+## Drops 6 more secret names when site data is copied
+
+### Changed
+
+- Drop six more secret names from the shared site file copy.
+
 ## [2026.12.05.0022] - 2026-12-05
 
 ## 8 changes: the site connection works with a site saved twice
