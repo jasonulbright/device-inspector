@@ -41,7 +41,7 @@ Select **OK** in the message box, correct the value, and select **OK** in the di
 
 ### Sites
 
-The AppPackager Suite launcher chooses the site. When a site is chosen, **Site Code** is read-only. The tooltip says: The site is chosen in the AppPackager Suite launcher. Restart this tool after you change it. **SMS Provider (FQDN)** stays editable and is saved with the site.
+The AppPackager Suite launcher chooses the site. When a site is chosen, **Site Code** is read-only. The tooltip says: Change the site in the AppPackager Suite launcher, then restart this tool. **SMS Provider (FQDN)** stays editable and is saved with the site.
 
 The tool keeps its site data per site in `%LOCALAPPDATA%\AppPackagerData\sites\<SITE>\tools\device-inspector`, for example `sites\AB1\tools\device-inspector`. The site data are the site settings (`prefs.json`: the SMS Provider, the site code and the last device), the action log `DeviceInspector-actions.log` and the `reports` folder. A site such as `CD2` has its own folder and shows none of the data of `AB1`.
 
