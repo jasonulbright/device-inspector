@@ -300,7 +300,7 @@
                         <Button x:Name="btnViewDeviceList"  Content="Device List"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Search the devices of the site by name or collection."/>
                         <Button x:Name="btnViewDevice"      Content="Device"       Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Show the operating system, client health, discovery data and inventory of the device."/>
+                                ToolTip="Show the operating system, client health, discovery data and hardware inventory of the device."/>
                         <Button x:Name="btnViewApps"        Content="Applications" Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the applications that the device lists in its uninstall registry keys."/>
                         <Button x:Name="btnViewUpdates"     Content="Updates"      Style="{StaticResource ViewButtonStyle}"
@@ -650,7 +650,7 @@
                                 Style="{StaticResource LogButtonStyle}"
                                 ToolTip="Open the log file of this session."/>
                     </DockPanel>
-                    <TextBox x:Name="txtLog" ToolTip="The messages that the tool wrote during this session."
+                    <TextBox x:Name="txtLog" ToolTip="The messages that the app writes while it works."
                              IsReadOnly="True"
                              TextWrapping="NoWrap"
                              VerticalScrollBarVisibility="Auto"

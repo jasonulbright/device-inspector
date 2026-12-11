@@ -861,8 +861,8 @@ function Show-OptionsDialog {
         </Grid>
         <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="16,12,16,12">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="btnOk"     ToolTip="Save the settings and close the window." Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
-                <Button x:Name="btnCancel" ToolTip="Close the window and discard the changes." Content="Cancel" Style="{StaticResource DialogButton}"        IsCancel="True"/>
+                <Button x:Name="btnOk"     ToolTip="Save the settings and close the dialog." Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
+                <Button x:Name="btnCancel" ToolTip="Close the dialog and discard the changes." Content="Cancel" Style="{StaticResource DialogButton}"        IsCancel="True"/>
             </StackPanel>
         </Border>
     </Grid>
@@ -1068,7 +1068,7 @@ function Show-ActionConfirmDialog {
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="btnActionRun"    Content="Run"     Style="{StaticResource DialogAccentButton}" ToolTip="Run the action now and write the result to the action log."/>
             <Button x:Name="btnActionDryRun" Content="Dry Run" Style="{StaticResource DialogButton}" ToolTip="List the steps of the action from the current state, without a change."/>
-            <Button x:Name="btnActionCancel" ToolTip="Close the window and run nothing." Content="Cancel"  Style="{StaticResource DialogButton}" IsCancel="True" IsDefault="True"/>
+            <Button x:Name="btnActionCancel" ToolTip="Close the dialog and run nothing." Content="Cancel"  Style="{StaticResource DialogButton}" IsCancel="True" IsDefault="True"/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>
