@@ -4,9 +4,17 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.12.0027] - 2026-12-12
+
+## Error codes now come with their text
+
 ### Added
 
 - Show the text of an error code in the update verdict, in a new ErrorText field of each pending update, and on the exit code lines of Windows Installer codes.
+
+### Changed
+
+- Update the shared library copy. It can give the text of an error code.
 
 ## [2026.12.12.0026] - 2026-12-12
 
