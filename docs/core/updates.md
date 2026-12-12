@@ -22,7 +22,7 @@ An inspection that read the site, the device or both.
 2. Review the verdict line above the list, and the findings below it.
 3. Review the columns: **Source**, **Article**, **Severity**, **State**, **Deadline (UTC)** and **Title**.
 
-![The Updates panel of the workstation, which has no required update](../images/updates-panel.png)
+![The Updates panel of the workstation, with the verdict line above the list](../images/updates-panel.png)
 
 The workstation in the image has no required update, so the list is empty. The next image shows a server with rows.
 
@@ -30,7 +30,7 @@ A **Site** row with the state `Required (superseded)` is an update that a newer 
 
 A **Device** row has the evaluation state of the client, for example `None`. The severity and the deadline are empty when the client policy has no value.
 
-![The Updates panel of a server](../images/updates-server.png)
+![The Updates panel of a server, where only superseded updates are listed as required](../images/updates-server.png)
 
 ### The right-click menu
 
@@ -40,7 +40,7 @@ A right-click on a row opens **Install Selected Pending Updates...** and **Insta
 
 ### Updates panel in the light theme
 
-![The Updates panel in the light theme](../images/updates-light.png)
+![The Updates panel of the server in the light theme](../images/updates-light.png)
 
 ## The update verdict
 
