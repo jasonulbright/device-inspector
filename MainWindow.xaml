@@ -598,7 +598,7 @@
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Type" Width="Auto" MinWidth="70" MaxWidth="150" Binding="{Binding Type}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Intent" Width="Auto" MaxWidth="200" Binding="{Binding Intent}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection" Width="Auto" MinWidth="120" MaxWidth="360" Binding="{Binding Collection}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline" Width="Auto" MaxWidth="200" Binding="{Binding Deadline}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The deadline of the deployment. It is the local time that the administrator entered, with no zone."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline" Width="Auto" MaxWidth="200" Binding="{Binding Deadline}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The deadline of the deployment, as the local time that the administrator entered, with no zone."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
