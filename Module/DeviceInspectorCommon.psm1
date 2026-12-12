@@ -1055,7 +1055,8 @@ function Get-SiteFact {
             $listUpdateId = New-Object -TypeName 'System.Collections.Generic.List[int]'
             $strRequiredQuery = 'SELECT CI_ID, Status FROM SMS_UpdateComplianceStatus WHERE MachineID = {0}' -f $intResourceId
             $arrStatusRow = @(Invoke-SiteQuery -Query $strRequiredQuery)
-            $boolHasUpdateState = $arrStatusRow.Count -gt 0
+            # Status 0 is unknown, so those rows give no state.
+            $boolHasUpdateState = @($arrStatusRow | Where-Object { [int]$_.Status -ne 0 }).Count -gt 0
             foreach ($objRow in $arrStatusRow) {
                 # Status 2 means that the device requires the update.
                 if ([int]$objRow.Status -eq 2) {
@@ -2164,7 +2165,9 @@ function Get-DeviceInspectionPatchVerdict {
                 $strText = 'The device could not be read.'
             }
             $listPart = New-Object -TypeName 'System.Collections.Generic.List[string]'
-            if ($boolRequiredRead -and $false -eq (& $scriptBlockValue $objSite 'HasUpdateState')) {
+            if ([int](& $scriptBlockValue $objSite 'ResourceCount') -gt 1) {
+                $listPart.Add('More than one site record has this name.')
+            } elseif ($boolRequiredRead -and $false -eq (& $scriptBlockValue $objSite 'HasUpdateState')) {
                 $listPart.Add('The site has no software update state for this device.')
             } elseif ($boolRequiredRead) {
                 $listPart.Add(('The site lists {0}.' -f (& $scriptBlockPhrase $arrRequired.Count 'required update' 'required updates')))
@@ -2229,7 +2232,7 @@ function Get-DeviceInspectionPatchVerdict {
             } elseif ($boolPendingRead -and $arrRequired.Count -eq 0) {
                 $strText = 'The site lists no required update and the client lists no pending update.'
                 if ($strScanDay) {
-                    $strText = 'The device is not missing a required update, and the client recorded its last scan time on {0} (UTC).' -f $strScanDay
+                    $strText = 'The site and the client list no missing required update. The client recorded its last scan time on {0} (UTC).' -f $strScanDay
                 }
                 & $scriptBlockAdd 6 $strText '' @()
             } elseif ($boolPendingRead -and $arrSuperseded.Count -eq $arrRequired.Count) {
@@ -2262,7 +2265,12 @@ function Get-DeviceInspectionPatchVerdict {
                 # Type 1 is for all deployments and type 4 is for software updates.
                 $datetimeNext = $null
                 $boolOpen = $false
-                foreach ($objWindow in @(& $scriptBlockValue $objDevice 'MaintenanceWindows' | Where-Object { $null -ne $_ -and @(1, 4) -contains [int]$_.Type })) {
+                # A software update window replaces the all deployments windows (the default client setting).
+                $arrWindow = @(& $scriptBlockValue $objDevice 'MaintenanceWindows' | Where-Object { $null -ne $_ -and @(1, 4) -contains [int]$_.Type })
+                if (@($arrWindow | Where-Object { [int]$_.Type -eq 4 }).Count -gt 0) {
+                    $arrWindow = @($arrWindow | Where-Object { [int]$_.Type -eq 4 })
+                }
+                foreach ($objWindow in $arrWindow) {
                     $datetimeStart = & $scriptBlockTime ([string]$objWindow.StartTime)
                     $datetimeEnd = & $scriptBlockTime ([string]$objWindow.EndTime)
                     if ($null -eq $datetimeStart -or $null -eq $datetimeEnd) {

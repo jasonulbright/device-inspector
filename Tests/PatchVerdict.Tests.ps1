@@ -142,7 +142,7 @@ Describe 'Patch verdict rules' {
     }
 
     It 'rule 6: no required update is missing, as of the scan date' {
-        (Get-DeviceInspectionPatchVerdict -Inspection (New-TestInspection)).Verdict | Should -Be 'The device is not missing a required update, and the client recorded its last scan time on 2026-12-11 (UTC).'
+        (Get-DeviceInspectionPatchVerdict -Inspection (New-TestInspection)).Verdict | Should -Be 'The site and the client list no missing required update. The client recorded its last scan time on 2026-12-11 (UTC).'
     }
 
     It 'rule 6: does not apply when a list was not read' {
