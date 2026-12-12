@@ -28,7 +28,7 @@
 
 .NOTES
     ScriptName : start-deviceinspector.ps1
-    Version    : 2026.12.07.0024
+    Version    : 2026.12.12.0025
     Updated    : 2026-11-10
 #>
 

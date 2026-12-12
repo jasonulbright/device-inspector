@@ -4,6 +4,16 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.12.0025] - 2026-12-12
+
+## 12 tooltips reworded in Device Inspector
+
+### Changed
+
+- Reword 12 tooltips so every tool says the same thing in the same words.
+- Say "dialog" in dialog button tips, and name ConfigMgr in ID column tips.
+- Add tooltips to controls that had none.
+
 ## [2026.12.07.0024] - 2026-12-07
 
 ## 0 internal references left in the lexicon copy
