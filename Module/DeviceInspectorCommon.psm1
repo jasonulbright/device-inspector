@@ -858,7 +858,7 @@ function Get-SiteFact {
     #
     # Positional parameters: none.
     #
-    # Version: 2.2.20261112.0
+    # Version: 2.3.20261212.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([pscustomobject])]
     param (
@@ -965,6 +965,7 @@ function Get-SiteFact {
 
         $listCollectionId = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $hashtableDirect = @{}
+        $boolDeploymentsRead = $true
         try {
             $strMembershipQuery = 'SELECT CollectionID, IsDirect FROM SMS_FullCollectionMembership WHERE ResourceID = {0}' -f $intResourceId
             foreach ($objRow in @(Invoke-SiteQuery -Query $strMembershipQuery)) {
@@ -980,6 +981,7 @@ function Get-SiteFact {
             }
         } catch {
             Write-Debug -Message $_.Exception.Message
+            $boolDeploymentsRead = $false
             $ProblemDetail.Add(('Site collection membership: {0}' -f $_.Exception.Message))
             $Problems.Add(('Site collection membership: {0}' -f $strFailedText))
         }
@@ -1037,12 +1039,14 @@ function Get-SiteFact {
                 }
             } catch {
                 Write-Debug -Message $_.Exception.Message
+                $boolDeploymentsRead = $false
                 $ProblemDetail.Add(('Site deployments: {0}' -f $_.Exception.Message))
                 $Problems.Add(('Site deployments: {0}' -f $strFailedText))
             }
         }
 
         $listRequiredUpdate = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
+        $boolRequiredUpdatesRead = $true
         try {
             $listUpdateId = New-Object -TypeName 'System.Collections.Generic.List[int]'
             $strRequiredQuery = 'SELECT CI_ID FROM SMS_UpdateComplianceStatus WHERE MachineID = {0} AND Status = 2' -f $intResourceId
@@ -1054,13 +1058,15 @@ function Get-SiteFact {
                 $listUpdateRow = New-Object -TypeName 'System.Collections.Generic.List[object]'
                 for ($intStart = 0; $intStart -lt $listUpdateId.Count; $intStart += 100) {
                     $strIdIn = ($listUpdateId.GetRange($intStart, [Math]::Min(100, $listUpdateId.Count - $intStart)) -join ', ')
-                    $strUpdateQuery = 'SELECT CI_ID, ArticleID, LocalizedDisplayName, Severity, IsExpired, IsSuperseded FROM SMS_SoftwareUpdate WHERE CI_ID IN ({0})' -f $strIdIn
+                    $strUpdateQuery = 'SELECT CI_ID, CI_UniqueID, ModelName, ArticleID, LocalizedDisplayName, Severity, IsExpired, IsSuperseded FROM SMS_SoftwareUpdate WHERE CI_ID IN ({0})' -f $strIdIn
                     $listUpdateRow.AddRange([object[]]@(Invoke-SuiteCMRead -Description 'Site required updates' -ScriptBlock { Invoke-SiteQuery -Query $strUpdateQuery }))
                 }
                 foreach ($objUpdate in $listUpdateRow) {
                     if ($listUpdateId -contains [int]$objUpdate.CI_ID -and -not [bool]$objUpdate.IsExpired) {
                         $listRequiredUpdate.Add([pscustomobject]@{
                                 CIId         = [int]$objUpdate.CI_ID
+                                UniqueId     = [string]$(if ($null -ne $objUpdate.PSObject.Properties['CI_UniqueID']) { $objUpdate.CI_UniqueID })
+                                ModelName    = [string]$(if ($null -ne $objUpdate.PSObject.Properties['ModelName']) { $objUpdate.ModelName })
                                 ArticleId    = [string]$objUpdate.ArticleID
                                 Title        = [string]$objUpdate.LocalizedDisplayName
                                 Severity     = ConvertTo-UpdateSeverityName -Severity ([int]$objUpdate.Severity)
@@ -1071,6 +1077,7 @@ function Get-SiteFact {
             }
         } catch {
             Write-Debug -Message $_.Exception.Message
+            $boolRequiredUpdatesRead = $false
             $ProblemDetail.Add(('Site required updates: {0}' -f $_.Exception.Message))
             $Problems.Add(('Site required updates: {0}' -f $strFailedText))
         }
@@ -1091,6 +1098,8 @@ function Get-SiteFact {
             Collections           = @($listCollection | Sort-Object -Property Name, CollectionId)
             Deployments           = @($listDeployment | Sort-Object -Property Name, CollectionId)
             RequiredUpdates       = @($listRequiredUpdate | Sort-Object -Property Title, CIId)
+            RequiredUpdatesRead   = $boolRequiredUpdatesRead
+            DeploymentsRead       = $boolDeploymentsRead
         }
     }
 }
@@ -1102,6 +1111,8 @@ function Get-DeviceFact {
     # .DESCRIPTION
     # Runs one fixed script block on the device with Invoke-Command. The block
     # only reads: CIM classes, the uninstall registry keys, and one service state.
+    # It calls one CIM method, CCM_ClientUtilities.DetermineIfRebootPending, which
+    # reports the restart state and changes nothing.
     # The block returns ISO 8601 text for every date.
     #
     # .PARAMETER ComputerName
@@ -1133,7 +1144,7 @@ function Get-DeviceFact {
     #
     # Positional parameters: none.
     #
-    # Version: 1.3.20261112.0
+    # Version: 1.4.20261212.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([pscustomobject])]
     param (
@@ -1169,8 +1180,11 @@ function Get-DeviceFact {
             }
 
             $objClient = $null
+            # $null means that the service read failed, so the presence of the client is not known.
+            $boolClientPresent = $null
             try {
                 $objService = Get-CimInstance -ClassName Win32_Service -Filter "Name = 'CcmExec'"
+                $boolClientPresent = $null -ne $objService
                 if ($null -eq $objService) {
                     $listProblem.Add('Client health: the CcmExec service does not exist.')
                 } else {
@@ -1295,6 +1309,7 @@ function Get-DeviceFact {
             }
 
             $listPendingUpdate = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
+            $boolPendingRead = $false
             try {
                 foreach ($objUpdate in @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName CCM_SoftwareUpdate)) {
                     $strDeadline = $null
@@ -1307,12 +1322,78 @@ function Get-DeviceFact {
                             UpdateId        = [string]$objUpdate.UpdateID
                             ComplianceState = [int]$objUpdate.ComplianceState
                             EvaluationState = [int]$objUpdate.EvaluationState
+                            ErrorCode       = [long]$(if ($null -ne $objUpdate.PSObject.Properties['ErrorCode']) { $objUpdate.ErrorCode })
                             Deadline        = $strDeadline
                         })
                 }
+                $boolPendingRead = $true
             } catch {
                 $listProblemDetail.Add(('Pending updates: {0}' -f $_.Exception.Message))
                 $listProblem.Add(('Pending updates: {0}' -f $strFailedText))
+            }
+
+            # The reads for the patch verdict. A device with no client has none of these classes.
+            $boolUpdatesEnabled = $null
+            $boolScanRead = $false
+            $strLastScan = $null
+            $boolRebootPending = $null
+            $boolHardRebootPending = $null
+            $boolWindowRead = $false
+            $listWindow = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
+            if ($false -ne $boolClientPresent) {
+                try {
+                    foreach ($objConfig in @(Get-CimInstance -Namespace 'root\ccm\Policy\Machine\ActualConfig' -ClassName CCM_SoftwareUpdatesClientConfig)) {
+                        if ($null -ne $objConfig.Enabled) {
+                            $boolUpdatesEnabled = [bool]$objConfig.Enabled
+                        }
+                    }
+                } catch {
+                    $listProblemDetail.Add(('Software update client settings: {0}' -f $_.Exception.Message))
+                    $listProblem.Add(('Software update client settings: {0}' -f $strFailedText))
+                }
+                try {
+                    $datetimeLastScan = $null
+                    foreach ($objScan in @(Get-CimInstance -Namespace 'root\ccm\ScanAgent' -ClassName CCM_ScanUpdateSourceHistory)) {
+                        if ($null -ne $objScan.LastCompletionTime -and ($null -eq $datetimeLastScan -or [datetime]$objScan.LastCompletionTime -gt $datetimeLastScan)) {
+                            $datetimeLastScan = [datetime]$objScan.LastCompletionTime
+                        }
+                    }
+                    if ($null -ne $datetimeLastScan) {
+                        $strLastScan = $datetimeLastScan.ToUniversalTime().ToString($strFormat, $objCulture)
+                    }
+                    $boolScanRead = $true
+                } catch {
+                    $listProblemDetail.Add(('Last update scan: {0}' -f $_.Exception.Message))
+                    $listProblem.Add(('Last update scan: {0}' -f $strFailedText))
+                }
+                try {
+                    foreach ($objWindow in @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName CCM_ServiceWindow)) {
+                        if ($null -eq $objWindow.StartTime -or $null -eq $objWindow.EndTime) {
+                            continue
+                        }
+                        $listWindow.Add([pscustomobject]@{
+                                Type      = [int]$objWindow.Type
+                                StartTime = ([datetime]$objWindow.StartTime).ToUniversalTime().ToString($strFormat, $objCulture)
+                                EndTime   = ([datetime]$objWindow.EndTime).ToUniversalTime().ToString($strFormat, $objCulture)
+                            })
+                    }
+                    $boolWindowRead = $true
+                } catch {
+                    $listProblemDetail.Add(('Maintenance windows: {0}' -f $_.Exception.Message))
+                    $listProblem.Add(('Maintenance windows: {0}' -f $strFailedText))
+                }
+                try {
+                    # A read: the method returns the restart state and changes nothing.
+                    $objReboot = Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUtilities' -MethodName 'DetermineIfRebootPending'
+                    if ($null -eq $objReboot -or [int]$objReboot.ReturnValue -ne 0) {
+                        throw 'DetermineIfRebootPending did not return 0.'
+                    }
+                    $boolRebootPending = [bool]$objReboot.RebootPending
+                    $boolHardRebootPending = [bool]$objReboot.IsHardRebootPending
+                } catch {
+                    $listProblemDetail.Add(('Restart state: {0}' -f $_.Exception.Message))
+                    $listProblem.Add(('Restart state: {0}' -f $strFailedText))
+                }
             }
             [pscustomobject]@{
                 OperatingSystem       = $objOperatingSystem
@@ -1320,6 +1401,18 @@ function Get-DeviceFact {
                 InstalledApplications = @($listInstalled | Sort-Object -Property Name, Version, View, KeyName)
                 ClientApplications    = @($listClientApplication | Sort-Object -Property Name)
                 PendingUpdates        = @($listPendingUpdate | Sort-Object -Property Name)
+                UpdateStatus          = [pscustomobject]@{
+                    ClientPresent          = $boolClientPresent
+                    SoftwareUpdatesEnabled = $boolUpdatesEnabled
+                    ScanRead               = $boolScanRead
+                    LastScan               = $strLastScan
+                    PendingRead            = $boolPendingRead
+                    RebootPending          = $boolRebootPending
+                    HardRebootPending      = $boolHardRebootPending
+                    WindowRead             = $boolWindowRead
+                }
+                # A top-level list: a list inside UpdateStatus is too deep for the remoting serializer.
+                MaintenanceWindows    = @($listWindow | Sort-Object -Property StartTime, Type)
                 Problems              = @($listProblem)
                 ProblemDetail         = @($listProblemDetail)
             }
@@ -1346,10 +1439,15 @@ function Get-DeviceFact {
                     if ($null -ne $_.PSObject.Properties['UpdateId']) {
                         $strUpdateId = [string]$_.UpdateId
                     }
+                    $longErrorCode = [long]0
+                    if ($null -ne $_.PSObject.Properties['ErrorCode']) {
+                        $longErrorCode = [long]$_.ErrorCode
+                    }
                     [pscustomobject]@{
                         Name            = [string]$_.Name
                         ArticleId       = [string]$_.ArticleId
                         UpdateId        = $strUpdateId
+                        ErrorCode       = $longErrorCode
                         ComplianceState = $intCompliance
                         EvaluationState = [int]$_.EvaluationState
                         State           = ConvertTo-UpdateStateName -EvaluationState ([int]$_.EvaluationState)
@@ -1363,6 +1461,15 @@ function Get-DeviceFact {
             $arrProblemDetail = @($objRaw.ProblemDetail | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
         }
 
+        $objUpdateStatus = $null
+        if ($null -ne $objRaw.PSObject.Properties['UpdateStatus']) {
+            $objUpdateStatus = $objRaw.UpdateStatus
+        }
+        $arrWindow = @()
+        if ($null -ne $objRaw.PSObject.Properties['MaintenanceWindows']) {
+            $arrWindow = @($objRaw.MaintenanceWindows | Where-Object { $null -ne $_ })
+        }
+
         [pscustomobject]@{
             Reachable             = $true
             OperatingSystem       = $objRaw.OperatingSystem
@@ -1370,6 +1477,8 @@ function Get-DeviceFact {
             InstalledApplications = @($objRaw.InstalledApplications)
             ClientApplications    = @($objRaw.ClientApplications)
             PendingUpdates        = $arrPendingUpdate
+            UpdateStatus          = $objUpdateStatus
+            MaintenanceWindows    = $arrWindow
             Problems              = @($objRaw.Problems)
             ProblemDetail         = $arrProblemDetail
         }
@@ -1596,9 +1705,11 @@ function Get-DeviceInspection {
     #
     # .OUTPUTS
     # [pscustomobject] One object with ComputerName, InspectedAt, SiteServer,
-    # SiteCode, Site, Device, InventoryCheck, Problems and ProblemDetail. Site and
+    # SiteCode, Site, Device, InventoryCheck, PatchVerdict, Problems and
+    # ProblemDetail. Site and
     # Device are $null when skipped or when the connection failed. InventoryCheck
-    # is the result of Test-DeviceInspectionInventory. Problems holds the texts that
+    # is the result of Test-DeviceInspectionInventory. PatchVerdict is the result of
+    # Get-DeviceInspectionPatchVerdict. Problems holds the texts that
     # the window shows. These texts never contain exception text. ProblemDetail
     # ([string[]], empty by default) holds the raw exception text of each problem
     # that came from an exception, in the same order as the fixed texts, each entry
@@ -1613,7 +1724,7 @@ function Get-DeviceInspection {
     #
     # Positional parameters: position 0 is ComputerName. Other parameters are named.
     #
-    # Version: 1.2.20261112.0
+    # Version: 1.3.20261212.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([pscustomobject])]
     param (
@@ -1716,6 +1827,7 @@ function Get-DeviceInspection {
             Site           = $objSite
             Device         = $objDevice
             InventoryCheck = $null
+            PatchVerdict   = $null
             Problems       = @()
             ProblemDetail  = [string[]]@()
         }
@@ -1728,6 +1840,15 @@ function Get-DeviceInspection {
             Write-Debug -Message $_.Exception.Message
             $listProblemDetail.Add(('Inventory check: {0}' -f $_.Exception.Message))
             $listProblem.Add('Inventory check: the check failed. The log file has the reason.')
+        }
+        # The verdict reads the problem lines, so the lines are set before and after it.
+        $objInspection.Problems = @($listProblem)
+        try {
+            $objInspection.PatchVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
+        } catch {
+            Write-Debug -Message $_.Exception.Message
+            $listProblemDetail.Add(('Patch verdict: {0}' -f $_.Exception.Message))
+            $listProblem.Add('Patch verdict: the check failed. The log file has the reason.')
         }
         $objInspection.Problems = @($listProblem)
         $objInspection.ProblemDetail = [string[]]@($listProblemDetail)
@@ -1865,12 +1986,470 @@ function Test-DeviceInspectionInventory {
     }
 }
 
+function Get-DeviceInspectionPatchVerdict {
+    # .SYNOPSIS
+    # Says why one device is not patched.
+    #
+    # .DESCRIPTION
+    # A pure function: it reads only the inspection object and changes nothing. It
+    # checks the causes in a fixed order and returns every cause that applies. The
+    # Verdict is the sentence of the first cause.
+    #
+    # 1  The site has no record of the device, or the client is not installed.
+    # 2  The device was not read. Only the site data is given, and no later cause.
+    # 3  The SMS Agent Host (CcmExec) service is not running.
+    # 4  Software updates are off in the client settings.
+    # 5  No software update scan is recorded, or the last one is more than 7 days old.
+    # 6  The site requires no update and the client lists none as pending.
+    # 7  A restart is pending.
+    # 8  An update failed to install.
+    # 9  An update waits for a maintenance window.
+    # 10 An update is in another progress state.
+    # 11 An update is deployed with a later deadline, or with no deadline.
+    # 12 The site requires an update that the client does not list.
+    # 13 The deadline passed and the installation did not start.
+    #
+    # A site update and a client update are the same update when the GUID at the end
+    # of the client UpdateID equals the GUID of CI_UniqueID (or ModelName) on the
+    # site. When one side has no GUID, the KB article ID is compared. One article ID
+    # can belong to several updates, so that match is weaker.
+    #
+    # A part that was not read gives no cause. The age of the scan is measured
+    # against InspectedAt.
+    #
+    # .PARAMETER Inspection
+    # The object that Get-DeviceInspection returns.
+    #
+    # .EXAMPLE
+    # (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Verdict
+    #
+    # # A restart is pending on this device.
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [pscustomobject] Properties: Verdict (one sentence) and Findings. Each finding
+    # has Rule (the number above), Text, Detail, Count (the number of updates, 0 for a
+    # cause of the device) and Articles (KB article IDs with the KB prefix).
+    #
+    # .NOTES
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261212.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([pscustomobject])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Inspection
+    )
+
+    process {
+        # An inspection object can lack a property (a skipped part, or an object of an older build).
+        $scriptBlockValue = {
+            param($objItem, [string]$strName)
+            if ($null -eq $objItem) {
+                return $null
+            }
+            $objProperty = $objItem.PSObject.Properties[$strName]
+            if ($null -eq $objProperty) {
+                return $null
+            }
+            $objProperty.Value
+        }
+        $scriptBlockTime = {
+            param([string]$strText)
+            $datetimeValue = [datetime]::MinValue
+            $enumStyle = [System.Globalization.DateTimeStyles]'AdjustToUniversal, AssumeUniversal'
+            if (-not [string]::IsNullOrEmpty($strText) -and [datetime]::TryParse($strText, [System.Globalization.CultureInfo]::InvariantCulture, $enumStyle, [ref]$datetimeValue)) {
+                return $datetimeValue
+            }
+            return $null
+        }
+        $scriptBlockGuid = {
+            param([string]$strText)
+            $objMatch = [regex]::Match($strText, '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?=\}?$)')
+            if ($objMatch.Success) {
+                return $objMatch.Value.ToLowerInvariant()
+            }
+            return ''
+        }
+        $scriptBlockPhrase = {
+            param([int]$intCount, [string]$strOne, [string]$strMany)
+            if ($intCount -eq 1) {
+                return ('1 {0}' -f $strOne)
+            }
+            return ('{0} {1}' -f $intCount, $strMany)
+        }
+        $listFinding = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
+        $scriptBlockAdd = {
+            param([int]$intRule, [string]$strText, [string]$strDetail, [object[]]$arrUpdate)
+            $arrArticle = @(foreach ($objItem in @($arrUpdate)) {
+                    $strArticle = [string](& $scriptBlockValue $objItem 'ArticleId')
+                    if (-not [string]::IsNullOrEmpty($strArticle)) {
+                        'KB{0}' -f $strArticle
+                    }
+                })
+            $listFinding.Add([pscustomobject]@{
+                    Rule     = $intRule
+                    Text     = $strText
+                    Detail   = $strDetail
+                    Count    = @($arrUpdate).Count
+                    Articles = [string[]]@($arrArticle | Sort-Object -Unique)
+                })
+        }
+        $scriptBlockResult = {
+            param([string]$strFallback)
+            $strVerdict = $strFallback
+            if ($listFinding.Count -gt 0) {
+                $strVerdict = $listFinding[0].Text
+            }
+            [pscustomobject]@{
+                Verdict  = $strVerdict
+                Findings = @($listFinding.ToArray())
+            }
+        }
+
+        $objSite = & $scriptBlockValue $Inspection 'Site'
+        $objDevice = & $scriptBlockValue $Inspection 'Device'
+        $arrProblem = @(& $scriptBlockValue $Inspection 'Problems')
+        $objClient = & $scriptBlockValue $objDevice 'Client'
+        $objStatus = & $scriptBlockValue $objDevice 'UpdateStatus'
+        $boolSiteFound = $null -ne $objSite -and [bool](& $scriptBlockValue $objSite 'Found')
+
+        $boolClientPresent = & $scriptBlockValue $objStatus 'ClientPresent'
+        if ($null -eq $boolClientPresent -and $null -ne $objClient) {
+            $boolClientPresent = $true
+        }
+
+        $boolRequiredRead = $boolSiteFound -and $null -ne $objSite.PSObject.Properties['RequiredUpdates'] -and $false -ne (& $scriptBlockValue $objSite 'RequiredUpdatesRead')
+        $arrRequired = @()
+        if ($boolRequiredRead) {
+            $arrRequired = @($objSite.RequiredUpdates | Where-Object { $null -ne $_ })
+        }
+        $boolDeploymentsRead = $boolSiteFound -and $false -ne (& $scriptBlockValue $objSite 'DeploymentsRead')
+        $arrUpdateDeployment = @()
+        if ($boolDeploymentsRead) {
+            $arrUpdateDeployment = @(& $scriptBlockValue $objSite 'Deployments' | Where-Object { $null -ne $_ -and (& $scriptBlockValue $_ 'Type') -eq 'Software update' })
+        }
+
+        # Rule 1
+        if ($null -ne $objSite -and -not $boolSiteFound) {
+            & $scriptBlockAdd 1 'The site has no record of this device.' 'Check the device name. Check that the client is installed and assigned to this site.' @()
+        }
+        if ($false -eq $boolClientPresent) {
+            & $scriptBlockAdd 1 'The ConfigMgr client is not installed on this device.' 'The SMS Agent Host (CcmExec) service does not exist. Install the client.' @()
+        } elseif ($null -eq $boolClientPresent -and $boolSiteFound -and $false -eq (& $scriptBlockValue $objSite 'ClientInstalled')) {
+            & $scriptBlockAdd 1 'The site shows no ConfigMgr client on this device.' 'Check the client on the device.' @()
+        }
+
+        # Rule 2
+        if ($null -eq $objDevice) {
+            $strText = 'The device was not read.'
+            if (@($arrProblem | Where-Object { ([string]$_) -like 'Device: the read failed*' }).Count -gt 0) {
+                $strText = 'The device could not be read.'
+            }
+            $listPart = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            if ($boolRequiredRead) {
+                $listPart.Add(('The site lists {0}.' -f (& $scriptBlockPhrase $arrRequired.Count 'required update' 'required updates')))
+            } elseif ($null -eq $objSite) {
+                $listPart.Add('The site was not read.')
+            } elseif ($boolSiteFound) {
+                $listPart.Add('The required updates were not read from the site.')
+            }
+            if ($boolDeploymentsRead) {
+                if ($arrUpdateDeployment.Count -eq 1) {
+                    $listPart.Add('1 software update deployment targets its collections.')
+                } else {
+                    $listPart.Add(('{0} software update deployments target its collections.' -f $arrUpdateDeployment.Count))
+                }
+            }
+            & $scriptBlockAdd 2 $strText ($listPart -join ' ') $arrRequired
+            return (& $scriptBlockResult '')
+        }
+
+        # Rule 3
+        $strServiceState = [string](& $scriptBlockValue $objClient 'ServiceState')
+        if (-not [string]::IsNullOrEmpty($strServiceState) -and $strServiceState -ne 'Running') {
+            & $scriptBlockAdd 3 'The SMS Agent Host (CcmExec) service is not running.' ('The service state is {0}. Start the service.' -f $strServiceState) @()
+        }
+
+        # Rule 4
+        if ($false -eq (& $scriptBlockValue $objStatus 'SoftwareUpdatesEnabled')) {
+            & $scriptBlockAdd 4 'Software updates are turned off in the client settings of this device.' 'Turn on software updates in the client settings.' @()
+        }
+
+        # Rule 5
+        $datetimeInspected = & $scriptBlockTime ([string](& $scriptBlockValue $Inspection 'InspectedAt'))
+        $datetimeScan = & $scriptBlockTime ([string](& $scriptBlockValue $objStatus 'LastScan'))
+        $strScanDay = ''
+        if ($null -ne $datetimeScan) {
+            $strScanDay = $datetimeScan.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+        }
+        if ($true -eq (& $scriptBlockValue $objStatus 'ScanRead') -and $null -eq $datetimeScan) {
+            & $scriptBlockAdd 5 'No software update scan is recorded on this device.' 'Run a software update scan.' @()
+        } elseif ($null -ne $datetimeScan -and $null -ne $datetimeInspected -and ($datetimeInspected - $datetimeScan).TotalDays -gt 7) {
+            & $scriptBlockAdd 5 'The last software update scan is more than 7 days old.' ('The last scan was on {0} (UTC). Run a software update scan.' -f $strScanDay) @()
+        }
+
+        # The client lists an update until it is installed. State 12 (installed) is not pending.
+        $boolPendingRead = & $scriptBlockValue $objStatus 'PendingRead'
+        if ($null -eq $boolPendingRead) {
+            $boolPendingRead = @($arrProblem | Where-Object { ([string]$_) -like 'Device: Pending updates:*' }).Count -eq 0
+        }
+        $arrListed = @(& $scriptBlockValue $objDevice 'PendingUpdates' | Where-Object { $null -ne $_ })
+        $arrPending = @($arrListed | Where-Object { [int](& $scriptBlockValue $_ 'EvaluationState') -ne 12 })
+        $scriptBlockState = {
+            param([int[]]$arrState)
+            $arrPending | Where-Object { $arrState -contains [int](& $scriptBlockValue $_ 'EvaluationState') }
+        }
+
+        # Rule 6
+        if ($boolRequiredRead -and $boolPendingRead -and $arrRequired.Count -eq 0 -and $arrPending.Count -eq 0) {
+            $strText = 'The site lists no required update and the client lists no pending update.'
+            if ($strScanDay) {
+                $strText = 'The device is not missing a required update, as of the last scan on {0} (UTC).' -f $strScanDay
+            }
+            & $scriptBlockAdd 6 $strText '' @()
+        }
+
+        # Rule 7
+        $arrRestart = @(& $scriptBlockState @(8, 9, 10))
+        if ($true -eq (& $scriptBlockValue $objStatus 'RebootPending') -or $true -eq (& $scriptBlockValue $objStatus 'HardRebootPending') -or $arrRestart.Count -gt 0) {
+            & $scriptBlockAdd 7 'A restart is pending on this device.' 'Restart the device.' $arrRestart
+        }
+
+        # Rule 8
+        $arrFailed = @(& $scriptBlockState @(13))
+        if ($arrFailed.Count -gt 0) {
+            $arrCode = @($arrFailed | ForEach-Object { [long](& $scriptBlockValue $_ 'ErrorCode') } | Where-Object { $_ -ne 0 } | Sort-Object -Unique | ForEach-Object { '0x{0:X8}' -f $_ })
+            $strDetail = 'The client gives no error code.'
+            if ($arrCode.Count -gt 0) {
+                $strDetail = 'Error code: {0}.' -f ($arrCode -join ', ')
+            }
+            & $scriptBlockAdd 8 ('{0} to install.' -f (& $scriptBlockPhrase $arrFailed.Count 'update failed' 'updates failed')) $strDetail $arrFailed
+        }
+
+        # Rule 9
+        $arrWaiting = @(& $scriptBlockState @(14))
+        if ($arrWaiting.Count -gt 0) {
+            $strDetail = 'The maintenance windows of the device were not read.'
+            if ($true -eq (& $scriptBlockValue $objStatus 'WindowRead') -and $null -ne $datetimeInspected) {
+                # Type 1 is for all deployments and type 4 is for software updates.
+                $datetimeNext = $null
+                $boolOpen = $false
+                foreach ($objWindow in @(& $scriptBlockValue $objDevice 'MaintenanceWindows' | Where-Object { $null -ne $_ -and @(1, 4) -contains [int]$_.Type })) {
+                    $datetimeStart = & $scriptBlockTime ([string]$objWindow.StartTime)
+                    $datetimeEnd = & $scriptBlockTime ([string]$objWindow.EndTime)
+                    if ($null -eq $datetimeStart -or $null -eq $datetimeEnd) {
+                        continue
+                    }
+                    if ($datetimeStart -gt $datetimeInspected) {
+                        if ($null -eq $datetimeNext -or $datetimeStart -lt $datetimeNext) {
+                            $datetimeNext = $datetimeStart
+                        }
+                    } elseif ($datetimeEnd -gt $datetimeInspected) {
+                        $boolOpen = $true
+                    }
+                }
+                if ($boolOpen) {
+                    $strDetail = 'A maintenance window is open now. The window can be too short for the update.'
+                } elseif ($null -ne $datetimeNext) {
+                    $strDetail = 'The next maintenance window starts on {0} (UTC).' -f $datetimeNext.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
+                } else {
+                    $strDetail = 'The client reports no next maintenance window for software updates.'
+                }
+            }
+            & $scriptBlockAdd 9 ('{0} for a maintenance window.' -f (& $scriptBlockPhrase $arrWaiting.Count 'update waits' 'updates wait')) $strDetail $arrWaiting
+        }
+
+        # Rule 10
+        $arrProgress = @(
+            @{ State = @(2, 3, 4, 5, 6, 7, 11); One = 'update is'; Many = 'updates are'; Rest = 'downloading or installing'; Detail = 'Wait, then inspect again.' }
+            @{ State = @(15, 16, 17, 18, 19); One = 'update waits'; Many = 'updates wait'; Rest = 'for a user'; Detail = 'A user must sign in, sign out or reconnect.' }
+            @{ State = @(21); One = 'update waits'; Many = 'updates wait'; Rest = 'to retry the installation'; Detail = '' }
+            @{ State = @(23); One = 'update waits'; Many = 'updates wait'; Rest = 'for orchestration'; Detail = 'An orchestration group controls the installation.' }
+            @{ State = @(22); One = 'update waits'; Many = 'updates wait'; Rest = 'for presentation mode to end'; Detail = '' }
+            @{ State = @(20); One = 'update is'; Many = 'updates are'; Rest = 'in the pending update state'; Detail = '' }
+        )
+        foreach ($hashtableProgress in $arrProgress) {
+            $arrInState = @(& $scriptBlockState $hashtableProgress.State)
+            if ($arrInState.Count -gt 0) {
+                $strCount = & $scriptBlockPhrase $arrInState.Count $hashtableProgress.One $hashtableProgress.Many
+                & $scriptBlockAdd 10 ('{0} {1}.' -f $strCount, $hashtableProgress.Rest) $hashtableProgress.Detail $arrInState
+            }
+        }
+
+        # Rules 11 and 13 share the updates that did not start.
+        $listLater = New-Object -TypeName 'System.Collections.Generic.List[object]'
+        $listNoDeadline = New-Object -TypeName 'System.Collections.Generic.List[object]'
+        $listPassed = New-Object -TypeName 'System.Collections.Generic.List[object]'
+        $datetimeFirst = $null
+        foreach ($objUpdate in @(& $scriptBlockState @(0, 1))) {
+            $datetimeDeadline = & $scriptBlockTime ([string](& $scriptBlockValue $objUpdate 'Deadline'))
+            if ($null -eq $datetimeDeadline) {
+                $listNoDeadline.Add($objUpdate)
+            } elseif ($null -ne $datetimeInspected -and $datetimeDeadline -gt $datetimeInspected) {
+                $listLater.Add($objUpdate)
+                if ($null -eq $datetimeFirst -or $datetimeDeadline -lt $datetimeFirst) {
+                    $datetimeFirst = $datetimeDeadline
+                }
+            } elseif ($null -ne $datetimeInspected) {
+                $listPassed.Add($objUpdate)
+            }
+        }
+
+        # Rule 11
+        if ($listLater.Count -gt 0) {
+            $strFirst = $datetimeFirst.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
+            & $scriptBlockAdd 11 ('{0} a deadline in the future.' -f (& $scriptBlockPhrase $listLater.Count 'deployed update has' 'deployed updates have')) ('The first deadline is {0} (UTC).' -f $strFirst) $listLater.ToArray()
+        }
+        if ($listNoDeadline.Count -gt 0) {
+            & $scriptBlockAdd 11 ('{0} no deadline.' -f (& $scriptBlockPhrase $listNoDeadline.Count 'deployed update has' 'deployed updates have')) 'The deployment makes the update available only. A user can install it from Software Center.' $listNoDeadline.ToArray()
+        }
+
+        # Rule 12
+        if ($boolRequiredRead -and $boolPendingRead) {
+            $hashtableGuid = @{}
+            $hashtableArticle = @{}
+            $hashtableArticleNoGuid = @{}
+            foreach ($objUpdate in $arrListed) {
+                $strGuid = & $scriptBlockGuid ([string](& $scriptBlockValue $objUpdate 'UpdateId'))
+                $strArticle = [string](& $scriptBlockValue $objUpdate 'ArticleId')
+                if ($strGuid) {
+                    $hashtableGuid[$strGuid] = $true
+                }
+                if ($strArticle) {
+                    $hashtableArticle[$strArticle] = $true
+                    if (-not $strGuid) {
+                        $hashtableArticleNoGuid[$strArticle] = $true
+                    }
+                }
+            }
+            $arrMissing = @(foreach ($objUpdate in $arrRequired) {
+                    $strGuid = & $scriptBlockGuid ([string](& $scriptBlockValue $objUpdate 'UniqueId'))
+                    if (-not $strGuid) {
+                        $strGuid = & $scriptBlockGuid ([string](& $scriptBlockValue $objUpdate 'ModelName'))
+                    }
+                    $strArticle = [string](& $scriptBlockValue $objUpdate 'ArticleId')
+                    if ($strGuid) {
+                        # An article match counts only for a client entry that has no GUID to compare.
+                        $boolListed = $hashtableGuid.ContainsKey($strGuid) -or ($strArticle -and $hashtableArticleNoGuid.ContainsKey($strArticle))
+                    } else {
+                        $boolListed = $strArticle -and $hashtableArticle.ContainsKey($strArticle)
+                    }
+                    if (-not $boolListed) {
+                        $objUpdate
+                    }
+                })
+            if ($arrMissing.Count -gt 0) {
+                $strCount = & $scriptBlockPhrase $arrMissing.Count 'required update' 'required updates'
+                if (-not $boolDeploymentsRead) {
+                    $strText = 'The client does not list {0}.' -f $strCount
+                    $strDetail = 'The deployments of the device were not read.'
+                } elseif ($arrUpdateDeployment.Count -eq 0) {
+                    $strText = 'No software update deployment targets this device.'
+                    $strDetail = 'The site lists {0} that the client does not list. Deploy the updates to a collection of the device.' -f $strCount
+                } else {
+                    $strText = '{0} not in a deployment that reached this device.' -f (& $scriptBlockPhrase $arrMissing.Count 'required update is' 'required updates are')
+                    $strDetail = 'The deployment possibly does not include the update, or the client did not receive the policy.'
+                }
+                $intSuperseded = @($arrMissing | Where-Object { [bool](& $scriptBlockValue $_ 'IsSuperseded') }).Count
+                if ($intSuperseded -gt 0) {
+                    $strDetail = '{0} {1} superseded.' -f $strDetail, (& $scriptBlockPhrase $intSuperseded 'of them is' 'of them are')
+                }
+                $strDetail = '{0} The site status can be older than the device data.' -f $strDetail
+                & $scriptBlockAdd 12 $strText $strDetail $arrMissing
+            }
+        }
+
+        # Rule 13
+        if ($listPassed.Count -gt 0) {
+            & $scriptBlockAdd 13 ('{0} past the deadline and did not start to install.' -f (& $scriptBlockPhrase $listPassed.Count 'update is' 'updates are')) 'The client possibly did not evaluate the deployment yet.' $listPassed.ToArray()
+        }
+
+        $strFallback = 'No cause was found in the collected data.'
+        if (-not $boolPendingRead) {
+            $strFallback = 'No cause is known, because the pending updates of the client were not read.'
+        } elseif (-not $boolRequiredRead) {
+            $strFallback = 'No cause is known, because the required updates were not read from the site.'
+        }
+        & $scriptBlockResult $strFallback
+    }
+}
+
+function ConvertTo-DeviceInspectionVerdictLine {
+    # .SYNOPSIS
+    # Formats the findings of a patch verdict as text lines.
+    #
+    # .DESCRIPTION
+    # The window, the text report and the HTML export use these lines below the
+    # verdict sentence. The first finding gives only its detail and its articles,
+    # because the verdict sentence already holds its text. Each other finding is one
+    # line that starts with a hyphen. A line names at most 10 articles. The JSON
+    # export holds every article.
+    #
+    # .PARAMETER Verdict
+    # The object that Get-DeviceInspectionPatchVerdict returns.
+    #
+    # .EXAMPLE
+    # ConvertTo-DeviceInspectionVerdictLine -Verdict (Get-DeviceInspectionPatchVerdict -Inspection $objInspection)
+    #
+    # # Restart the device. Affected: KB5001.
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [string] One object for each line.
+    #
+    # .NOTES
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261212.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Verdict
+    )
+
+    process {
+        $intIndex = 0
+        foreach ($objFinding in @($Verdict.Findings)) {
+            $listPart = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            if ($intIndex -gt 0) {
+                $listPart.Add([string]$objFinding.Text)
+            }
+            if (-not [string]::IsNullOrEmpty([string]$objFinding.Detail)) {
+                $listPart.Add([string]$objFinding.Detail)
+            }
+            $arrArticle = @($objFinding.Articles)
+            if ($arrArticle.Count -gt 0) {
+                $strArticle = @($arrArticle | Select-Object -First 10) -join ', '
+                if ($arrArticle.Count -gt 10) {
+                    $strArticle = '{0} and {1} more' -f $strArticle, ($arrArticle.Count - 10)
+                }
+                $listPart.Add(('Affected: {0}.' -f $strArticle))
+            }
+            if ($listPart.Count -gt 0) {
+                if ($intIndex -gt 0) {
+                    '- {0}' -f ($listPart -join ' ')
+                } else {
+                    $listPart -join ' '
+                }
+            }
+            $intIndex++
+        }
+    }
+}
+
 function ConvertTo-DeviceInspectionReport {
     # .SYNOPSIS
     # Formats the result of Get-DeviceInspection as one plain-text report.
     #
     # .DESCRIPTION
-    # Builds the report as one string with sections: operating system, client
+    # Builds the report as one string with sections: patch verdict, operating system, client
     # health, discovery data and hardware inventory, collections, deployments, installed applications
     # (device and site), client application policy, problems, problem detail. Long
     # lists stop after MaximumListedItems entries and show how many entries were
@@ -1926,6 +2505,14 @@ function ConvertTo-DeviceInspectionReport {
         $arrSiteApplication = @()
         $arrDeviceApplication = @()
         $arrClientApplication = @()
+
+        $listLine.Add('== Patch verdict ==')
+        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $Inspection
+        $listLine.Add(('  {0}' -f $objVerdict.Verdict))
+        foreach ($strLine in @(ConvertTo-DeviceInspectionVerdictLine -Verdict $objVerdict)) {
+            $listLine.Add(('  {0}' -f $strLine))
+        }
+        $listLine.Add('')
 
         $listLine.Add('== Operating system (device) ==')
         if ($null -eq $Inspection.Device -or $null -eq $Inspection.Device.OperatingSystem) {
@@ -2666,6 +3253,13 @@ function ConvertTo-DeviceInspectionHtml {
             $strSiteText = '{0} (site code {1})' -f $Inspection.SiteServer, $Inspection.SiteCode
         }
         $listLine.Add(('<p class="meta">Inspected at (UTC) {0}. SMS Provider: {1}. Read only: this report changes nothing.</p>' -f (& $scriptBlockEncode $Inspection.InspectedAt), (& $scriptBlockEncode $strSiteText)))
+        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $Inspection
+        $listLine.Add('<h2>Patch verdict</h2>')
+        $listLine.Add(('<p><strong>{0}</strong></p>' -f (& $scriptBlockEncode $objVerdict.Verdict)))
+        $arrVerdictLine = @(ConvertTo-DeviceInspectionVerdictLine -Verdict $objVerdict)
+        if ($arrVerdictLine.Count -gt 0) {
+            $listLine.Add('<ul>' + (($arrVerdictLine | ForEach-Object { '<li>{0}</li>' -f (& $scriptBlockEncode ($_ -replace '^- ', '')) }) -join '') + '</ul>')
+        }
         $arrFact = @(ConvertTo-DeviceInspectionFactRow -Inspection $Inspection)
         $listLine.Add((& $scriptBlockTable 'Device data' $arrFact @('Group', 'Name', 'Value')))
         $arrApplication = @(ConvertTo-DeviceInspectionApplicationRow -Inspection $Inspection)

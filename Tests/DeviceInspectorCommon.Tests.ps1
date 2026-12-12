@@ -21,7 +21,7 @@ Describe 'Read-only guarantee' {
     It 'calls no command that changes state' {
         # Arrange
         $arrForbidden = @(
-            'Set-CimInstance', 'New-CimInstance', 'Remove-CimInstance', 'Invoke-CimMethod',
+            'Set-CimInstance', 'New-CimInstance', 'Remove-CimInstance',
             'Invoke-WmiMethod', 'Set-WmiInstance', 'Remove-WmiObject',
             'Set-ItemProperty', 'New-ItemProperty', 'Remove-ItemProperty', 'Remove-Item',
             'Set-Content', 'Add-Content', 'Out-File', 'New-Item', 'Copy-Item', 'Move-Item',
@@ -36,6 +36,14 @@ Describe 'Read-only guarantee' {
         # Assert
         $arrCommand.Count | Should -BeGreaterThan 0
         @($arrCommand | Where-Object { $arrForbidden -contains $_ }) | Should -BeNullOrEmpty
+    }
+
+    It 'calls one CIM method only, the read of the restart state' {
+        # Invoke-CimMethod can change state, so the one allowed call names its class and method as literals.
+        $objAst = [System.Management.Automation.Language.Parser]::ParseFile($script:strModuleFile, [ref]$null, [ref]$null)
+        $arrCall = @($objAst.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.CommandAst] -and $objNode.GetCommandName() -eq 'Invoke-CimMethod' }, $true))
+        $arrCall.Count | Should -Be 1
+        $arrCall[0].Extent.Text | Should -BeExactly "Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUtilities' -MethodName 'DetermineIfRebootPending'"
     }
 
     It 'sends only SELECT queries through the site query function' {
@@ -1075,6 +1083,7 @@ Describe 'Module surface' {
                 'ConvertTo-DeviceInspectionApplicationRow', 'ConvertTo-DeviceInspectionCollectionRow', 'ConvertTo-DeviceInspectionDeploymentRow',
                 'ConvertTo-DeviceInspectionFactRow', 'ConvertTo-DeviceInspectionHtml', 'ConvertTo-DeviceInspectionJson',
                 'ConvertTo-DeviceInspectionReport', 'ConvertTo-DeviceInspectionUpdateRow', 'Get-DeviceInspection',
+                'Get-DeviceInspectionPatchVerdict', 'ConvertTo-DeviceInspectionVerdictLine',
                 'Test-DeviceInspectorConsole', 'Test-DeviceInspectorInput', 'Write-DeviceInspectionFile', 'Resolve-DeviceInspectorReportsPath', 'Resolve-DeviceInspectorActionLogPath', 'Write-DeviceInspectionFullLog', 'Test-DeviceInspectionInventory', 'Get-DeviceInspectorActionBlock', 'Get-DeviceInspectorCollectionList', 'Select-DeviceInspectorAddableCollection', 'Get-DeviceInspectorDeviceList',
                 'Invoke-DeviceInspectorPolicyUpdate', 'Invoke-DeviceInspectorFullInventory', 'Invoke-DeviceInspectorInventoryRepair', 'Invoke-DeviceInspectorUpdateInstall', 'Invoke-DeviceInspectorApplicationAction', 'Invoke-DeviceInspectorCollectionChange', 'ConvertTo-DeviceInspectorActionText', 'Write-DeviceInspectorActionLog', 'New-DeviceInspectorActionRecord',
                 'New-DeviceInspectorActionId', 'New-DeviceInspectorActionRun', 'Get-DeviceInspectorRunningAction', 'Get-DeviceInspectorRunBlock', 'Register-DeviceInspectorActionRun', 'Unregister-DeviceInspectorActionRun', 'Add-DeviceInspectorActionId', 'Write-DeviceInspectorCloseLog', 'Get-DeviceInspectorCloseWarningText', 'Get-DeviceInspectorApplicationLabel', 'Test-DeviceInspectorProcessOwner', 'Test-DeviceInspectorExitNeeded', 'Get-DeviceInspectorDeviceKey', 'Test-DeviceInspectorRunFinished', 'Resolve-DeviceInspectorRunResult'
@@ -1185,12 +1194,13 @@ Describe 'Exception text and the Problems list' {
             InModuleScope DeviceInspectorCommon {
                 Mock Invoke-Command { & $ScriptBlock }
                 Mock Get-CimInstance { throw 'secret-boom-1' }
+                Mock Invoke-CimMethod { throw 'secret-boom-1' }
                 Mock Get-ItemProperty { }
                 $objDevice = Get-DeviceFact -ComputerName 'WS01'
-                $arrExpectedLabel = @('Operating system', 'Client health', 'Client application policy', 'Pending updates')
-                @($objDevice.Problems).Count | Should -Be 4
-                @($objDevice.ProblemDetail).Count | Should -Be 4
-                for ($intIndex = 0; $intIndex -lt 4; $intIndex++) {
+                $arrExpectedLabel = @('Operating system', 'Client health', 'Client application policy', 'Pending updates', 'Software update client settings', 'Last update scan', 'Maintenance windows', 'Restart state')
+                @($objDevice.Problems).Count | Should -Be 8
+                @($objDevice.ProblemDetail).Count | Should -Be 8
+                for ($intIndex = 0; $intIndex -lt 8; $intIndex++) {
                     $objDevice.Problems[$intIndex] | Should -Be ('{0}: the read failed. The log file has the reason.' -f $arrExpectedLabel[$intIndex])
                     $objDevice.ProblemDetail[$intIndex] | Should -BeLike ('{0}: *secret-boom-1*' -f $arrExpectedLabel[$intIndex])
                 }
@@ -1203,6 +1213,7 @@ Describe 'Exception text and the Problems list' {
                 Mock Invoke-Command { & $ScriptBlock }
                 Mock Get-CimInstance { throw 'secret-boom-1' }
                 Mock Get-CimInstance { [pscustomobject]@{ Name = 'CcmExec'; State = 'Running'; StartMode = 'Auto' } } -ParameterFilter { $ClassName -eq 'Win32_Service' }
+                Mock Invoke-CimMethod { throw 'secret-boom-1' }
                 Mock Get-ItemProperty { }
                 $objDevice = Get-DeviceFact -ComputerName 'WS01'
                 @($objDevice.Problems) | Should -Contain 'Client details: the read failed. The log file has the reason.'

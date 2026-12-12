@@ -71,7 +71,11 @@ These stay on the device. `Invoke-Command` runs one script block on the device o
 | Last hardware and discovery inventory cycle | `root\ccm\invagt` `InventoryActionStatus` |
 | Installed applications (the Applications panel) | The machine-wide uninstall registry keys (`HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall` and the `WOW6432Node` key). One entry for each key, with the view (`64-bit` or `32-bit`), the key name, `DisplayName`, `DisplayVersion`, `Publisher`, `InstallDate`, `UninstallString`, `QuietUninstallString`, `SystemComponent` and `WindowsInstaller`. An entry with no display name is left out. Entries with `SystemComponent` set to 1 are kept, and their actions are off. The panel does not compare them with the site inventory. The inventory check uses the names, the versions and the install dates. |
 | Client application policy (the text report and the JSON export only) | `root\ccm\ClientSDK` `CCM_Application` |
-| Pending updates in the client policy (with `UpdateID` and `ComplianceState` for the install action) | `root\ccm\ClientSDK` `CCM_SoftwareUpdate` |
+| Pending updates in the client policy (with `UpdateID` and `ComplianceState` for the install action, and `ErrorCode`) | `root\ccm\ClientSDK` `CCM_SoftwareUpdate` |
+| Software updates on or off in the client settings | `root\ccm\Policy\Machine\ActualConfig` `CCM_SoftwareUpdatesClientConfig` |
+| Last software update scan | `root\ccm\ScanAgent` `CCM_ScanUpdateSourceHistory` |
+| Maintenance windows | `root\ccm\ClientSDK` `CCM_ServiceWindow` |
+| Restart pending | `root\ccm\ClientSDK` `CCM_ClientUtilities`, method `DetermineIfRebootPending` (a read) |
 
 ## Site against device
 

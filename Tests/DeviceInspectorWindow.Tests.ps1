@@ -388,6 +388,8 @@ Describe 'Show-Inspection puts the inspection on the screen' {
         $gridFacts = New-Object System.Windows.Controls.DataGrid
         $gridApps = New-Object System.Windows.Controls.DataGrid
         $gridUpdates = New-Object System.Windows.Controls.DataGrid
+        $txtVerdict = New-Object System.Windows.Controls.TextBlock
+        $txtFindings = New-Object System.Windows.Controls.TextBlock
         $gridCollections = New-Object System.Windows.Controls.DataGrid
         $gridDeployments = New-Object System.Windows.Controls.DataGrid
         $txtProblems = New-Object System.Windows.Controls.TextBox

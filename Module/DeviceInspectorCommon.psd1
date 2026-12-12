@@ -13,6 +13,8 @@
         # Inspection
         'Get-DeviceInspection'
         'ConvertTo-DeviceInspectionReport'
+        'Get-DeviceInspectionPatchVerdict'
+        'ConvertTo-DeviceInspectionVerdictLine'
 
         # Window support
         'Test-DeviceInspectorInput'

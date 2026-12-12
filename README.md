@@ -18,6 +18,7 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 - One window, six panels: Device List, Device, Applications, Updates, Collections, Problems.
 - Shows the applications that the device lists in its uninstall registry keys now (64-bit and 32-bit). Each row has a type, MSI or EXE. A right-click uninstalls or repairs an entry from its key, behind Enable Actions.
 - Lists the updates that the site requires for the device and the updates pending in the client policy on the device.
+- Says why the device is not patched: one verdict line, then every cause that applies, with the affected articles. The window, the text report, the JSON export and the HTML export show it.
 - Lists the collections of the device and the deployments that target them.
 - Keeps going when one part fails. A part that fails (a device that is off, a device the site does not know) is listed under Problems. The other parts still run.
 - Exports the inspection as JSON or as a self-contained HTML report.
@@ -54,7 +55,7 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 
 - **Device** -- a summary line, then a table of properties: operating system, client health (service state, client version, assigned site code, management point, last Hardware Inventory Cycle and last Discovery Data Collection Cycle) and the discovery data and hardware inventory of the site (resource ID, client installed, client version, active, operating system, last logon user, last hardware inventory time).
 - **Applications** -- the device list and the site inventory list, merged by name. A filter box and a status filter narrow the rows.
-- **Updates** -- updates that the site lists as required for the device (expired updates are left out; superseded updates are marked) and updates pending on the device with their evaluation state and deadline.
+- **Updates** -- the patch verdict, the updates that the site lists as required for the device (expired updates are left out; superseded updates are marked) and updates pending on the device with their evaluation state and deadline.
 - **Collections** -- the collection memberships, and the deployments that target those collections.
 - **Problems** -- the parts that failed.
 
