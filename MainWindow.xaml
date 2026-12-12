@@ -533,7 +533,19 @@
                 <!-- View: Updates                                                -->
                 <!-- ============================================================ -->
                 <Grid x:Name="viewUpdates" Visibility="Collapsed">
-                    <DataGrid x:Name="gridUpdates" ToolTip="The software updates of the device, with article, severity and state."
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Margin="8,0,8,8">
+                        <TextBlock x:Name="txtVerdict" Text="No inspection yet." FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   ToolTip="The first cause that explains why the device is not up to date."/>
+                        <ScrollViewer MaxHeight="96" VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="txtFindings" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"
+                                       ToolTip="Every cause that applies, in order, with the affected articles."/>
+                        </ScrollViewer>
+                    </StackPanel>
+                    <DataGrid x:Name="gridUpdates" Grid.Row="1" ToolTip="The software updates of the device, with article, severity and state."
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">

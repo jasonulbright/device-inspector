@@ -38,7 +38,7 @@ Compared on 2026-11-06 on the lab site for the workstation and the server. "Old"
 | Collection memberships (IDs) | `Invoke-CMWmiQuery` on `SMS_FullCollectionMembership` | same class | Match (11 on the workstation, 5 on the server) | A cmdlet route exists: `Get-CMCollectionMember -ResourceId` for each device collection. It returned the same sets. It made one call for each of the 26 device collections and took about 4 s, against about 0.3 s for the one query. The tool keeps the query. |
 | Collection names | `Get-CMDeviceCollection` (one call, then a filter) | `SMS_Collection` | Match | |
 | Deployments of those collections | `Get-CMDeployment` (one call, then a filter) | `SMS_DeploymentSummary` | Rows match (13 on the workstation, 1 on the server). **Deadline text differs.** | See below. |
-| Required updates | `Invoke-CMWmiQuery` on `SMS_UpdateComplianceStatus` (status 2), details from `Get-CMSoftwareUpdate -Fast -IncludeUpgrade` (one call, then a filter) | `SMS_UpdateComplianceStatus`, `SMS_SoftwareUpdate` | Match (7 on the workstation, 4 on the server) | No cmdlet returns the update status of one device. Expired updates are left out. |
+| Required updates | `Invoke-CMWmiQuery` on `SMS_UpdateComplianceStatus` (all rows of the device, then status 2), details from `Get-CMSoftwareUpdate -Fast -IncludeUpgrade` (one call, then a filter) | `SMS_UpdateComplianceStatus`, `SMS_SoftwareUpdate` | Match (7 on the workstation, 4 on the server) | No cmdlet returns the update status of one device. Expired updates are left out. |
 
 ### Last hardware inventory differs
 
@@ -71,7 +71,11 @@ These stay on the device. `Invoke-Command` runs one script block on the device o
 | Last hardware and discovery inventory cycle | `root\ccm\invagt` `InventoryActionStatus` |
 | Installed applications (the Applications panel) | The machine-wide uninstall registry keys (`HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall` and the `WOW6432Node` key). One entry for each key, with the view (`64-bit` or `32-bit`), the key name, `DisplayName`, `DisplayVersion`, `Publisher`, `InstallDate`, `UninstallString`, `QuietUninstallString`, `SystemComponent` and `WindowsInstaller`. An entry with no display name is left out. Entries with `SystemComponent` set to 1 are kept, and their actions are off. The panel does not compare them with the site inventory. The inventory check uses the names, the versions and the install dates. |
 | Client application policy (the text report and the JSON export only) | `root\ccm\ClientSDK` `CCM_Application` |
-| Pending updates in the client policy (with `UpdateID` and `ComplianceState` for the install action) | `root\ccm\ClientSDK` `CCM_SoftwareUpdate` |
+| Pending updates in the client policy (with `UpdateID` and `ComplianceState` for the install action, and `ErrorCode`) | `root\ccm\ClientSDK` `CCM_SoftwareUpdate` |
+| Software updates on or off in the client settings | `root\ccm\Policy\Machine\ActualConfig` `CCM_SoftwareUpdatesClientConfig` |
+| Last software update scan | `root\ccm\ScanAgent` `CCM_ScanUpdateSourceHistory` |
+| Maintenance windows | `root\ccm\ClientSDK` `CCM_ServiceWindow` |
+| Restart pending | `root\ccm\ClientSDK` `CCM_ClientUtilities`, method `DetermineIfRebootPending` (a read) |
 
 ## Site against device
 

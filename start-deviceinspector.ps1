@@ -166,6 +166,8 @@ $gridApps        = $window.FindName('gridApps')
 $menuUninstallApp = @($gridApps.ContextMenu.Items | Where-Object { $_.Name -eq 'menuUninstallApp' })[0]
 $menuRepairApp    = @($gridApps.ContextMenu.Items | Where-Object { $_.Name -eq 'menuRepairApp' })[0]
 $gridUpdates     = $window.FindName('gridUpdates')
+$txtVerdict      = $window.FindName('txtVerdict')
+$txtFindings     = $window.FindName('txtFindings')
 # Context menu items are outside the name scope of the window.
 $menuInstallSelected = @($gridUpdates.ContextMenu.Items | Where-Object { $_.Name -eq 'menuInstallSelected' })[0]
 $menuInstallAll      = @($gridUpdates.ContextMenu.Items | Where-Object { $_.Name -eq 'menuInstallAll' })[0]
@@ -491,6 +493,11 @@ function Show-Inspection {
     $script:AppRows = @(ConvertTo-DeviceInspectionApplicationRow -Inspection $Inspection)
     Update-AppFilter
     $gridUpdates.ItemsSource     = @(ConvertTo-DeviceInspectionUpdateRow -Inspection $Inspection)
+    $verdict = Get-DeviceInspectionPatchVerdict -Inspection $Inspection
+    $txtVerdict.Text = $verdict.Verdict
+    $findingLine = @(ConvertTo-DeviceInspectionVerdictLine -Verdict $verdict)
+    $txtFindings.Text = $findingLine -join [Environment]::NewLine
+    $txtFindings.Visibility = if ($findingLine.Count -gt 0) { 'Visible' } else { 'Collapsed' }
     $gridCollections.ItemsSource = @(ConvertTo-DeviceInspectionCollectionRow -Inspection $Inspection)
     $gridDeployments.ItemsSource = @(ConvertTo-DeviceInspectionDeploymentRow -Inspection $Inspection)
     $problems = @($Inspection.Problems)

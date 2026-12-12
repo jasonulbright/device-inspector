@@ -21,7 +21,7 @@ Describe 'Read-only guarantee' {
     It 'calls no command that changes state' {
         # Arrange
         $arrForbidden = @(
-            'Set-CimInstance', 'New-CimInstance', 'Remove-CimInstance', 'Invoke-CimMethod',
+            'Set-CimInstance', 'New-CimInstance', 'Remove-CimInstance',
             'Invoke-WmiMethod', 'Set-WmiInstance', 'Remove-WmiObject',
             'Set-ItemProperty', 'New-ItemProperty', 'Remove-ItemProperty', 'Remove-Item',
             'Set-Content', 'Add-Content', 'Out-File', 'New-Item', 'Copy-Item', 'Move-Item',
@@ -36,6 +36,14 @@ Describe 'Read-only guarantee' {
         # Assert
         $arrCommand.Count | Should -BeGreaterThan 0
         @($arrCommand | Where-Object { $arrForbidden -contains $_ }) | Should -BeNullOrEmpty
+    }
+
+    It 'calls one CIM method only, the read of the restart state' {
+        # Invoke-CimMethod can change state, so the one allowed call names its class and method as literals.
+        $objAst = [System.Management.Automation.Language.Parser]::ParseFile($script:strModuleFile, [ref]$null, [ref]$null)
+        $arrCall = @($objAst.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.CommandAst] -and $objNode.GetCommandName() -eq 'Invoke-CimMethod' }, $true))
+        $arrCall.Count | Should -Be 1
+        $arrCall[0].Extent.Text | Should -BeExactly "Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUtilities' -MethodName 'DetermineIfRebootPending'"
     }
 
     It 'sends only SELECT queries through the site query function' {
@@ -177,8 +185,8 @@ Describe 'Get-SiteFact' {
                     [pscustomobject]@{ CI_ID = 999; ArticleID = '5999'; LocalizedDisplayName = 'Not needed by the device'; Severity = 10; IsExpired = $false; IsSuperseded = $false }
                     }
                     '*SMS_UpdateComplianceStatus*' {
-                        [pscustomobject]@{ CI_ID = 101 }
-                        [pscustomobject]@{ CI_ID = 102 }
+                        [pscustomobject]@{ CI_ID = 101; Status = 2 }
+                        [pscustomobject]@{ CI_ID = 102; Status = 2 }
                     }
                     '*SMS_G_System_WORKSTATION_STATUS*' {
                         [pscustomobject]@{ LastHardwareScan = [datetime]'2026-11-10T19:22:32' }
@@ -375,11 +383,50 @@ Describe 'Get-SiteFact' {
         }
     }
 
+    It 'knows the update state from any status row, and requires only the rows with status 2' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-SiteQuery {
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { [pscustomobject]@{ CI_ID = 101; Status = 3 } }
+            }
+            $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            $objSite = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem
+            $objSite.HasUpdateState | Should -BeTrue
+            @($objSite.RequiredUpdates).Count | Should -Be 0
+            Mock Invoke-SiteQuery { }
+            (Get-SiteFact -ComputerName 'WS01' -Problems $listProblem).HasUpdateState | Should -BeFalse
+        }
+    }
+
+    It 'does not call the required list complete when the site gives no details for any required update' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-SiteQuery {
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { [pscustomobject]@{ CI_ID = 101; Status = 2 } }
+            }
+            $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            $objSite = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem
+            $objSite.RequiredUpdatesRead | Should -BeFalse
+            ($listProblem -join ' ') | Should -BeLike '*no details for the required updates*'
+        }
+    }
+
+    It 'counts the required update IDs with no details when other IDs have details' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-SiteQuery {
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { 101, 102 | ForEach-Object { [pscustomobject]@{ CI_ID = $_; Status = 2 } } }
+                if ($Query -like '*FROM SMS_SoftwareUpdate*') { [pscustomobject]@{ CI_ID = 101; ArticleID = '5000001'; LocalizedDisplayName = 'Update A'; Severity = 10; IsExpired = $false; IsSuperseded = $false } }
+            }
+            $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            $objSite = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem
+            $objSite.RequiredUpdatesRead | Should -BeTrue
+            $objSite.UpdatesWithoutDetail | Should -Be 1
+        }
+    }
+
     It 'asks for the required updates in queries of 100 IDs' {
         InModuleScope DeviceInspectorCommon {
             Mock Invoke-SiteQuery {
                 if ($Query -like '*SMS_FullCollectionMembership*') { [pscustomobject]@{ CollectionID = 'XYZ0001F'; IsDirect = $true } }
-                if ($Query -like '*SMS_UpdateComplianceStatus*') { 1..230 | ForEach-Object { [pscustomobject]@{ CI_ID = $_ } } }
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { 1..230 | ForEach-Object { [pscustomobject]@{ CI_ID = $_; Status = 2 } } }
             }
             $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
             $null = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem
@@ -1075,6 +1122,7 @@ Describe 'Module surface' {
                 'ConvertTo-DeviceInspectionApplicationRow', 'ConvertTo-DeviceInspectionCollectionRow', 'ConvertTo-DeviceInspectionDeploymentRow',
                 'ConvertTo-DeviceInspectionFactRow', 'ConvertTo-DeviceInspectionHtml', 'ConvertTo-DeviceInspectionJson',
                 'ConvertTo-DeviceInspectionReport', 'ConvertTo-DeviceInspectionUpdateRow', 'Get-DeviceInspection',
+                'Get-DeviceInspectionPatchVerdict', 'ConvertTo-DeviceInspectionVerdictLine',
                 'Test-DeviceInspectorConsole', 'Test-DeviceInspectorInput', 'Write-DeviceInspectionFile', 'Resolve-DeviceInspectorReportsPath', 'Resolve-DeviceInspectorActionLogPath', 'Write-DeviceInspectionFullLog', 'Test-DeviceInspectionInventory', 'Get-DeviceInspectorActionBlock', 'Get-DeviceInspectorCollectionList', 'Select-DeviceInspectorAddableCollection', 'Get-DeviceInspectorDeviceList',
                 'Invoke-DeviceInspectorPolicyUpdate', 'Invoke-DeviceInspectorFullInventory', 'Invoke-DeviceInspectorInventoryRepair', 'Invoke-DeviceInspectorUpdateInstall', 'Invoke-DeviceInspectorApplicationAction', 'Invoke-DeviceInspectorCollectionChange', 'ConvertTo-DeviceInspectorActionText', 'Write-DeviceInspectorActionLog', 'New-DeviceInspectorActionRecord',
                 'New-DeviceInspectorActionId', 'New-DeviceInspectorActionRun', 'Get-DeviceInspectorRunningAction', 'Get-DeviceInspectorRunBlock', 'Register-DeviceInspectorActionRun', 'Unregister-DeviceInspectorActionRun', 'Add-DeviceInspectorActionId', 'Write-DeviceInspectorCloseLog', 'Get-DeviceInspectorCloseWarningText', 'Get-DeviceInspectorApplicationLabel', 'Test-DeviceInspectorProcessOwner', 'Test-DeviceInspectorExitNeeded', 'Get-DeviceInspectorDeviceKey', 'Test-DeviceInspectorRunFinished', 'Resolve-DeviceInspectorRunResult'
@@ -1185,12 +1233,13 @@ Describe 'Exception text and the Problems list' {
             InModuleScope DeviceInspectorCommon {
                 Mock Invoke-Command { & $ScriptBlock }
                 Mock Get-CimInstance { throw 'secret-boom-1' }
+                Mock Invoke-CimMethod { throw 'secret-boom-1' }
                 Mock Get-ItemProperty { }
                 $objDevice = Get-DeviceFact -ComputerName 'WS01'
-                $arrExpectedLabel = @('Operating system', 'Client health', 'Client application policy', 'Pending updates')
-                @($objDevice.Problems).Count | Should -Be 4
-                @($objDevice.ProblemDetail).Count | Should -Be 4
-                for ($intIndex = 0; $intIndex -lt 4; $intIndex++) {
+                $arrExpectedLabel = @('Operating system', 'Client health', 'Client application policy', 'Pending updates', 'Software update client settings', 'Last update scan', 'Maintenance windows', 'Restart state')
+                @($objDevice.Problems).Count | Should -Be 8
+                @($objDevice.ProblemDetail).Count | Should -Be 8
+                for ($intIndex = 0; $intIndex -lt 8; $intIndex++) {
                     $objDevice.Problems[$intIndex] | Should -Be ('{0}: the read failed. The log file has the reason.' -f $arrExpectedLabel[$intIndex])
                     $objDevice.ProblemDetail[$intIndex] | Should -BeLike ('{0}: *secret-boom-1*' -f $arrExpectedLabel[$intIndex])
                 }
@@ -1203,6 +1252,7 @@ Describe 'Exception text and the Problems list' {
                 Mock Invoke-Command { & $ScriptBlock }
                 Mock Get-CimInstance { throw 'secret-boom-1' }
                 Mock Get-CimInstance { [pscustomobject]@{ Name = 'CcmExec'; State = 'Running'; StartMode = 'Auto' } } -ParameterFilter { $ClassName -eq 'Win32_Service' }
+                Mock Invoke-CimMethod { throw 'secret-boom-1' }
                 Mock Get-ItemProperty { }
                 $objDevice = Get-DeviceFact -ComputerName 'WS01'
                 @($objDevice.Problems) | Should -Contain 'Client details: the read failed. The log file has the reason.'

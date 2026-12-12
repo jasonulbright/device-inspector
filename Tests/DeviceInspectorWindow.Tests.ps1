@@ -208,7 +208,7 @@ Describe 'Update facts' {
         InModuleScope DeviceInspectorCommon {
             Mock Get-CMDevice { [pscustomobject]@{ ResourceID = 5; IsClient = $true; ClientVersion = '1'; IsActive = $true; DeviceOS = 'x'; LastLogonUser = 'u'; LastHardwareScan = $null } }
             Mock Invoke-SiteQuery {
-                if ($Query -like '*SMS_UpdateComplianceStatus*') { [pscustomobject]@{ CI_ID = 11 }; [pscustomobject]@{ CI_ID = 12 } }
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { [pscustomobject]@{ CI_ID = 11; Status = 2 }; [pscustomobject]@{ CI_ID = 12; Status = 2 } }
                 if ($Query -like '*FROM SMS_SoftwareUpdate*') {
                     [pscustomobject]@{ CI_ID = 11; ArticleID = '5001'; LocalizedDisplayName = 'Live'; Severity = 10; IsExpired = $false; IsSuperseded = $false }
                     [pscustomobject]@{ CI_ID = 12; ArticleID = '5002'; LocalizedDisplayName = 'Expired'; Severity = 8; IsExpired = $true; IsSuperseded = $true }
@@ -388,6 +388,8 @@ Describe 'Show-Inspection puts the inspection on the screen' {
         $gridFacts = New-Object System.Windows.Controls.DataGrid
         $gridApps = New-Object System.Windows.Controls.DataGrid
         $gridUpdates = New-Object System.Windows.Controls.DataGrid
+        $txtVerdict = New-Object System.Windows.Controls.TextBlock
+        $txtFindings = New-Object System.Windows.Controls.TextBlock
         $gridCollections = New-Object System.Windows.Controls.DataGrid
         $gridDeployments = New-Object System.Windows.Controls.DataGrid
         $txtProblems = New-Object System.Windows.Controls.TextBox
