@@ -62,7 +62,7 @@ The first line of the panel is the verdict. It is the first cause in the table b
 | 12 | The deadline passed and the installation did not start. |
 | 13 | A deployed update has a later deadline, or no deadline. |
 
-The tool does not give cause 6 when cause 4 applies, or when more than one site record has the device name.
+The tool does not give cause 6 when cause 4 applies, or when more than one device record has the name.
 
 A part that was not read gives no cause. Review the **Problems** panel with the verdict.
 

@@ -142,7 +142,7 @@ Describe 'Update verdict rules' {
     }
 
     It 'rule 6: no required update is missing, as of the scan date' {
-        (Get-DeviceInspectionPatchVerdict -Inspection (New-TestInspection)).Verdict | Should -Be 'The site and the client list no missing required update. The client recorded its last scan time on 2026-12-11 (UTC).'
+        (Get-DeviceInspectionPatchVerdict -Inspection (New-TestInspection)).Verdict | Should -Be 'The site and the Configuration Manager client list no missing required update. The client recorded its last scan time on 2026-12-11 (UTC).'
     }
 
     It 'rule 6: does not apply when a list was not read' {
@@ -170,12 +170,12 @@ Describe 'Update verdict rules' {
         Get-TestRule $objInspection | Should -Be @(6)
     }
 
-    It 'rule 6: is not given when more than one site record has the name' {
+    It 'rule 6: is not given when more than one device record has the name' {
         $objInspection = New-TestInspection
         $objInspection.Site.ResourceCount = 2
         $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
         @($objVerdict.Findings).Count | Should -Be 0
-        $objVerdict.Verdict | Should -Be 'No cause is known, and more than one site record has this name.'
+        $objVerdict.Verdict | Should -Be 'No cause is known, and more than one device record has this name.'
     }
 
     It 'rule 6: is not given when software updates are off' {

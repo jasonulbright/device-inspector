@@ -2014,7 +2014,7 @@ function Get-DeviceInspectionPatchVerdict {
     # 5  The client recorded no scan time, or one that is more than 7 days old.
     # 6  The client lists no pending update, and the site lists no required update,
     #    only superseded ones, or no update state for the device. Not given when
-    #    rule 4 applies or when more than one site record has the name.
+    #    rule 4 applies or when more than one device record has the name.
     # 7  A restart is pending.
     # 8  An update failed to install.
     # 9  An update waits for a maintenance window.
@@ -2166,7 +2166,7 @@ function Get-DeviceInspectionPatchVerdict {
             }
             $listPart = New-Object -TypeName 'System.Collections.Generic.List[string]'
             if ([int](& $scriptBlockValue $objSite 'ResourceCount') -gt 1) {
-                $listPart.Add('More than one site record has this name.')
+                $listPart.Add('More than one device record has this name.')
             } elseif ($boolRequiredRead -and $false -eq (& $scriptBlockValue $objSite 'HasUpdateState')) {
                 $listPart.Add('The site has no software update state for this device.')
             } elseif ($boolRequiredRead) {
@@ -2232,7 +2232,7 @@ function Get-DeviceInspectionPatchVerdict {
             } elseif ($boolPendingRead -and $arrRequired.Count -eq 0) {
                 $strText = 'The site lists no required update and the client lists no pending update.'
                 if ($strScanDay) {
-                    $strText = 'The site and the client list no missing required update. The client recorded its last scan time on {0} (UTC).' -f $strScanDay
+                    $strText = 'The site and the Configuration Manager client list no missing required update. The client recorded its last scan time on {0} (UTC).' -f $strScanDay
                 }
                 & $scriptBlockAdd 6 $strText '' @()
             } elseif ($boolPendingRead -and $arrSuperseded.Count -eq $arrRequired.Count) {
@@ -2404,7 +2404,7 @@ function Get-DeviceInspectionPatchVerdict {
         } elseif (-not $boolRequiredRead) {
             $strFallback = 'No cause is known, because the required updates were not read from the site.'
         } elseif ($intResourceCount -gt 1) {
-            $strFallback = 'No cause is known, and more than one site record has this name.'
+            $strFallback = 'No cause is known, and more than one device record has this name.'
         }
         & $scriptBlockResult $strFallback
     }
