@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.12.0026] - 2026-12-12
+
+## 1 verdict line says why a device is not up to date
+
 ### Added
 
 - Update verdict: the Updates panel says why one device is not up to date. It shows one verdict line, then every cause that applies, with the affected articles. The text report, the JSON export and the HTML export hold the same result.
