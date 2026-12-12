@@ -438,7 +438,7 @@
                               CellStyle="{StaticResource GridCellStyle}">
                         <DataGrid.Columns>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Device" Width="Auto" MinWidth="70" MaxWidth="200" Binding="{Binding Name}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Resource ID" Width="Auto" MaxWidth="200" Binding="{Binding ResourceId}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The resource ID of the device in the site."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Resource ID" Width="Auto" MaxWidth="200" Binding="{Binding ResourceId}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The resource ID of the device in ConfigMgr."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Client" Width="Auto" MaxWidth="200" Binding="{Binding Client}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Active" Width="Auto" MaxWidth="200" Binding="{Binding Active}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Client Version" Width="Auto" MaxWidth="200" Binding="{Binding ClientVersion}"/>
@@ -580,7 +580,7 @@
                             </ContextMenu>
                         </DataGrid.ContextMenu>
                         <DataGrid.Columns>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection ID" Width="Auto" MinWidth="90" MaxWidth="140" Binding="{Binding CollectionId}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID of the device collection."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection ID" Width="Auto" MinWidth="90" MaxWidth="140" Binding="{Binding CollectionId}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID of the collection in ConfigMgr."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection" Width="Auto" MinWidth="140" MaxWidth="600" Binding="{Binding Name}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Membership" Width="Auto" MinWidth="90" MaxWidth="170" Binding="{Binding Membership}"/>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
@@ -598,7 +598,7 @@
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Type" Width="Auto" MinWidth="70" MaxWidth="150" Binding="{Binding Type}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Intent" Width="Auto" MaxWidth="200" Binding="{Binding Intent}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection" Width="Auto" MinWidth="120" MaxWidth="360" Binding="{Binding Collection}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline (UTC)" Width="Auto" MaxWidth="200" Binding="{Binding Deadline}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The deadline of the deployment, in UTC."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline" Width="Auto" MaxWidth="200" Binding="{Binding Deadline}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The deadline of the deployment. It is the local time that the administrator entered, with no zone."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
