@@ -20,6 +20,8 @@ BeforeAll {
                 RequiredUpdatesRead = $true
                 Deployments         = @([pscustomobject]@{ Name = 'Updates'; Type = 'Software update' })
                 DeploymentsRead     = $true
+                ResourceCount       = 1
+                HasUpdateState      = $true
             }
             Device       = [pscustomobject]@{
                 Client             = [pscustomobject]@{ ServiceState = 'Running' }
@@ -100,6 +102,13 @@ Describe 'Patch verdict rules' {
         (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Verdict | Should -Be 'The device was not read.'
     }
 
+    It 'rule 2: does not give a count of 0 when the site has no software update state' {
+        $objInspection = New-TestInspection
+        $objInspection.Device = $null
+        $objInspection.Site.HasUpdateState = $false
+        (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings[0].Detail | Should -BeLike 'The site has no software update state for this device.*'
+    }
+
     It 'rule 3: the CcmExec service is not running' {
         $objInspection = New-TestInspection
         $objInspection.Device.Client.ServiceState = 'Stopped'
@@ -115,8 +124,8 @@ Describe 'Patch verdict rules' {
     }
 
     It 'rule 5: <Name>' -ForEach @(
-        @{ Name = 'no scan is recorded'; Scan = $null; Expected = 'No software update scan is recorded on this device.' }
-        @{ Name = 'the scan is older than 7 days'; Scan = '2026-12-05T11:00:00Z'; Expected = 'The last software update scan is more than 7 days old.' }
+        @{ Name = 'no scan is recorded'; Scan = $null; Expected = 'The client recorded no software update scan time.' }
+        @{ Name = 'the scan is older than 7 days'; Scan = '2026-12-05T11:00:00Z'; Expected = 'The last software update scan time that the client recorded is more than 7 days old.' }
     ) {
         $objInspection = New-TestInspection
         $objInspection.Device.UpdateStatus.LastScan = $Scan
@@ -133,7 +142,7 @@ Describe 'Patch verdict rules' {
     }
 
     It 'rule 6: no required update is missing, as of the scan date' {
-        (Get-DeviceInspectionPatchVerdict -Inspection (New-TestInspection)).Verdict | Should -Be 'The device is not missing a required update, as of the last scan on 2026-12-11 (UTC).'
+        (Get-DeviceInspectionPatchVerdict -Inspection (New-TestInspection)).Verdict | Should -Be 'The device is not missing a required update, and the client recorded its last scan time on 2026-12-11 (UTC).'
     }
 
     It 'rule 6: does not apply when a list was not read' {
@@ -145,6 +154,34 @@ Describe 'Patch verdict rules' {
         $objInspection.Site.RequiredUpdatesRead = $true
         $objInspection.Device.UpdateStatus.PendingRead = $false
         (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Verdict | Should -Be 'No cause is known, because the pending updates of the client were not read.'
+    }
+
+    It 'rule 6: says that the site has no software update state' {
+        $objInspection = New-TestInspection
+        $objInspection.Site.HasUpdateState = $false
+        (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Verdict | Should -Be 'The site has no software update state for this device.'
+    }
+
+    It 'rule 6: says that only superseded updates are listed as required' {
+        $objInspection = New-TestInspection
+        $objInspection.Site.RequiredUpdates = @(New-TestRequired -Superseded $true)
+        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
+        $objVerdict.Verdict | Should -Be 'The site lists only superseded updates as required, and the client lists no pending update.'
+        Get-TestRule $objInspection | Should -Be @(6)
+    }
+
+    It 'rule 6: is not given when more than one site record has the name' {
+        $objInspection = New-TestInspection
+        $objInspection.Site.ResourceCount = 2
+        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
+        @($objVerdict.Findings).Count | Should -Be 0
+        $objVerdict.Verdict | Should -Be 'No cause is known, and more than one site record has this name.'
+    }
+
+    It 'rule 6: is not given when software updates are off' {
+        $objInspection = New-TestInspection
+        $objInspection.Device.UpdateStatus.SoftwareUpdatesEnabled = $false
+        Get-TestRule $objInspection | Should -Be @(4)
     }
 
     It 'rule 7: a restart is pending (<Name>)' -ForEach @(
@@ -193,6 +230,18 @@ Describe 'Patch verdict rules' {
         (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings[0].Detail | Should -Be 'The client reports no next maintenance window for software updates.'
     }
 
+    It 'rule 9: uses only the software update windows when one exists' {
+        $objInspection = New-TestInspection
+        Add-TestPendingUpdate $objInspection @(New-TestPending -State 14)
+        $objInspection.Device.MaintenanceWindows = @(
+            [pscustomobject]@{ Type = 1; StartTime = '2026-12-13T01:00:00Z'; EndTime = '2026-12-13T03:00:00Z' }
+            [pscustomobject]@{ Type = 4; StartTime = '2026-12-20T01:00:00Z'; EndTime = '2026-12-20T03:00:00Z' }
+        )
+        (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings[0].Detail | Should -Be 'The next maintenance window starts on 2026-12-20 01:00 (UTC).'
+        $objInspection.Device.MaintenanceWindows = @($objInspection.Device.MaintenanceWindows[0])
+        (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings[0].Detail | Should -Be 'The next maintenance window starts on 2026-12-13 01:00 (UTC).'
+    }
+
     It 'rule 10: state <State> gives "<Expected>"' -ForEach @(
         @{ State = 2; Expected = '1 update is downloading or installing.' }
         @{ State = 7; Expected = '1 update is downloading or installing.' }
@@ -209,7 +258,57 @@ Describe 'Patch verdict rules' {
         Get-TestRule $objInspection | Should -Be @(10)
     }
 
-    It 'rule 11: a deadline in the future, and no deadline' {
+    It 'rule 11: states what the lists show when no software update deployment targets the device' {
+        $objInspection = New-TestInspection
+        $objInspection.Site.RequiredUpdates = @(New-TestRequired)
+        $objInspection.Site.Deployments = @([pscustomobject]@{ Name = 'App'; Type = 'Application' })
+        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
+        $objVerdict.Verdict | Should -Be 'The site lists 1 required update that the client does not list.'
+        $objVerdict.Findings[0].Detail | Should -BeLike 'No software update deployment targets the collections of this device.*already installed and the site status is old.'
+        $objVerdict.Findings[0].Count | Should -Be 1
+        $objVerdict.Findings[0].Articles | Should -Be 'KB5001'
+    }
+
+    It 'rule 11: gives the possible causes and does not count superseded updates' {
+        $objInspection = New-TestInspection
+        $objInspection.Site.RequiredUpdates = @(
+            New-TestRequired
+            New-TestRequired -Article '4001' -Guid '33333333-3333-3333-3333-333333333333' -Superseded $true
+        )
+        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
+        $objVerdict.Verdict | Should -Be 'The site lists 1 required update that the client does not list.'
+        $objVerdict.Findings[0].Detail | Should -BeLike 'Possible causes: *already installed and the site status is old*1 more is superseded.'
+        $objVerdict.Findings[0].Articles | Should -Be 'KB5001'
+    }
+
+    It 'rule 11: compares the update GUID before the article ID' {
+        $objInspection = New-TestInspection
+        $objInspection.Site.RequiredUpdates = @(
+            New-TestRequired
+            New-TestRequired -Guid '22222222-2222-2222-2222-222222222222'
+        )
+        $objInspection.Device.PendingUpdates = @(New-TestPending -State 0 -Deadline $null)
+        $objFinding = @((Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings | Where-Object { $_.Rule -eq 11 })
+        $objFinding.Count | Should -Be 1
+        $objFinding[0].Count | Should -Be 1
+    }
+
+    It 'rule 11: compares the article ID when one side has no GUID' {
+        $objInspection = New-TestInspection
+        $objInspection.Site.RequiredUpdates = @([pscustomobject]@{ ArticleId = '5001'; IsSuperseded = $false })
+        $objInspection.Device.PendingUpdates = @(New-TestPending -State 0 -Deadline $null)
+        Get-TestRule $objInspection | Should -Be @(13)
+    }
+
+    It 'rule 12: the deadline passed and the installation did not start' {
+        $objInspection = New-TestInspection
+        Add-TestPendingUpdate $objInspection @(New-TestPending -State 1)
+        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
+        $objVerdict.Verdict | Should -Be '1 update is past the deadline and did not start to install.'
+        Get-TestRule $objInspection | Should -Be @(12)
+    }
+
+    It 'rule 13: a deadline in the future, and no deadline' {
         $objInspection = New-TestInspection
         Add-TestPendingUpdate $objInspection @(New-TestPending -State 0 -Deadline '2026-12-20T00:00:00Z')
         $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
@@ -217,51 +316,6 @@ Describe 'Patch verdict rules' {
         $objVerdict.Findings[0].Detail | Should -Be 'The first deadline is 2026-12-20 00:00 (UTC).'
         Add-TestPendingUpdate $objInspection @(New-TestPending -State 1 -Deadline $null)
         (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Verdict | Should -Be '1 deployed update has no deadline.'
-    }
-
-    It 'rule 12: no software update deployment targets the device' {
-        $objInspection = New-TestInspection
-        $objInspection.Site.RequiredUpdates = @(New-TestRequired)
-        $objInspection.Site.Deployments = @([pscustomobject]@{ Name = 'App'; Type = 'Application' })
-        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
-        $objVerdict.Verdict | Should -Be 'No software update deployment targets this device.'
-        $objVerdict.Findings[0].Count | Should -Be 1
-        $objVerdict.Findings[0].Articles | Should -Be 'KB5001'
-    }
-
-    It 'rule 12: the update is not in a deployment that reached the device' {
-        $objInspection = New-TestInspection
-        $objInspection.Site.RequiredUpdates = @(New-TestRequired -Superseded $true)
-        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
-        $objVerdict.Verdict | Should -Be '1 required update is not in a deployment that reached this device.'
-        $objVerdict.Findings[0].Detail | Should -BeLike '*possibly*1 of them is superseded.*'
-    }
-
-    It 'rule 12: compares the update GUID before the article ID' {
-        $objInspection = New-TestInspection
-        $objInspection.Site.RequiredUpdates = @(
-            New-TestRequired
-            New-TestRequired -Guid '22222222-2222-2222-2222-222222222222'
-        )
-        $objInspection.Device.PendingUpdates = @(New-TestPending -State 0 -Deadline $null)
-        $objFinding = @((Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings | Where-Object { $_.Rule -eq 12 })
-        $objFinding.Count | Should -Be 1
-        $objFinding[0].Count | Should -Be 1
-    }
-
-    It 'rule 12: compares the article ID when one side has no GUID' {
-        $objInspection = New-TestInspection
-        $objInspection.Site.RequiredUpdates = @([pscustomobject]@{ ArticleId = '5001'; IsSuperseded = $false })
-        $objInspection.Device.PendingUpdates = @(New-TestPending -State 0 -Deadline $null)
-        Get-TestRule $objInspection | Should -Be @(11)
-    }
-
-    It 'rule 13: the deadline passed and the installation did not start' {
-        $objInspection = New-TestInspection
-        Add-TestPendingUpdate $objInspection @(New-TestPending -State 1)
-        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
-        $objVerdict.Verdict | Should -Be '1 update is past the deadline and did not start to install.'
-        Get-TestRule $objInspection | Should -Be @(13)
     }
 
     It 'does not count an installed update (state 12) as pending' {

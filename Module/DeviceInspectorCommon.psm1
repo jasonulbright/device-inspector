@@ -899,6 +899,8 @@ function Get-SiteFact {
                 Collections           = @()
                 Deployments           = @()
                 RequiredUpdates       = @()
+                ResourceCount         = 0
+                HasUpdateState        = $null
             }
         }
         if ($arrResource.Count -gt 1) {
@@ -1047,11 +1049,18 @@ function Get-SiteFact {
 
         $listRequiredUpdate = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
         $boolRequiredUpdatesRead = $true
+        # A device with no status row has an unknown update state, not a compliant one.
+        $boolHasUpdateState = $null
         try {
             $listUpdateId = New-Object -TypeName 'System.Collections.Generic.List[int]'
-            $strRequiredQuery = 'SELECT CI_ID FROM SMS_UpdateComplianceStatus WHERE MachineID = {0} AND Status = 2' -f $intResourceId
-            foreach ($objRow in @(Invoke-SiteQuery -Query $strRequiredQuery)) {
-                $listUpdateId.Add([int]$objRow.CI_ID)
+            $strRequiredQuery = 'SELECT CI_ID, Status FROM SMS_UpdateComplianceStatus WHERE MachineID = {0}' -f $intResourceId
+            $arrStatusRow = @(Invoke-SiteQuery -Query $strRequiredQuery)
+            $boolHasUpdateState = $arrStatusRow.Count -gt 0
+            foreach ($objRow in $arrStatusRow) {
+                # Status 2 means that the device requires the update.
+                if ([int]$objRow.Status -eq 2) {
+                    $listUpdateId.Add([int]$objRow.CI_ID)
+                }
             }
             if ($listUpdateId.Count -gt 0) {
                 # Only the updates that the device needs are read, 100 IDs per query, not the whole update catalog.
@@ -1100,6 +1109,8 @@ function Get-SiteFact {
             RequiredUpdates       = @($listRequiredUpdate | Sort-Object -Property Title, CIId)
             RequiredUpdatesRead   = $boolRequiredUpdatesRead
             DeploymentsRead       = $boolDeploymentsRead
+            ResourceCount         = $arrResource.Count
+            HasUpdateState        = $boolHasUpdateState
         }
     }
 }
@@ -1999,15 +2010,18 @@ function Get-DeviceInspectionPatchVerdict {
     # 2  The device was not read. Only the site data is given, and no later cause.
     # 3  The SMS Agent Host (CcmExec) service is not running.
     # 4  Software updates are off in the client settings.
-    # 5  No software update scan is recorded, or the last one is more than 7 days old.
-    # 6  The site requires no update and the client lists none as pending.
+    # 5  The client recorded no scan time, or one that is more than 7 days old.
+    # 6  The client lists no pending update, and the site lists no required update,
+    #    only superseded ones, or no update state for the device. Not given when
+    #    rule 4 applies or when more than one site record has the name.
     # 7  A restart is pending.
     # 8  An update failed to install.
     # 9  An update waits for a maintenance window.
     # 10 An update is in another progress state.
-    # 11 An update is deployed with a later deadline, or with no deadline.
-    # 12 The site requires an update that the client does not list.
-    # 13 The deadline passed and the installation did not start.
+    # 11 The site lists a required update that the client does not list. Superseded
+    #    updates are not counted.
+    # 12 The deadline passed and the installation did not start.
+    # 13 An update is deployed with a later deadline, or with no deadline.
     #
     # A site update and a client update are the same update when the GUID at the end
     # of the client UpdateID equals the GUID of CI_UniqueID (or ModelName) on the
@@ -2150,7 +2164,9 @@ function Get-DeviceInspectionPatchVerdict {
                 $strText = 'The device could not be read.'
             }
             $listPart = New-Object -TypeName 'System.Collections.Generic.List[string]'
-            if ($boolRequiredRead) {
+            if ($boolRequiredRead -and $false -eq (& $scriptBlockValue $objSite 'HasUpdateState')) {
+                $listPart.Add('The site has no software update state for this device.')
+            } elseif ($boolRequiredRead) {
                 $listPart.Add(('The site lists {0}.' -f (& $scriptBlockPhrase $arrRequired.Count 'required update' 'required updates')))
             } elseif ($null -eq $objSite) {
                 $listPart.Add('The site was not read.')
@@ -2187,9 +2203,9 @@ function Get-DeviceInspectionPatchVerdict {
             $strScanDay = $datetimeScan.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
         }
         if ($true -eq (& $scriptBlockValue $objStatus 'ScanRead') -and $null -eq $datetimeScan) {
-            & $scriptBlockAdd 5 'No software update scan is recorded on this device.' 'Run a software update scan.' @()
+            & $scriptBlockAdd 5 'The client recorded no software update scan time.' 'Run a software update scan.' @()
         } elseif ($null -ne $datetimeScan -and $null -ne $datetimeInspected -and ($datetimeInspected - $datetimeScan).TotalDays -gt 7) {
-            & $scriptBlockAdd 5 'The last software update scan is more than 7 days old.' ('The last scan was on {0} (UTC). Run a software update scan.' -f $strScanDay) @()
+            & $scriptBlockAdd 5 'The last software update scan time that the client recorded is more than 7 days old.' ('The recorded time is {0} (UTC). Run a software update scan.' -f $strScanDay) @()
         }
 
         # The client lists an update until it is installed. State 12 (installed) is not pending.
@@ -2205,12 +2221,20 @@ function Get-DeviceInspectionPatchVerdict {
         }
 
         # Rule 6
-        if ($boolRequiredRead -and $boolPendingRead -and $arrRequired.Count -eq 0 -and $arrPending.Count -eq 0) {
-            $strText = 'The site lists no required update and the client lists no pending update.'
-            if ($strScanDay) {
-                $strText = 'The device is not missing a required update, as of the last scan on {0} (UTC).' -f $strScanDay
+        $intResourceCount = [int](& $scriptBlockValue $objSite 'ResourceCount')
+        if ($boolRequiredRead -and $arrPending.Count -eq 0 -and $intResourceCount -le 1 -and $false -ne (& $scriptBlockValue $objStatus 'SoftwareUpdatesEnabled')) {
+            $arrSuperseded = @($arrRequired | Where-Object { [bool](& $scriptBlockValue $_ 'IsSuperseded') })
+            if ($false -eq (& $scriptBlockValue $objSite 'HasUpdateState')) {
+                & $scriptBlockAdd 6 'The site has no software update state for this device.' 'The missing updates are not known.' @()
+            } elseif ($boolPendingRead -and $arrRequired.Count -eq 0) {
+                $strText = 'The site lists no required update and the client lists no pending update.'
+                if ($strScanDay) {
+                    $strText = 'The device is not missing a required update, and the client recorded its last scan time on {0} (UTC).' -f $strScanDay
+                }
+                & $scriptBlockAdd 6 $strText '' @()
+            } elseif ($boolPendingRead -and $arrSuperseded.Count -eq $arrRequired.Count) {
+                & $scriptBlockAdd 6 'The site lists only superseded updates as required, and the client lists no pending update.' '' $arrSuperseded
             }
-            & $scriptBlockAdd 6 $strText '' @()
         }
 
         # Rule 7
@@ -2280,7 +2304,7 @@ function Get-DeviceInspectionPatchVerdict {
             }
         }
 
-        # Rules 11 and 13 share the updates that did not start.
+        # Rules 12 and 13 share the updates that did not start.
         $listLater = New-Object -TypeName 'System.Collections.Generic.List[object]'
         $listNoDeadline = New-Object -TypeName 'System.Collections.Generic.List[object]'
         $listPassed = New-Object -TypeName 'System.Collections.Generic.List[object]'
@@ -2300,15 +2324,6 @@ function Get-DeviceInspectionPatchVerdict {
         }
 
         # Rule 11
-        if ($listLater.Count -gt 0) {
-            $strFirst = $datetimeFirst.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
-            & $scriptBlockAdd 11 ('{0} a deadline in the future.' -f (& $scriptBlockPhrase $listLater.Count 'deployed update has' 'deployed updates have')) ('The first deadline is {0} (UTC).' -f $strFirst) $listLater.ToArray()
-        }
-        if ($listNoDeadline.Count -gt 0) {
-            & $scriptBlockAdd 11 ('{0} no deadline.' -f (& $scriptBlockPhrase $listNoDeadline.Count 'deployed update has' 'deployed updates have')) 'The deployment makes the update available only. A user can install it from Software Center.' $listNoDeadline.ToArray()
-        }
-
-        # Rule 12
         if ($boolRequiredRead -and $boolPendingRead) {
             $hashtableGuid = @{}
             $hashtableArticle = @{}
@@ -2342,30 +2357,37 @@ function Get-DeviceInspectionPatchVerdict {
                         $objUpdate
                     }
                 })
-            if ($arrMissing.Count -gt 0) {
-                $strCount = & $scriptBlockPhrase $arrMissing.Count 'required update' 'required updates'
+            $arrCurrent = @($arrMissing | Where-Object { -not [bool](& $scriptBlockValue $_ 'IsSuperseded') })
+            if ($arrCurrent.Count -gt 0) {
+                # The text states what the two lists show. The causes are only possible ones.
+                $strText = 'The site lists {0} that the client does not list.' -f (& $scriptBlockPhrase $arrCurrent.Count 'required update' 'required updates')
                 if (-not $boolDeploymentsRead) {
-                    $strText = 'The client does not list {0}.' -f $strCount
-                    $strDetail = 'The deployments of the device were not read.'
+                    $strDetail = 'The deployments of the device were not read. A possible cause is that an update is already installed and the site status is old.'
                 } elseif ($arrUpdateDeployment.Count -eq 0) {
-                    $strText = 'No software update deployment targets this device.'
-                    $strDetail = 'The site lists {0} that the client does not list. Deploy the updates to a collection of the device.' -f $strCount
+                    $strDetail = 'No software update deployment targets the collections of this device. Another possible cause is that an update is already installed and the site status is old.'
                 } else {
-                    $strText = '{0} not in a deployment that reached this device.' -f (& $scriptBlockPhrase $arrMissing.Count 'required update is' 'required updates are')
-                    $strDetail = 'The deployment possibly does not include the update, or the client did not receive the policy.'
+                    $strDetail = 'Possible causes: an update is already installed and the site status is old, no deployment includes it, or the client did not receive the policy.'
                 }
-                $intSuperseded = @($arrMissing | Where-Object { [bool](& $scriptBlockValue $_ 'IsSuperseded') }).Count
+                $intSuperseded = $arrMissing.Count - $arrCurrent.Count
                 if ($intSuperseded -gt 0) {
-                    $strDetail = '{0} {1} superseded.' -f $strDetail, (& $scriptBlockPhrase $intSuperseded 'of them is' 'of them are')
+                    $strDetail = '{0} {1} superseded.' -f $strDetail, (& $scriptBlockPhrase $intSuperseded 'more is' 'more are')
                 }
-                $strDetail = '{0} The site status can be older than the device data.' -f $strDetail
-                & $scriptBlockAdd 12 $strText $strDetail $arrMissing
+                & $scriptBlockAdd 11 $strText $strDetail $arrCurrent
             }
         }
 
-        # Rule 13
+        # Rule 12
         if ($listPassed.Count -gt 0) {
-            & $scriptBlockAdd 13 ('{0} past the deadline and did not start to install.' -f (& $scriptBlockPhrase $listPassed.Count 'update is' 'updates are')) 'The client possibly did not evaluate the deployment yet.' $listPassed.ToArray()
+            & $scriptBlockAdd 12 ('{0} past the deadline and did not start to install.' -f (& $scriptBlockPhrase $listPassed.Count 'update is' 'updates are')) 'The client possibly did not evaluate the deployment yet.' $listPassed.ToArray()
+        }
+
+        # Rule 13
+        if ($listLater.Count -gt 0) {
+            $strFirst = $datetimeFirst.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
+            & $scriptBlockAdd 13 ('{0} a deadline in the future.' -f (& $scriptBlockPhrase $listLater.Count 'deployed update has' 'deployed updates have')) ('The first deadline is {0} (UTC).' -f $strFirst) $listLater.ToArray()
+        }
+        if ($listNoDeadline.Count -gt 0) {
+            & $scriptBlockAdd 13 ('{0} no deadline.' -f (& $scriptBlockPhrase $listNoDeadline.Count 'deployed update has' 'deployed updates have')) 'The deployment makes the update available only. A user can install it from Software Center.' $listNoDeadline.ToArray()
         }
 
         $strFallback = 'No cause was found in the collected data.'
@@ -2373,6 +2395,8 @@ function Get-DeviceInspectionPatchVerdict {
             $strFallback = 'No cause is known, because the pending updates of the client were not read.'
         } elseif (-not $boolRequiredRead) {
             $strFallback = 'No cause is known, because the required updates were not read from the site.'
+        } elseif ($intResourceCount -gt 1) {
+            $strFallback = 'No cause is known, and more than one site record has this name.'
         }
         & $scriptBlockResult $strFallback
     }

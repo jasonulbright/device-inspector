@@ -185,8 +185,8 @@ Describe 'Get-SiteFact' {
                     [pscustomobject]@{ CI_ID = 999; ArticleID = '5999'; LocalizedDisplayName = 'Not needed by the device'; Severity = 10; IsExpired = $false; IsSuperseded = $false }
                     }
                     '*SMS_UpdateComplianceStatus*' {
-                        [pscustomobject]@{ CI_ID = 101 }
-                        [pscustomobject]@{ CI_ID = 102 }
+                        [pscustomobject]@{ CI_ID = 101; Status = 2 }
+                        [pscustomobject]@{ CI_ID = 102; Status = 2 }
                     }
                     '*SMS_G_System_WORKSTATION_STATUS*' {
                         [pscustomobject]@{ LastHardwareScan = [datetime]'2026-11-10T19:22:32' }
@@ -383,11 +383,25 @@ Describe 'Get-SiteFact' {
         }
     }
 
+    It 'knows the update state from any status row, and requires only the rows with status 2' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-SiteQuery {
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { [pscustomobject]@{ CI_ID = 101; Status = 3 } }
+            }
+            $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            $objSite = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem
+            $objSite.HasUpdateState | Should -BeTrue
+            @($objSite.RequiredUpdates).Count | Should -Be 0
+            Mock Invoke-SiteQuery { }
+            (Get-SiteFact -ComputerName 'WS01' -Problems $listProblem).HasUpdateState | Should -BeFalse
+        }
+    }
+
     It 'asks for the required updates in queries of 100 IDs' {
         InModuleScope DeviceInspectorCommon {
             Mock Invoke-SiteQuery {
                 if ($Query -like '*SMS_FullCollectionMembership*') { [pscustomobject]@{ CollectionID = 'XYZ0001F'; IsDirect = $true } }
-                if ($Query -like '*SMS_UpdateComplianceStatus*') { 1..230 | ForEach-Object { [pscustomobject]@{ CI_ID = $_ } } }
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { 1..230 | ForEach-Object { [pscustomobject]@{ CI_ID = $_; Status = 2 } } }
             }
             $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
             $null = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem

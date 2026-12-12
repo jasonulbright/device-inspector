@@ -38,7 +38,7 @@ Compared on 2026-11-06 on the lab site for the workstation and the server. "Old"
 | Collection memberships (IDs) | `Invoke-CMWmiQuery` on `SMS_FullCollectionMembership` | same class | Match (11 on the workstation, 5 on the server) | A cmdlet route exists: `Get-CMCollectionMember -ResourceId` for each device collection. It returned the same sets. It made one call for each of the 26 device collections and took about 4 s, against about 0.3 s for the one query. The tool keeps the query. |
 | Collection names | `Get-CMDeviceCollection` (one call, then a filter) | `SMS_Collection` | Match | |
 | Deployments of those collections | `Get-CMDeployment` (one call, then a filter) | `SMS_DeploymentSummary` | Rows match (13 on the workstation, 1 on the server). **Deadline text differs.** | See below. |
-| Required updates | `Invoke-CMWmiQuery` on `SMS_UpdateComplianceStatus` (status 2), details from `Get-CMSoftwareUpdate -Fast -IncludeUpgrade` (one call, then a filter) | `SMS_UpdateComplianceStatus`, `SMS_SoftwareUpdate` | Match (7 on the workstation, 4 on the server) | No cmdlet returns the update status of one device. Expired updates are left out. |
+| Required updates | `Invoke-CMWmiQuery` on `SMS_UpdateComplianceStatus` (all rows of the device, then status 2), details from `Get-CMSoftwareUpdate -Fast -IncludeUpgrade` (one call, then a filter) | `SMS_UpdateComplianceStatus`, `SMS_SoftwareUpdate` | Match (7 on the workstation, 4 on the server) | No cmdlet returns the update status of one device. Expired updates are left out. |
 
 ### Last hardware inventory differs
 

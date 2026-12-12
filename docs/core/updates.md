@@ -52,15 +52,17 @@ The first line of the panel is the verdict. It is the first cause in the table b
 | 2 | The device was not read. The verdict then gives only the site data: the number of required updates and of software update deployments. |
 | 3 | The SMS Agent Host (`CcmExec`) service is not running. |
 | 4 | Software updates are off in the client settings. |
-| 5 | No software update scan is recorded, or the last scan is more than 7 days old. |
-| 6 | The site requires no update and the client lists none as pending. |
+| 5 | The client recorded no software update scan time, or the recorded time is more than 7 days old. The time does not show that the scan was successful. |
+| 6 | The client lists no pending update, and the site requires no update, lists only superseded updates as required, or has no software update state for the device. |
 | 7 | A restart is pending. |
 | 8 | An update failed to install. The line gives the error code. |
-| 9 | An update waits for a maintenance window. The line gives the start of the next window for all deployments or for software updates. |
+| 9 | An update waits for a maintenance window. The line gives the start of the next window. The tool uses the software update windows. When the device has none, it uses the windows for all deployments. |
 | 10 | An update downloads, installs, waits for a user, waits to retry, waits for orchestration or waits for presentation mode to end. |
-| 11 | A deployed update has a later deadline, or no deadline. |
-| 12 | The client does not list an update that the site requires. |
-| 13 | The deadline passed and the installation did not start. |
+| 11 | The site lists a required update that the client does not list. The detail gives the possible causes: the update is installed and the site status is old, no deployment includes it, or the client did not receive the policy. The detail also says when no software update deployment targets the collections of the device. Superseded updates are not counted. |
+| 12 | The deadline passed and the installation did not start. |
+| 13 | A deployed update has a later deadline, or no deadline. |
+
+The tool does not give cause 6 when cause 4 applies, or when more than one site record has the device name.
 
 A part that was not read gives no cause. Read the **Problems** panel with the verdict.
 
@@ -83,7 +85,7 @@ The grid is read only. A right-click opens a menu with **Install Selected Pendin
 
 - The updates that the site lists as required come from the update compliance status of the site. They can lag the state on the device.
 - The panel shows no per-device result of a deployment.
-- The verdict is a reading of the collected data. It does not prove a cause. For cause 12, the site data can be older than the device data.
+- The verdict is a reading of the collected data. It does not prove a cause. For cause 11, the site data can be older than the device data.
 - The client lists an update only when a deployment of the update reached the device and the update applies to it.
 
 ## Troubleshooting
