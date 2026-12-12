@@ -397,7 +397,7 @@ Describe 'Get-SiteFact' {
         }
     }
 
-    It 'does not call the required list complete when the site gives no details for a required update' {
+    It 'does not call the required list complete when the site gives no details for any required update' {
         InModuleScope DeviceInspectorCommon {
             Mock Invoke-SiteQuery {
                 if ($Query -like '*SMS_UpdateComplianceStatus*') { [pscustomobject]@{ CI_ID = 101; Status = 2 } }
@@ -405,7 +405,20 @@ Describe 'Get-SiteFact' {
             $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
             $objSite = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem
             $objSite.RequiredUpdatesRead | Should -BeFalse
-            ($listProblem -join ' ') | Should -BeLike '*no details for some required updates*'
+            ($listProblem -join ' ') | Should -BeLike '*no details for the required updates*'
+        }
+    }
+
+    It 'counts the required update IDs with no details when other IDs have details' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-SiteQuery {
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { 101, 102 | ForEach-Object { [pscustomobject]@{ CI_ID = $_; Status = 2 } } }
+                if ($Query -like '*FROM SMS_SoftwareUpdate*') { [pscustomobject]@{ CI_ID = 101; ArticleID = '5000001'; LocalizedDisplayName = 'Update A'; Severity = 10; IsExpired = $false; IsSuperseded = $false } }
+            }
+            $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            $objSite = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem
+            $objSite.RequiredUpdatesRead | Should -BeTrue
+            $objSite.UpdatesWithoutDetail | Should -Be 1
         }
     }
 

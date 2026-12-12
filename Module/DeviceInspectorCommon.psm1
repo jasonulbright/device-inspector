@@ -1051,6 +1051,7 @@ function Get-SiteFact {
         $boolRequiredUpdatesRead = $true
         # A device with no status row has an unknown update state, not a compliant one.
         $boolHasUpdateState = $null
+        $intNoDetail = 0
         try {
             $listUpdateId = New-Object -TypeName 'System.Collections.Generic.List[int]'
             $strRequiredQuery = 'SELECT CI_ID, Status FROM SMS_UpdateComplianceStatus WHERE MachineID = {0}' -f $intResourceId
@@ -1071,13 +1072,14 @@ function Get-SiteFact {
                     $strUpdateQuery = 'SELECT CI_ID, CI_UniqueID, ModelName, ArticleID, LocalizedDisplayName, Severity, IsExpired, IsSuperseded FROM SMS_SoftwareUpdate WHERE CI_ID IN ({0})' -f $strIdIn
                     $listUpdateRow.AddRange([object[]]@(Invoke-SuiteCMRead -Description 'Site required updates' -ScriptBlock { Invoke-SiteQuery -Query $strUpdateQuery }))
                 }
-                # An account with limited rights can get a required update without its details.
+                # A status row can stay after the site deletes its update. No details at all for any ID is
+                # not that case: an account without rights to the updates gets this, so the list is unknown.
                 $arrReturned = @($listUpdateRow | ForEach-Object { [int]$_.CI_ID })
                 $intNoDetail = @($listUpdateId | Where-Object { $arrReturned -notcontains $_ }).Count
-                if ($intNoDetail -gt 0) {
+                if ($intNoDetail -eq $listUpdateId.Count) {
                     $boolRequiredUpdatesRead = $false
-                    $ProblemDetail.Add(('Site required updates: no details for {0} of {1} required update IDs.' -f $intNoDetail, $listUpdateId.Count))
-                    $Problems.Add('Site required updates: the site gave no details for some required updates. The list is not complete.')
+                    $ProblemDetail.Add(('Site required updates: no details for any of {0} required update IDs.' -f $listUpdateId.Count))
+                    $Problems.Add('Site required updates: the site gave no details for the required updates.')
                 }
                 foreach ($objUpdate in $listUpdateRow) {
                     if ($listUpdateId -contains [int]$objUpdate.CI_ID -and -not [bool]$objUpdate.IsExpired) {
@@ -1120,6 +1122,7 @@ function Get-SiteFact {
             DeploymentsRead       = $boolDeploymentsRead
             ResourceCount         = $arrResource.Count
             HasUpdateState        = $boolHasUpdateState
+            UpdatesWithoutDetail  = $intNoDetail
         }
     }
 }
@@ -2166,6 +2169,12 @@ function Get-DeviceInspectionPatchVerdict {
             & $scriptBlockAdd 1 'The site shows no ConfigMgr client on this device.' 'Check the client on the device.' @()
         }
 
+        $intNoDetail = [int](& $scriptBlockValue $objSite 'UpdatesWithoutDetail')
+        $strNoDetail = ''
+        if ($boolRequiredRead -and $intNoDetail -gt 0) {
+            $strNoDetail = 'The site also has {0} with no update details. A deleted update or limited account rights can cause this.' -f (& $scriptBlockPhrase $intNoDetail 'required update ID' 'required update IDs')
+        }
+
         # Rule 2
         if ($null -eq $objDevice) {
             $strText = 'The device was not read.'
@@ -2179,6 +2188,9 @@ function Get-DeviceInspectionPatchVerdict {
                 $listPart.Add('The site has no software update state for this device.')
             } elseif ($boolRequiredRead) {
                 $listPart.Add(('The site lists {0}.' -f (& $scriptBlockPhrase $arrRequired.Count 'required update' 'required updates')))
+                if ($strNoDetail) {
+                    $listPart.Add($strNoDetail)
+                }
             } elseif ($null -eq $objSite) {
                 $listPart.Add('The site was not read.')
             } elseif ($boolSiteFound) {
@@ -2242,9 +2254,9 @@ function Get-DeviceInspectionPatchVerdict {
                 if ($strScanDay) {
                     $strText = 'The site and the Configuration Manager client list no missing required update. The client recorded its last scan time on {0} (UTC).' -f $strScanDay
                 }
-                & $scriptBlockAdd 6 $strText '' @()
+                & $scriptBlockAdd 6 $strText $strNoDetail @()
             } elseif ($boolPendingRead -and $arrSuperseded.Count -eq $arrRequired.Count) {
-                & $scriptBlockAdd 6 'The site lists only superseded updates as required, and the client lists no pending update.' '' $arrSuperseded
+                & $scriptBlockAdd 6 'The site lists only superseded updates as required, and the client lists no pending update.' $strNoDetail $arrSuperseded
             }
         }
 
