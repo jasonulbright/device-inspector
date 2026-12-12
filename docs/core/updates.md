@@ -59,7 +59,7 @@ The first line of the panel is the verdict. It is the first cause in the table b
 | 9 | An update waits for a maintenance window. The line gives the start of the next window. The tool uses the software update windows. When the device has none, it uses the windows for all deployments. |
 | 10 | An update downloads, installs, waits for a user, waits to retry, waits for orchestration or waits for presentation mode to end. |
 | 11 | The site lists a required update that the client does not list. The detail gives the possible causes: the update is installed and the site status is old, no deployment includes it, or the client did not receive the policy. The detail also says when no software update deployment targets the collections of the device. Superseded updates are not counted. |
-| 12 | The deadline passed and the installation did not start. |
+| 12 | The deadline passed and no installation is in progress. |
 | 13 | A deployed update has a later deadline, or no deadline. |
 
 The tool does not give cause 6 when cause 4 applies, or when more than one device record has the name.

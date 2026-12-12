@@ -184,6 +184,12 @@ Describe 'Update verdict rules' {
         Get-TestRule $objInspection | Should -Be @(4)
     }
 
+    It 'rule 6: is not given when the client settings were not read' {
+        $objInspection = New-TestInspection
+        $objInspection.Device.UpdateStatus.SoftwareUpdatesEnabled = $null
+        Get-TestRule $objInspection | Should -Not -Contain 6
+    }
+
     It 'rule 7: a restart is pending (<Name>)' -ForEach @(
         @{ Name = 'restart state'; State = -1 }
         @{ Name = 'state 8'; State = 8 }
@@ -221,7 +227,7 @@ Describe 'Update verdict rules' {
         )
         $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
         $objVerdict.Verdict | Should -Be '1 update waits for a maintenance window.'
-        $objVerdict.Findings[0].Detail | Should -Be 'The next maintenance window starts on 2026-12-13 01:00 (UTC).'
+        $objVerdict.Findings[0].Detail | Should -Be 'The next software update maintenance window starts on 2026-12-13 01:00 (UTC).'
     }
 
     It 'rule 9: says when no next window is known' {
@@ -237,15 +243,15 @@ Describe 'Update verdict rules' {
             [pscustomobject]@{ Type = 1; StartTime = '2026-12-13T01:00:00Z'; EndTime = '2026-12-13T03:00:00Z' }
             [pscustomobject]@{ Type = 4; StartTime = '2026-12-20T01:00:00Z'; EndTime = '2026-12-20T03:00:00Z' }
         )
-        (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings[0].Detail | Should -Be 'The next maintenance window starts on 2026-12-20 01:00 (UTC).'
+        (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings[0].Detail | Should -Be 'The next software update maintenance window starts on 2026-12-20 01:00 (UTC).'
         $objInspection.Device.MaintenanceWindows = @($objInspection.Device.MaintenanceWindows[0])
         (Get-DeviceInspectionPatchVerdict -Inspection $objInspection).Findings[0].Detail | Should -Be 'The next maintenance window starts on 2026-12-13 01:00 (UTC).'
     }
 
     It 'rule 10: state <State> gives "<Expected>"' -ForEach @(
-        @{ State = 2; Expected = '1 update is downloading or installing.' }
-        @{ State = 7; Expected = '1 update is downloading or installing.' }
-        @{ State = 11; Expected = '1 update is downloading or installing.' }
+        @{ State = 2; Expected = '1 update is in progress.' }
+        @{ State = 7; Expected = '1 update is in progress.' }
+        @{ State = 11; Expected = '1 update is in progress.' }
         @{ State = 15; Expected = '1 update waits for a user.' }
         @{ State = 19; Expected = '1 update waits for a user.' }
         @{ State = 21; Expected = '1 update waits to retry the installation.' }
@@ -300,11 +306,11 @@ Describe 'Update verdict rules' {
         Get-TestRule $objInspection | Should -Be @(13)
     }
 
-    It 'rule 12: the deadline passed and the installation did not start' {
+    It 'rule 12: the deadline passed and no installation is in progress' {
         $objInspection = New-TestInspection
         Add-TestPendingUpdate $objInspection @(New-TestPending -State 1)
         $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
-        $objVerdict.Verdict | Should -Be '1 update is past the deadline and did not start to install.'
+        $objVerdict.Verdict | Should -Be '1 update is past the deadline with no installation in progress.'
         Get-TestRule $objInspection | Should -Be @(12)
     }
 

@@ -1071,6 +1071,14 @@ function Get-SiteFact {
                     $strUpdateQuery = 'SELECT CI_ID, CI_UniqueID, ModelName, ArticleID, LocalizedDisplayName, Severity, IsExpired, IsSuperseded FROM SMS_SoftwareUpdate WHERE CI_ID IN ({0})' -f $strIdIn
                     $listUpdateRow.AddRange([object[]]@(Invoke-SuiteCMRead -Description 'Site required updates' -ScriptBlock { Invoke-SiteQuery -Query $strUpdateQuery }))
                 }
+                # An account with limited rights can get a required update without its details.
+                $arrReturned = @($listUpdateRow | ForEach-Object { [int]$_.CI_ID })
+                $intNoDetail = @($listUpdateId | Where-Object { $arrReturned -notcontains $_ }).Count
+                if ($intNoDetail -gt 0) {
+                    $boolRequiredUpdatesRead = $false
+                    $ProblemDetail.Add(('Site required updates: no details for {0} of {1} required update IDs.' -f $intNoDetail, $listUpdateId.Count))
+                    $Problems.Add('Site required updates: the site gave no details for some required updates. The list is not complete.')
+                }
                 foreach ($objUpdate in $listUpdateRow) {
                     if ($listUpdateId -contains [int]$objUpdate.CI_ID -and -not [bool]$objUpdate.IsExpired) {
                         $listRequiredUpdate.Add([pscustomobject]@{
@@ -2021,7 +2029,7 @@ function Get-DeviceInspectionPatchVerdict {
     # 10 An update is in another progress state.
     # 11 The site lists a required update that the client does not list. Superseded
     #    updates are not counted.
-    # 12 The deadline passed and the installation did not start.
+    # 12 The deadline passed and no installation is in progress.
     # 13 An update is deployed with a later deadline, or with no deadline.
     #
     # A site update and a client update are the same update when the GUID at the end
@@ -2225,7 +2233,7 @@ function Get-DeviceInspectionPatchVerdict {
 
         # Rule 6
         $intResourceCount = [int](& $scriptBlockValue $objSite 'ResourceCount')
-        if ($boolRequiredRead -and $arrPending.Count -eq 0 -and $intResourceCount -le 1 -and $false -ne (& $scriptBlockValue $objStatus 'SoftwareUpdatesEnabled')) {
+        if ($boolRequiredRead -and $arrPending.Count -eq 0 -and $intResourceCount -eq 1 -and $true -eq (& $scriptBlockValue $objStatus 'SoftwareUpdatesEnabled')) {
             $arrSuperseded = @($arrRequired | Where-Object { [bool](& $scriptBlockValue $_ 'IsSuperseded') })
             if ($false -eq (& $scriptBlockValue $objSite 'HasUpdateState')) {
                 & $scriptBlockAdd 6 'The site has no software update state for this device.' 'The missing updates are not known.' @()
@@ -2287,7 +2295,11 @@ function Get-DeviceInspectionPatchVerdict {
                 if ($boolOpen) {
                     $strDetail = 'A maintenance window is open now. The window can be too short for the update.'
                 } elseif ($null -ne $datetimeNext) {
-                    $strDetail = 'The next maintenance window starts on {0} (UTC).' -f $datetimeNext.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
+                    $strKind = 'maintenance window'
+                    if (@($arrWindow | Where-Object { [int]$_.Type -eq 4 }).Count -gt 0) {
+                        $strKind = 'software update maintenance window'
+                    }
+                    $strDetail = 'The next {0} starts on {1} (UTC).' -f $strKind, $datetimeNext.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
                 } else {
                     $strDetail = 'The client reports no next maintenance window for software updates.'
                 }
@@ -2297,7 +2309,7 @@ function Get-DeviceInspectionPatchVerdict {
 
         # Rule 10
         $arrProgress = @(
-            @{ State = @(2, 3, 4, 5, 6, 7, 11); One = 'update is'; Many = 'updates are'; Rest = 'downloading or installing'; Detail = 'Wait, then inspect again.' }
+            @{ State = @(2, 3, 4, 5, 6, 7, 11); One = 'update is'; Many = 'updates are'; Rest = 'in progress'; Detail = 'Wait, then inspect again.' }
             @{ State = @(15, 16, 17, 18, 19); One = 'update waits'; Many = 'updates wait'; Rest = 'for a user'; Detail = 'A user must sign in, sign out or reconnect.' }
             @{ State = @(21); One = 'update waits'; Many = 'updates wait'; Rest = 'to retry the installation'; Detail = '' }
             @{ State = @(23); One = 'update waits'; Many = 'updates wait'; Rest = 'for orchestration'; Detail = 'An orchestration group controls the installation.' }
@@ -2312,7 +2324,7 @@ function Get-DeviceInspectionPatchVerdict {
             }
         }
 
-        # Rules 12 and 13 share the updates that did not start.
+        # Rules 12 and 13 share the updates that are not in progress.
         $listLater = New-Object -TypeName 'System.Collections.Generic.List[object]'
         $listNoDeadline = New-Object -TypeName 'System.Collections.Generic.List[object]'
         $listPassed = New-Object -TypeName 'System.Collections.Generic.List[object]'
@@ -2332,7 +2344,7 @@ function Get-DeviceInspectionPatchVerdict {
         }
 
         # Rule 11
-        if ($boolRequiredRead -and $boolPendingRead) {
+        if ($boolRequiredRead -and $boolPendingRead -and $intResourceCount -le 1) {
             $hashtableGuid = @{}
             $hashtableArticle = @{}
             $hashtableArticleNoGuid = @{}
@@ -2386,7 +2398,7 @@ function Get-DeviceInspectionPatchVerdict {
 
         # Rule 12
         if ($listPassed.Count -gt 0) {
-            & $scriptBlockAdd 12 ('{0} past the deadline and did not start to install.' -f (& $scriptBlockPhrase $listPassed.Count 'update is' 'updates are')) 'The client possibly did not evaluate the deployment yet.' $listPassed.ToArray()
+            & $scriptBlockAdd 12 ('{0} past the deadline with no installation in progress.' -f (& $scriptBlockPhrase $listPassed.Count 'update is' 'updates are')) 'The client possibly did not evaluate the deployment yet.' $listPassed.ToArray()
         }
 
         # Rule 13
@@ -2395,7 +2407,7 @@ function Get-DeviceInspectionPatchVerdict {
             & $scriptBlockAdd 13 ('{0} a deadline in the future.' -f (& $scriptBlockPhrase $listLater.Count 'deployed update has' 'deployed updates have')) ('The first deadline is {0} (UTC).' -f $strFirst) $listLater.ToArray()
         }
         if ($listNoDeadline.Count -gt 0) {
-            & $scriptBlockAdd 13 ('{0} no deadline.' -f (& $scriptBlockPhrase $listNoDeadline.Count 'deployed update has' 'deployed updates have')) 'The deployment makes the update available only. A user can install it from Software Center.' $listNoDeadline.ToArray()
+            & $scriptBlockAdd 13 ('{0} no deadline.' -f (& $scriptBlockPhrase $listNoDeadline.Count 'deployed update has' 'deployed updates have')) 'The deployment makes the update available only. A user can install it from Software Center, unless the client hides the update.' $listNoDeadline.ToArray()
         }
 
         $strFallback = 'No cause was found in the collected data.'

@@ -397,6 +397,18 @@ Describe 'Get-SiteFact' {
         }
     }
 
+    It 'does not call the required list complete when the site gives no details for a required update' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-SiteQuery {
+                if ($Query -like '*SMS_UpdateComplianceStatus*') { [pscustomobject]@{ CI_ID = 101; Status = 2 } }
+            }
+            $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            $objSite = Get-SiteFact -ComputerName 'WS01' -Problems $listProblem
+            $objSite.RequiredUpdatesRead | Should -BeFalse
+            ($listProblem -join ' ') | Should -BeLike '*no details for some required updates*'
+        }
+    }
+
     It 'asks for the required updates in queries of 100 IDs' {
         InModuleScope DeviceInspectorCommon {
             Mock Invoke-SiteQuery {
