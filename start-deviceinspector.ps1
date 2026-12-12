@@ -845,7 +845,7 @@ function Show-OptionsDialog {
                          Controls:TextBoxHelper.Watermark="For example sms01.example.com" ToolTip="Enter the fully qualified domain name of the SMS Provider computer."/>
                 <TextBlock Text="Site Code" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
                 <TextBox x:Name="txtSiteCode" FontSize="12" Padding="6,4,6,4"
-                         Controls:TextBoxHelper.Watermark="For example XYZ. Required." Width="240" HorizontalAlignment="Left" ToolTip="Enter the three-character site code of the site. The tool needs it to connect."/>
+                         Controls:TextBoxHelper.Watermark="For example XYZ. Required." Width="240" HorizontalAlignment="Left" ToolTip="Enter the three-character site code of the site."/>
                 <TextBlock Text="The tool connects with the Windows account that runs it and stores no password. The tool needs the Configuration Manager console on this computer. The account needs local administrator rights on the device (WinRM). For the site, a domain admin account that is a local administrator of the SMS Provider computer needs no Configuration Manager role. An account with fewer rights on the site is not tested. Only actions make changes."
                            FontSize="11" TextWrapping="Wrap" Margin="0,16,0,0"
                            Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
@@ -861,8 +861,8 @@ function Show-OptionsDialog {
         </Grid>
         <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="16,12,16,12">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="btnOk"     Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
-                <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}"        IsCancel="True"/>
+                <Button x:Name="btnOk"     ToolTip="Save the settings and close the dialog." Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
+                <Button x:Name="btnCancel" ToolTip="Close the dialog and discard the changes." Content="Cancel" Style="{StaticResource DialogButton}"        IsCancel="True"/>
             </StackPanel>
         </Border>
     </Grid>
@@ -888,7 +888,7 @@ function Show-OptionsDialog {
     if ($script:Site.Active) {
         # The launcher chooses the site. A tool that is open keeps its site until it restarts.
         $txtSiteCode.IsReadOnly = $true
-        $txtSiteCode.ToolTip = 'The site is chosen in the AppPackager Suite launcher. Restart this tool after you change it.'
+        $txtSiteCode.ToolTip = 'Change the site in the AppPackager Suite launcher, then restart this tool.'
     }
     $txtSmsProvider.Text = [string]$global:Prefs.SMSProvider
     $btnCatConnection.Add_Click({ $paneConnection.Visibility = [System.Windows.Visibility]::Visible; $paneAbout.Visibility = [System.Windows.Visibility]::Collapsed })
@@ -1066,9 +1066,9 @@ function Show-ActionConfirmDialog {
                    Foreground="{DynamicResource MahApps.Brushes.Gray1}"
                    Text="Dry run reads the current state and lists the steps. It changes nothing. Run and Dry run both go to the action log."/>
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="btnActionRun"    Content="Run"     Style="{StaticResource DialogAccentButton}" ToolTip="Run the action now. The result goes to the action log."/>
-            <Button x:Name="btnActionDryRun" Content="Dry Run" Style="{StaticResource DialogButton}" ToolTip="Read the current state and list the steps. Nothing changes."/>
-            <Button x:Name="btnActionCancel" Content="Cancel"  Style="{StaticResource DialogButton}" IsCancel="True" IsDefault="True"/>
+            <Button x:Name="btnActionRun"    Content="Run"     Style="{StaticResource DialogAccentButton}" ToolTip="Run the action now and write the result to the action log."/>
+            <Button x:Name="btnActionDryRun" Content="Dry Run" Style="{StaticResource DialogButton}" ToolTip="List the steps of the action from the current state, without a change."/>
+            <Button x:Name="btnActionCancel" ToolTip="Close the dialog and run nothing." Content="Cancel"  Style="{StaticResource DialogButton}" IsCancel="True" IsDefault="True"/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>
@@ -1244,8 +1244,8 @@ function Show-ActionResultNotice {
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <TextBlock x:Name="txtIcon" Grid.Row="0" Grid.Column="0" FontSize="20" VerticalAlignment="Top" Margin="0,0,14,0"/>
-        <TextBox x:Name="txtMsg" Grid.Row="0" Grid.Column="1" FontSize="13" TextWrapping="Wrap" IsReadOnly="True" BorderThickness="0" Background="Transparent" VerticalAlignment="Center"/>
-        <Button x:Name="btnPrimary" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Right" Margin="0,18,0,0"
+        <TextBox x:Name="txtMsg" ToolTip="The text of the message." Grid.Row="0" Grid.Column="1" FontSize="13" TextWrapping="Wrap" IsReadOnly="True" BorderThickness="0" Background="Transparent" VerticalAlignment="Center"/>
+        <Button x:Name="btnPrimary" ToolTip="Close the message window." Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Right" Margin="0,18,0,0"
                 Content="OK" Style="{StaticResource DialogAccentButton}"/>
     </Grid>
 </Controls:MetroWindow>
@@ -1402,10 +1402,10 @@ function Show-CloseWarningDialog {
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <TextBlock x:Name="txtIcon" Grid.Row="0" Grid.Column="0" FontSize="20" VerticalAlignment="Top" Margin="0,0,14,0"/>
-        <TextBox x:Name="txtMsg" Grid.Row="0" Grid.Column="1" FontSize="13" TextWrapping="Wrap" IsReadOnly="True" BorderThickness="0" Background="Transparent" VerticalAlignment="Center"/>
+        <TextBox x:Name="txtMsg" ToolTip="The text of the message." Grid.Row="0" Grid.Column="1" FontSize="13" TextWrapping="Wrap" IsReadOnly="True" BorderThickness="0" Background="Transparent" VerticalAlignment="Center"/>
         <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
             <Button x:Name="btnWait" Content="Wait" IsDefault="True" IsCancel="True" Style="{StaticResource DialogAccentButton}" ToolTip="Keep the tool open until the running actions end."/>
-            <Button x:Name="btnCloseAnyway" Content="Close Anyway" Style="{StaticResource DialogButton}" ToolTip="Close the tool now. A running action can stop before it is complete."/>
+            <Button x:Name="btnCloseAnyway" Content="Close Anyway" Style="{StaticResource DialogButton}" ToolTip="Close the tool now, even if a running action is not complete."/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>

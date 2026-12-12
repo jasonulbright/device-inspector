@@ -300,7 +300,7 @@
                         <Button x:Name="btnViewDeviceList"  Content="Device List"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Search the devices of the site by name or collection."/>
                         <Button x:Name="btnViewDevice"      Content="Device"       Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Show the operating system, the client health, the discovery data and the hardware inventory of the device."/>
+                                ToolTip="Show the operating system, client health, discovery data and hardware inventory of the device."/>
                         <Button x:Name="btnViewApps"        Content="Applications" Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the applications that the device lists in its uninstall registry keys."/>
                         <Button x:Name="btnViewUpdates"     Content="Updates"      Style="{StaticResource ViewButtonStyle}"
@@ -361,14 +361,14 @@
 
                     <Button x:Name="btnInspect" Grid.Row="0" Grid.Column="0" Content="Inspect" Margin="0,0,12,0"
                             Style="{StaticResource PrimaryButtonStyle}"
-                            ToolTip="Get the data of the device and the site. Nothing changes."/>
+                            ToolTip="Get the data of the device and the site without a change."/>
                     <TextBlock Grid.Row="0" Grid.Column="1" Text="Device" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="txtDevice" Height="26" Grid.Row="0" Grid.Column="2" MinWidth="140" FontSize="12" Padding="6,4,6,4" Margin="0,0,12,0"
-                             Controls:TextBoxHelper.Watermark="For example WS01" ToolTip="Enter the name of the device to inspect. Press Enter to start the inspection."/>
+                             Controls:TextBoxHelper.Watermark="For example WS01" ToolTip="Enter the name of the device to inspect, then press Enter."/>
                     <TextBlock Grid.Row="0" Grid.Column="3" Text="SMS Provider" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="txtSiteServer" Height="26" Grid.Row="0" Grid.Column="4" MinWidth="200" FontSize="12" Padding="6,4,6,4" IsReadOnly="True"
                              Controls:TextBoxHelper.Watermark="Set in Options"
-                             ToolTip="The SMS Provider from Options. Change it in Options."/>
+                             ToolTip="The SMS Provider computer that is set in Options."/>
                     <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal" Margin="0,8,0,0">
                         <CheckBox x:Name="chkSiteOnly" Content="Site Only" FontSize="12" Margin="0,0,16,0" VerticalAlignment="Center"
                                   ToolTip="Skip the connection to the device and read only the site."/>
@@ -394,7 +394,7 @@
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Action" Width="Auto" MinWidth="120" MaxWidth="360" Binding="{Binding Action}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Mode" Width="Auto" MaxWidth="200" MinWidth="60" Binding="{Binding Mode}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Started" Width="Auto" MaxWidth="200" MinWidth="70" Binding="{Binding StartedAt}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="ID" Width="Auto" MaxWidth="200" MinWidth="60" Binding="{Binding ActionId}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="ID" Width="Auto" MaxWidth="200" MinWidth="60" Binding="{Binding ActionId}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID of the running action."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -422,29 +422,29 @@
                         <TextBox x:Name="txtListName" Height="26" Grid.Column="0" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,0"
                                  Controls:TextBoxHelper.Watermark="Name or wildcard, for example WS*" ToolTip="Enter a device name, or a pattern with * and ? to match several devices."/>
                         <TextBox x:Name="txtListCollection" Height="26" Grid.Column="1" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,0"
-                                 Controls:TextBoxHelper.Watermark="Collection ID (optional)" ToolTip="Enter a collection ID of eight letters and digits to list only the devices of that collection."/>
+                                 Controls:TextBoxHelper.Watermark="Collection ID (optional)" ToolTip="Enter a collection ID to list only the devices of that collection."/>
                         <Button x:Name="btnListSearch" Grid.Column="2" Content="Search"
                                 Style="{StaticResource PrimaryButtonStyle}"
-                                ToolTip="Get the matching devices from the site. Nothing changes."/>
+                                ToolTip="Get the matching devices from the site without a change."/>
                         <Button x:Name="btnListInspect" Grid.Column="3" Content="Inspect Selected"
                                 Style="{StaticResource SquareInlineButtonStyle}" Margin="0"
                                 ToolTip="Inspect the selected device."/>
                     </Grid>
                     <TextBlock x:Name="txtListSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8"
                                Text="Enter a name pattern or a collection ID, then select Search. The search uses the SMS Provider and the site code."/>
-                    <DataGrid x:Name="gridDeviceList" Grid.Row="2" SelectionMode="Single"
+                    <DataGrid x:Name="gridDeviceList" ToolTip="The devices that match the search, with client status and last activity." Grid.Row="2" SelectionMode="Single"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
                         <DataGrid.Columns>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Device" Width="Auto" MinWidth="70" MaxWidth="200" Binding="{Binding Name}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Resource ID" Width="Auto" MaxWidth="200" Binding="{Binding ResourceId}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Resource ID" Width="Auto" MaxWidth="200" Binding="{Binding ResourceId}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The resource ID of the device in ConfigMgr."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Client" Width="Auto" MaxWidth="200" Binding="{Binding Client}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Active" Width="Auto" MaxWidth="200" Binding="{Binding Active}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Client Version" Width="Auto" MaxWidth="200" Binding="{Binding ClientVersion}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Operating System" Width="Auto" MinWidth="100" MaxWidth="420" Binding="{Binding OperatingSystem}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Logon User" Width="Auto" MinWidth="80" MaxWidth="200" Binding="{Binding LastLogonUser}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Active (UTC)" Width="Auto" MaxWidth="200" Binding="{Binding LastActive}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Active (UTC)" Width="Auto" MaxWidth="200" Binding="{Binding LastActive}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The time of the last activity of the device, in UTC."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -470,9 +470,9 @@
                                 ToolTip="Run the hardware inventory cycle (full resynchronization) on the device (needs Enable Actions)."/>
                         <Button x:Name="btnRepairInventory" Content="Repair Inventory..."
                                 Style="{StaticResource SquareInlineButtonStyle}"
-                                ToolTip="Run the hardware inventory cycle (full resynchronization) when the inventory check says Corrupt (needs Enable Actions)."/>
+                                ToolTip="Run a full hardware inventory cycle if the check says Corrupt (needs Enable Actions)."/>
                     </WrapPanel>
-                    <DataGrid x:Name="gridFacts" Grid.Row="2"
+                    <DataGrid x:Name="gridFacts" ToolTip="The properties of the device, by group, with their values." Grid.Row="2"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
@@ -507,7 +507,7 @@
                             <ComboBoxItem Content="EXE"/>
                         </ComboBox>
                     </Grid>
-                    <DataGrid x:Name="gridApps" Grid.Row="1"
+                    <DataGrid x:Name="gridApps" ToolTip="The applications that the device lists, with version, publisher and install date." Grid.Row="1"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
@@ -533,7 +533,7 @@
                 <!-- View: Updates                                                -->
                 <!-- ============================================================ -->
                 <Grid x:Name="viewUpdates" Visibility="Collapsed">
-                    <DataGrid x:Name="gridUpdates"
+                    <DataGrid x:Name="gridUpdates" ToolTip="The software updates of the device, with article, severity and state."
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
@@ -548,7 +548,7 @@
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Article" Width="Auto" MaxWidth="200" Binding="{Binding Article}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Severity" Width="Auto" MaxWidth="200" Binding="{Binding Severity}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="State" Width="Auto" MinWidth="70" MaxWidth="170" Binding="{Binding State}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline (UTC)" Width="Auto" MaxWidth="200" Binding="{Binding Deadline}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline (UTC)" Width="Auto" MaxWidth="200" Binding="{Binding Deadline}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The deadline of the update deployment, in UTC."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Title" Width="*" MinWidth="140" Binding="{Binding Title}"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -569,7 +569,7 @@
                                 Style="{StaticResource SquareInlineButtonStyle}"
                                 ToolTip="Add a direct membership rule for the device to a device collection (needs Enable Actions)."/>
                     </WrapPanel>
-                    <DataGrid x:Name="gridCollections" Grid.Row="1"
+                    <DataGrid x:Name="gridCollections" ToolTip="The device collections that hold the device, with the type of membership." Grid.Row="1"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
@@ -580,7 +580,7 @@
                             </ContextMenu>
                         </DataGrid.ContextMenu>
                         <DataGrid.Columns>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection ID" Width="Auto" MinWidth="90" MaxWidth="140" Binding="{Binding CollectionId}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection ID" Width="Auto" MinWidth="90" MaxWidth="140" Binding="{Binding CollectionId}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID of the collection in ConfigMgr."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection" Width="Auto" MinWidth="140" MaxWidth="600" Binding="{Binding Name}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Membership" Width="Auto" MinWidth="90" MaxWidth="170" Binding="{Binding Membership}"/>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
@@ -589,7 +589,7 @@
                     <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch"
                                   Background="{DynamicResource MahApps.Brushes.Gray8}"
                                   ResizeDirection="Rows"/>
-                    <DataGrid x:Name="gridDeployments" Grid.Row="3"
+                    <DataGrid x:Name="gridDeployments" ToolTip="The deployments that target the device, with intent and deadline." Grid.Row="3"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
@@ -598,7 +598,7 @@
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Type" Width="Auto" MinWidth="70" MaxWidth="150" Binding="{Binding Type}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Intent" Width="Auto" MaxWidth="200" Binding="{Binding Intent}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection" Width="Auto" MinWidth="120" MaxWidth="360" Binding="{Binding Collection}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline (UTC)" Width="Auto" MaxWidth="200" Binding="{Binding Deadline}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline" Width="Auto" MaxWidth="200" Binding="{Binding Deadline}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The deadline of the deployment, as the local time that the administrator entered, with no zone."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -608,7 +608,7 @@
                 <!-- View: Problems                                               -->
                 <!-- ============================================================ -->
                 <Grid x:Name="viewProblems" Visibility="Collapsed">
-                    <TextBox x:Name="txtProblems" Style="{StaticResource DetailTextStyle}"
+                    <TextBox x:Name="txtProblems" ToolTip="The problems that the inspection found for the device." Style="{StaticResource DetailTextStyle}"
                              Text="No inspection yet."/>
                 </Grid>
 
@@ -650,7 +650,7 @@
                                 Style="{StaticResource LogButtonStyle}"
                                 ToolTip="Open the log file of this session."/>
                     </DockPanel>
-                    <TextBox x:Name="txtLog"
+                    <TextBox x:Name="txtLog" ToolTip="The messages that the app writes while it works."
                              IsReadOnly="True"
                              TextWrapping="NoWrap"
                              VerticalScrollBarVisibility="Auto"
