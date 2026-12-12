@@ -55,7 +55,7 @@ The first line of the panel is the verdict. It is the first cause in the table b
 | 5 | The client recorded no software update scan time, or the recorded time is more than 7 days old. The time does not show that the scan was successful. |
 | 6 | The client lists no pending update, and the site requires no update, lists only superseded updates as required, or has no software update state for the device. |
 | 7 | A restart is pending. |
-| 8 | An update failed to install. The line gives the error code. |
+| 8 | An update failed to install. The line gives the error code, with its text in parentheses when the code has one. The text comes from the ConfigMgr console on the computer that runs the tool. |
 | 9 | An update waits for a maintenance window. The line gives the start of the next window. The tool uses the software update windows. When the device has none, it uses the windows for all deployments. |
 | 10 | An update downloads, installs, waits for a user, waits to retry, waits for orchestration or waits for presentation mode to end. |
 | 11 | The site lists a required update that the client does not list. The detail gives the possible causes: the update is installed and the site status is old, no deployment includes it, or the client did not receive the policy. The detail also says when no software update deployment targets the collections of the device. Superseded updates are not counted. |

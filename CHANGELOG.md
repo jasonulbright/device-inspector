@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Show the text of an error code in the update verdict, in a new ErrorText field of each pending update, and on the exit code lines of Windows Installer codes.
+
 ## [2026.12.12.0026] - 2026-12-12
 
 ## 1 verdict line says why a device is not up to date

@@ -931,11 +931,26 @@ Describe 'Get-DeviceFact' {
                         [pscustomobject]@{ Name = 'B'; ArticleId = '5002'; EvaluationState = 1; Deadline = $null }
                     ) }
             }
+            Mock Get-SuiteErrorText { '' }
             $arrUpdate = @((Get-DeviceFact -ComputerName 'WS01').PendingUpdates)
             $arrUpdate[0].UpdateId | Should -Be 'Site_X/SUM_1'
             $arrUpdate[0].ComplianceState | Should -Be 0
             $arrUpdate[1].UpdateId | Should -Be ''
             $arrUpdate[1].ComplianceState | Should -Be -1
+        }
+    }
+
+    It 'gives each pending update the text of its error code, read outside the remote block' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-Command {
+                [pscustomobject]@{ OperatingSystem = $null; Client = $null; InstalledApplications = @(); ClientApplications = @(); Problems = @(); PendingUpdates = @(
+                        [pscustomobject]@{ Name = 'A'; ArticleId = '5001'; EvaluationState = 13; ErrorCode = [long]2147944003; Deadline = $null }
+                    ) }
+            }
+            Mock Get-SuiteErrorText { 'Fatal error during installation.' }
+            @((Get-DeviceFact -ComputerName 'WS01').PendingUpdates)[0].ErrorText | Should -Be 'Fatal error during installation.'
+            Should -Invoke Get-SuiteErrorText -Times 1 -Exactly -ParameterFilter { $Code -eq 2147944003 }
+            Should -Invoke Invoke-Command -Times 1 -Exactly -ParameterFilter { $ScriptBlock.ToString() -notmatch 'Get-SuiteErrorText' }
         }
     }
 

@@ -144,6 +144,8 @@ The device waits up to 10 minutes for the installer. If the installer is still r
 | 1618 | Failure. Another installation is in progress. Try again later. |
 | Any other code | Failure. The summary names the code. |
 
+For the Windows Installer codes 1601 to 1654, 1641 and 3010, the exit code line also gives the text of the code in parentheses, when the computer that runs the tool knows it. Other exit codes get no text, because each installer has its own meanings.
+
 After an Uninstall, the device checks that the key is gone and adds a step line with the result. The `STARTED` line of the action log names the application, its type, its view and its key name. After a successful Uninstall, both entries are off for that row until the next inspection. A required deployment of the application in Configuration Manager can install it again at the next evaluation.
 
 ### Remove the device from a collection

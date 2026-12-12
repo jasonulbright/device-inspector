@@ -805,6 +805,63 @@ function Invoke-ActionOnDevice {
     }
 }
 
+function Add-ActionInstallerCodeText {
+    # .SYNOPSIS
+    # Adds the text of a Windows Installer code to an exit code line.
+    #
+    # .DESCRIPTION
+    # A line that ends in "The installer ended with exit code <n>." or "The
+    # installer failed with exit code <n>." gets the text of the code after the
+    # number. Only the codes 1601 to 1654, 1641 and 3010 get a text, because an
+    # exit code of another program has its own meaning. Any other line comes back
+    # unchanged. The text is read on the computer that runs the tool.
+    #
+    # .PARAMETER Line
+    # One summary or step line of an action record.
+    #
+    # .EXAMPLE
+    # Add-ActionInstallerCodeText -Line 'The installer ended with exit code 1603.'
+    #
+    # # The installer ended with exit code 1603 (Fatal error during installation).
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [string] The line.
+    #
+    # .NOTES
+    # PRIVATE/INTERNAL HELPER. Not part of the public API surface. Parameters,
+    # return shape, and positional contract may change without notice.
+    #
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261212.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
+        [string]$Line
+    )
+
+    process {
+        $objMatch = [regex]::Match($Line, 'The installer (?:ended|failed) with exit code (\d{4})(?=\.\z)')
+        if (-not $objMatch.Success) {
+            return $Line
+        }
+        $intCode = [int]$objMatch.Groups[1].Value
+        if (-not (($intCode -ge 1601 -and $intCode -le 1654) -or $intCode -eq 1641 -or $intCode -eq 3010)) {
+            return $Line
+        }
+        $strCodeText = (([string](Get-SuiteErrorText -Code $intCode)) -replace '\s+', ' ').Trim().TrimEnd('.')
+        if (-not $strCodeText) {
+            return $Line
+        }
+        $Line.Insert($objMatch.Index + $objMatch.Length, (' ({0})' -f $strCodeText))
+    }
+}
+
 #endregion Private helpers
 
 #region Public functions
@@ -1114,7 +1171,9 @@ function Invoke-DeviceInspectorApplicationAction {
     # 3010 and 1641 are success, and the summary says that the device needs a
     # restart. The tool never restarts the device. 1605 on Uninstall is success only
     # when the key is gone after the run. 1618 is a failure: another installation is
-    # in progress. Any other code is a failure with the code in the summary. After
+    # in progress. Any other code is a failure with the code in the summary. A
+    # Windows Installer code (1601 to 1654, 1641, 3010) gets its text on an exit
+    # code line that has no other explanation. After
     # Uninstall the device checks that the key is gone and adds a step line.
     #
     # With DryRun it reads the key, checks the rules, lists the exact command, and
@@ -1198,7 +1257,10 @@ function Invoke-DeviceInspectorApplicationAction {
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableAction['Credential'] = $Credential
         }
-        Invoke-ActionOnDevice @hashtableAction
+        $objResult = Invoke-ActionOnDevice @hashtableAction
+        $objResult.Summary = Add-ActionInstallerCodeText -Line $objResult.Summary
+        $objResult.Steps = [string[]]@($objResult.Steps | ForEach-Object { Add-ActionInstallerCodeText -Line $_ })
+        $objResult
     }
 }
 

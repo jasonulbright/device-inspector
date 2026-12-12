@@ -34,7 +34,7 @@ Select **Cancel** in the dialog to stop. The tool writes nothing.
 
 | Button | File | Content |
 |---|---|---|
-| **Export JSON** | `.json` | All data, with every list entry, the inventory check (`InventoryCheck`) and the update verdict (`PatchVerdict`). |
+| **Export JSON** | `.json` | All data, with every list entry, the inventory check (`InventoryCheck`) and the update verdict (`PatchVerdict`). Each pending update has `ErrorCode` and `ErrorText`. `ErrorText` is empty when the code is 0 or has no known text. |
 | **Export HTML** | `.html` | One page with the same data, with the update verdict at the top. The page has no script and no external resource. |
 
 ## Limits
