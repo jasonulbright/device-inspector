@@ -34,8 +34,8 @@ Select **Cancel** in the dialog to stop. The tool writes nothing.
 
 | Button | File | Content |
 |---|---|---|
-| **Export JSON** | `.json` | All data, with every list entry, the inventory check (`InventoryCheck`) and the patch verdict (`PatchVerdict`). |
-| **Export HTML** | `.html` | One page with the same data, with the patch verdict at the top. The page has no script and no external resource. |
+| **Export JSON** | `.json` | All data, with every list entry, the inventory check (`InventoryCheck`) and the update verdict (`PatchVerdict`). |
+| **Export HTML** | `.html` | One page with the same data, with the update verdict at the top. The page has no script and no external resource. |
 
 ## Limits
 

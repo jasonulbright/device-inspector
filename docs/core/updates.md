@@ -1,6 +1,6 @@
 # Updates panel
 
-The Updates panel says why the device is not patched. It also lists the updates that the site requires for the device and the updates that are pending on the device.
+The Updates panel says why the device is not up to date. It also lists the updates that the site requires for the device and the updates that are pending on the device.
 
 ## What it does
 
@@ -8,7 +8,7 @@ A row from the site (**Site**) comes from the update compliance status of the si
 
 ## When to use it
 
-Use it to see why a device is not patched, which updates it still needs, and which of them the client already knows.
+Use it to see why a device is not up to date, which updates it still needs, and which of them the client already knows.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ An inspection that read the site, the device or both.
 ### View the list
 
 1. Select **Updates** in the sidebar.
-2. Read the verdict line above the list, and the findings below it.
+2. Review the verdict line above the list, and the findings below it.
 3. Review the columns: **Source**, **Article**, **Severity**, **State**, **Deadline (UTC)** and **Title**.
 
 ![The Updates panel of the workstation, which has no required update](../images/updates-panel.png)
@@ -42,7 +42,7 @@ A right-click on a row opens **Install Selected Pending Updates...** and **Insta
 
 ![The Updates panel in the light theme](../images/updates-light.png)
 
-## The patch verdict
+## The update verdict
 
 The first line of the panel is the verdict. It is the first cause in the table below that applies to the device. Below it, the panel shows the detail of that cause, then one line for each other cause that applies. A line names at most 10 articles. The JSON export holds all of them.
 
@@ -64,7 +64,7 @@ The first line of the panel is the verdict. It is the first cause in the table b
 
 The tool does not give cause 6 when cause 4 applies, or when more than one site record has the device name.
 
-A part that was not read gives no cause. Read the **Problems** panel with the verdict.
+A part that was not read gives no cause. Review the **Problems** panel with the verdict.
 
 The tool matches a site update to a client update by the update GUID. When one side has no GUID, it matches by the KB article ID.
 

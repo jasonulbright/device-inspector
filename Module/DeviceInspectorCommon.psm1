@@ -1344,7 +1344,7 @@ function Get-DeviceFact {
                 $listProblem.Add(('Pending updates: {0}' -f $strFailedText))
             }
 
-            # The reads for the patch verdict. A device with no client has none of these classes.
+            # The reads for the update verdict. A device with no client has none of these classes.
             $boolUpdatesEnabled = $null
             $boolScanRead = $false
             $strLastScan = $null
@@ -1859,8 +1859,8 @@ function Get-DeviceInspection {
             $objInspection.PatchVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
         } catch {
             Write-Debug -Message $_.Exception.Message
-            $listProblemDetail.Add(('Patch verdict: {0}' -f $_.Exception.Message))
-            $listProblem.Add('Patch verdict: the check failed. The log file has the reason.')
+            $listProblemDetail.Add(('Update verdict: {0}' -f $_.Exception.Message))
+            $listProblem.Add('Update verdict: the check failed. The log file has the reason.')
         }
         $objInspection.Problems = @($listProblem)
         $objInspection.ProblemDetail = [string[]]@($listProblemDetail)
@@ -2000,7 +2000,7 @@ function Test-DeviceInspectionInventory {
 
 function Get-DeviceInspectionPatchVerdict {
     # .SYNOPSIS
-    # Says why one device is not patched.
+    # Says why one device is not up to date.
     #
     # .DESCRIPTION
     # A pure function: it reads only the inspection object and changes nothing. It
@@ -2412,7 +2412,7 @@ function Get-DeviceInspectionPatchVerdict {
 
 function ConvertTo-DeviceInspectionVerdictLine {
     # .SYNOPSIS
-    # Formats the findings of a patch verdict as text lines.
+    # Formats the findings of a update verdict as text lines.
     #
     # .DESCRIPTION
     # The window, the text report and the HTML export use these lines below the
@@ -2481,7 +2481,7 @@ function ConvertTo-DeviceInspectionReport {
     # Formats the result of Get-DeviceInspection as one plain-text report.
     #
     # .DESCRIPTION
-    # Builds the report as one string with sections: patch verdict, operating system, client
+    # Builds the report as one string with sections: update verdict, operating system, client
     # health, discovery data and hardware inventory, collections, deployments, installed applications
     # (device and site), client application policy, problems, problem detail. Long
     # lists stop after MaximumListedItems entries and show how many entries were
@@ -2538,7 +2538,7 @@ function ConvertTo-DeviceInspectionReport {
         $arrDeviceApplication = @()
         $arrClientApplication = @()
 
-        $listLine.Add('== Patch verdict ==')
+        $listLine.Add('== Update verdict ==')
         $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $Inspection
         $listLine.Add(('  {0}' -f $objVerdict.Verdict))
         foreach ($strLine in @(ConvertTo-DeviceInspectionVerdictLine -Verdict $objVerdict)) {
@@ -3286,7 +3286,7 @@ function ConvertTo-DeviceInspectionHtml {
         }
         $listLine.Add(('<p class="meta">Inspected at (UTC) {0}. SMS Provider: {1}. Read only: this report changes nothing.</p>' -f (& $scriptBlockEncode $Inspection.InspectedAt), (& $scriptBlockEncode $strSiteText)))
         $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $Inspection
-        $listLine.Add('<h2>Patch verdict</h2>')
+        $listLine.Add('<h2>Update verdict</h2>')
         $listLine.Add(('<p><strong>{0}</strong></p>' -f (& $scriptBlockEncode $objVerdict.Verdict)))
         $arrVerdictLine = @(ConvertTo-DeviceInspectionVerdictLine -Verdict $objVerdict)
         if ($arrVerdictLine.Count -gt 0) {
@@ -3946,4 +3946,4 @@ function Resolve-DeviceInspectorActionLogPath {
 # The actions live in their own file, so the read-only guard test can parse this file alone.
 . (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspectorActions.ps1')
 
-Export-ModuleMember -Function 'Get-DeviceInspection', 'ConvertTo-DeviceInspectionReport', 'Test-DeviceInspectorInput', 'Test-DeviceInspectorConsole', 'ConvertTo-DeviceInspectionFactRow', 'ConvertTo-DeviceInspectionApplicationRow', 'ConvertTo-DeviceInspectionUpdateRow', 'ConvertTo-DeviceInspectionCollectionRow', 'ConvertTo-DeviceInspectionDeploymentRow', 'ConvertTo-DeviceInspectionJson', 'ConvertTo-DeviceInspectionHtml', 'Write-DeviceInspectionFile', 'Resolve-DeviceInspectorReportsPath', 'Resolve-DeviceInspectorActionLogPath', 'Write-DeviceInspectionFullLog', 'Test-DeviceInspectionInventory', 'Get-DeviceInspectorActionBlock', 'Get-DeviceInspectorCollectionList', 'Select-DeviceInspectorAddableCollection', 'Get-DeviceInspectorDeviceList', 'Invoke-DeviceInspectorPolicyUpdate', 'Invoke-DeviceInspectorFullInventory', 'Invoke-DeviceInspectorInventoryRepair', 'Invoke-DeviceInspectorUpdateInstall', 'Invoke-DeviceInspectorApplicationAction', 'Invoke-DeviceInspectorCollectionChange', 'ConvertTo-DeviceInspectorActionText', 'Write-DeviceInspectorActionLog', 'New-DeviceInspectorActionRecord', 'New-DeviceInspectorActionId', 'New-DeviceInspectorActionRun', 'Get-DeviceInspectorRunningAction', 'Get-DeviceInspectorRunBlock', 'Get-DeviceInspectorDeviceKey', 'Test-DeviceInspectorRunFinished', 'Resolve-DeviceInspectorRunResult', 'Register-DeviceInspectorActionRun', 'Unregister-DeviceInspectorActionRun', 'Add-DeviceInspectorActionId', 'Write-DeviceInspectorCloseLog', 'Get-DeviceInspectorCloseWarningText', 'Get-DeviceInspectorApplicationLabel', 'Test-DeviceInspectorProcessOwner', 'Test-DeviceInspectorExitNeeded'
+Export-ModuleMember -Function 'Get-DeviceInspectionPatchVerdict', 'ConvertTo-DeviceInspectionVerdictLine', 'Get-DeviceInspection', 'ConvertTo-DeviceInspectionReport', 'Test-DeviceInspectorInput', 'Test-DeviceInspectorConsole', 'ConvertTo-DeviceInspectionFactRow', 'ConvertTo-DeviceInspectionApplicationRow', 'ConvertTo-DeviceInspectionUpdateRow', 'ConvertTo-DeviceInspectionCollectionRow', 'ConvertTo-DeviceInspectionDeploymentRow', 'ConvertTo-DeviceInspectionJson', 'ConvertTo-DeviceInspectionHtml', 'Write-DeviceInspectionFile', 'Resolve-DeviceInspectorReportsPath', 'Resolve-DeviceInspectorActionLogPath', 'Write-DeviceInspectionFullLog', 'Test-DeviceInspectionInventory', 'Get-DeviceInspectorActionBlock', 'Get-DeviceInspectorCollectionList', 'Select-DeviceInspectorAddableCollection', 'Get-DeviceInspectorDeviceList', 'Invoke-DeviceInspectorPolicyUpdate', 'Invoke-DeviceInspectorFullInventory', 'Invoke-DeviceInspectorInventoryRepair', 'Invoke-DeviceInspectorUpdateInstall', 'Invoke-DeviceInspectorApplicationAction', 'Invoke-DeviceInspectorCollectionChange', 'ConvertTo-DeviceInspectorActionText', 'Write-DeviceInspectorActionLog', 'New-DeviceInspectorActionRecord', 'New-DeviceInspectorActionId', 'New-DeviceInspectorActionRun', 'Get-DeviceInspectorRunningAction', 'Get-DeviceInspectorRunBlock', 'Get-DeviceInspectorDeviceKey', 'Test-DeviceInspectorRunFinished', 'Resolve-DeviceInspectorRunResult', 'Register-DeviceInspectorActionRun', 'Unregister-DeviceInspectorActionRun', 'Add-DeviceInspectorActionId', 'Write-DeviceInspectorCloseLog', 'Get-DeviceInspectorCloseWarningText', 'Get-DeviceInspectorApplicationLabel', 'Test-DeviceInspectorProcessOwner', 'Test-DeviceInspectorExitNeeded'

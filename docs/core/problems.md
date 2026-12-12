@@ -45,7 +45,7 @@ With no problem, the panel says "No problems. Every part of the inspection ran."
 | `Device: the read failed. The log file has the reason.` | The device did not answer. The log file, and the **Problem detail** section of an export, hold the WinRM error. |
 | `Device: Operating system: the read failed.`, `Device: Client details: the read failed.`, `Device: Client health: the read failed.`, `Device: Installed applications: the read failed.`, `Device: Client application policy: the read failed.`, `Device: Pending updates: the read failed.`, `Device: Software update client settings: the read failed.`, `Device: Last update scan: the read failed.`, `Device: Maintenance windows: the read failed.`, `Device: Restart state: the read failed.` | One part of the device read failed. Each line ends with "The log file has the reason." |
 | `Device: Client health: the CcmExec service does not exist.` | The device has no ConfigMgr client. |
-| `Patch verdict: the check failed. The log file has the reason.` | The tool could not build the patch verdict. |
+| `Update verdict: the check failed. The log file has the reason.` | The tool could not build the update verdict. |
 | `Site: Cannot open site <code> on <server>. ...` | The site drive did not open. No site data was read. |
 | `Site: the read failed. The log file has the reason.` | The device lookup on the site (`Get-CMDevice`) failed. No site data was read. |
 | `Site installed applications (<class>): the read failed.`, `Site collection membership: the read failed.`, `Site collection names: the read failed.`, `Site deployments: the read failed.`, `Site required updates: the read failed.` | One part of the site read failed. Each line ends with "The log file has the reason." |

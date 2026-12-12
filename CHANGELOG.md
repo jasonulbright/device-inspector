@@ -6,7 +6,7 @@ All notable changes to Device Inspector are documented in this file.
 
 ### Added
 
-- Patch verdict: the Updates panel says why one device is not patched. It shows one verdict line, then every cause that applies, with the affected articles. The text report, the JSON export and the HTML export hold the same result.
+- Update verdict: the Updates panel says why one device is not up to date. It shows one verdict line, then every cause that applies, with the affected articles. The text report, the JSON export and the HTML export hold the same result.
 - Device reads for the verdict: the software update client setting, the last scan time, the maintenance windows, the restart state and the error code of a pending update.
 
 ## [2026.12.12.0025] - 2026-12-12

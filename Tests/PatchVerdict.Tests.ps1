@@ -1,5 +1,5 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
-# Unit tests of the patch verdict. Get-DeviceInspectionPatchVerdict reads only the inspection object, so
+# Unit tests of the update verdict. Get-DeviceInspectionPatchVerdict reads only the inspection object, so
 # the tests need no site and no device.
 param ()
 
@@ -68,7 +68,7 @@ AfterAll {
     Remove-Module -Name DeviceInspectorCommon -Force -ErrorAction SilentlyContinue
 }
 
-Describe 'Patch verdict rules' {
+Describe 'Update verdict rules' {
     It 'rule 1: the site has no record of the device' {
         $objInspection = New-TestInspection
         $objInspection.Site = [pscustomobject]@{ Found = $false }
@@ -325,7 +325,7 @@ Describe 'Patch verdict rules' {
     }
 }
 
-Describe 'Patch verdict order' {
+Describe 'Update verdict order' {
     It 'returns every cause in rule order, and the first one is the verdict' {
         $objInspection = New-TestInspection
         $objInspection.Device.Client.ServiceState = 'Stopped'
@@ -351,7 +351,7 @@ Describe 'Patch verdict order' {
     }
 }
 
-Describe 'Patch verdict lines and exports' {
+Describe 'Update verdict lines and exports' {
     BeforeAll {
         $script:objInspection = New-TestInspection
         $script:objInspection.Device.UpdateStatus.RebootPending = $true
@@ -368,13 +368,13 @@ Describe 'Patch verdict lines and exports' {
         $objExport = New-TestInspection
         $objExport.Site = $null
         $objExport.Device = $null
-        ConvertTo-DeviceInspectionHtml -Inspection $objExport | Should -BeLike '*<h2>Patch verdict</h2>*The device was not read.*'
+        ConvertTo-DeviceInspectionHtml -Inspection $objExport | Should -BeLike '*<h2>Update verdict</h2>*The device was not read.*'
     }
 
     It 'puts the verdict in the text report' {
         $objExport = New-TestInspection
         $objExport.Site = $null
         $objExport.Device = $null
-        ConvertTo-DeviceInspectionReport -Inspection $objExport | Should -BeLike '*== Patch verdict ==*The device was not read.*'
+        ConvertTo-DeviceInspectionReport -Inspection $objExport | Should -BeLike '*== Update verdict ==*The device was not read.*'
     }
 }
