@@ -854,7 +854,7 @@ function Add-ActionInstallerCodeText {
         if (-not (($intCode -ge 1601 -and $intCode -le 1654) -or $intCode -eq 1641 -or $intCode -eq 3010)) {
             return $Line
         }
-        $strCodeText = (([string](Get-SuiteErrorText -Code $intCode)) -replace '\s+', ' ').Trim().TrimEnd('.')
+        $strCodeText = (([string]$(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $intCode })) -replace '\s+', ' ').Trim().TrimEnd('.')
         if (-not $strCodeText) {
             return $Line
         }
@@ -1258,8 +1258,11 @@ function Invoke-DeviceInspectorApplicationAction {
             $hashtableAction['Credential'] = $Credential
         }
         $objResult = Invoke-ActionOnDevice @hashtableAction
-        $objResult.Summary = Add-ActionInstallerCodeText -Line $objResult.Summary
-        $objResult.Steps = [string[]]@($objResult.Steps | ForEach-Object { Add-ActionInstallerCodeText -Line $_ })
+        # Only msiexec is known to use these codes. Another uninstall program can give its own meaning to the same number.
+        if (@($objResult.Steps) -match '^Running: "?(?:[^"]*\\)?msiexec(?:\.exe)?"?(?:\s|$)') {
+            $objResult.Summary = Add-ActionInstallerCodeText -Line $objResult.Summary
+            $objResult.Steps = [string[]]@($objResult.Steps | ForEach-Object { Add-ActionInstallerCodeText -Line $_ })
+        }
         $objResult
     }
 }

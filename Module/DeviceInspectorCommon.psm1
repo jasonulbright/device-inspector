@@ -1472,7 +1472,7 @@ function Get-DeviceFact {
                         UpdateId        = $strUpdateId
                         ErrorCode       = $longErrorCode
                         # Resolved here, on the computer that runs the tool, not on the device.
-                        ErrorText       = [string](Get-SuiteErrorText -Code $longErrorCode)
+                        ErrorText       = [string]$(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $longErrorCode })
                         ComplianceState = $intCompliance
                         EvaluationState = [int]$_.EvaluationState
                         State           = ConvertTo-UpdateStateName -EvaluationState ([int]$_.EvaluationState)
@@ -2275,7 +2275,7 @@ function Get-DeviceInspectionPatchVerdict {
             $arrCode = @($arrFailed | ForEach-Object { [long](& $scriptBlockValue $_ 'ErrorCode') } | Where-Object { $_ -ne 0 } | Sort-Object -Unique | ForEach-Object {
                     $strCode = '0x{0:X8}' -f $_
                     # One line, and no period: the text stands inside the detail sentence.
-                    $strCodeText = (([string](Get-SuiteErrorText -Code $_)) -replace '\s+', ' ').Trim().TrimEnd('.')
+                    $strCodeText = (([string]$(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $_ })) -replace '\s+', ' ').Trim().TrimEnd('.')
                     if ($strCodeText) {
                         $strCode = '{0} ({1})' -f $strCode, $strCodeText
                     }
