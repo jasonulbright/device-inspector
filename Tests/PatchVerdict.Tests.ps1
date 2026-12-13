@@ -210,11 +210,23 @@ Describe 'Update verdict rules' {
     It 'rule 8: an update failed, with the error code in hexadecimal' {
         $objInspection = New-TestInspection
         Add-TestPendingUpdate $objInspection @(New-TestPending -State 13 -ErrorCode 2147944003)
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteErrorText { '' }
         $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
         $objVerdict.Verdict | Should -Be '1 update failed to install.'
         $objVerdict.Findings[0].Detail | Should -Be 'Error code: 0x80070643.'
         $objVerdict.Findings[0].Count | Should -Be 1
         $objVerdict.Findings[0].Articles | Should -Be 'KB5001'
+    }
+
+    It 'rule 8: shows the text after each error code that has one' {
+        $objInspection = New-TestInspection
+        Add-TestPendingUpdate $objInspection @(
+            New-TestPending -State 13 -ErrorCode 5
+            New-TestPending -State 13 -ErrorCode 2147944003 -Article '5002' -Guid '22222222-2222-2222-2222-222222222222'
+        )
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteErrorText { if ($Code -eq 2147944003) { "Fatal error`r`nduring installation." } else { '' } }
+        $objVerdict = Get-DeviceInspectionPatchVerdict -Inspection $objInspection
+        @($objVerdict.Findings | Where-Object { $_.Rule -eq 8 })[0].Detail | Should -Be 'Error code: 0x00000005, 0x80070643 (Fatal error during installation).'
     }
 
     It 'rule 9: names the next window of type 1 or 4 and ignores business hours' {
@@ -362,6 +374,7 @@ Describe 'Update verdict lines and exports' {
         $script:objInspection = New-TestInspection
         $script:objInspection.Device.UpdateStatus.RebootPending = $true
         Add-TestPendingUpdate $script:objInspection @(New-TestPending -State 13 -ErrorCode 5)
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteErrorText { '' }
     }
 
     It 'gives the detail of the first finding, then one line for each other finding' {

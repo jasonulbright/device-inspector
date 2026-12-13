@@ -1471,6 +1471,8 @@ function Get-DeviceFact {
                         ArticleId       = [string]$_.ArticleId
                         UpdateId        = $strUpdateId
                         ErrorCode       = $longErrorCode
+                        # Resolved here, on the computer that runs the tool, not on the device.
+                        ErrorText       = [string]$(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $longErrorCode })
                         ComplianceState = $intCompliance
                         EvaluationState = [int]$_.EvaluationState
                         State           = ConvertTo-UpdateStateName -EvaluationState ([int]$_.EvaluationState)
@@ -2027,7 +2029,8 @@ function Get-DeviceInspectionPatchVerdict {
     #    only superseded ones, or no update state for the device. Not given when
     #    rule 4 applies or when more than one device record has the name.
     # 7  A restart is pending.
-    # 8  An update failed to install.
+    # 8  An update failed to install. The detail gives each error code, with its
+    #    text when the code has one.
     # 9  An update waits for a maintenance window.
     # 10 An update is in another progress state.
     # 11 The site lists a required update that the client does not list. Superseded
@@ -2269,7 +2272,15 @@ function Get-DeviceInspectionPatchVerdict {
         # Rule 8
         $arrFailed = @(& $scriptBlockState @(13))
         if ($arrFailed.Count -gt 0) {
-            $arrCode = @($arrFailed | ForEach-Object { [long](& $scriptBlockValue $_ 'ErrorCode') } | Where-Object { $_ -ne 0 } | Sort-Object -Unique | ForEach-Object { '0x{0:X8}' -f $_ })
+            $arrCode = @($arrFailed | ForEach-Object { [long](& $scriptBlockValue $_ 'ErrorCode') } | Where-Object { $_ -ne 0 } | Sort-Object -Unique | ForEach-Object {
+                    $strCode = '0x{0:X8}' -f $_
+                    # One line, and no period: the text stands inside the detail sentence.
+                    $strCodeText = (([string]$(if (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue) { Get-SuiteErrorText -Code $_ })) -replace '\s+', ' ').Trim().TrimEnd('.')
+                    if ($strCodeText) {
+                        $strCode = '{0} ({1})' -f $strCode, $strCodeText
+                    }
+                    $strCode
+                })
             $strDetail = 'The client gives no error code.'
             if ($arrCode.Count -gt 0) {
                 $strDetail = 'Error code: {0}.' -f ($arrCode -join ', ')

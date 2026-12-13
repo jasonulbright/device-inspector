@@ -936,6 +936,42 @@ Describe 'Uninstall and repair an application' {
         { Invoke-DeviceInspectorApplicationAction -ComputerName 'WS01' -Operation Uninstall -View '64-bit' -KeyName $Key -DryRun } | Should -Not -Throw
     }
 
+    It 'adds the text of the Windows Installer code <Code> to the exit code lines' -ForEach @(
+        @{ Code = 1601 }, @{ Code = 1603 }, @{ Code = 1654 }, @{ Code = 1641 }, @{ Code = 3010 }
+    ) {
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteErrorText { 'Code text.' }
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -MockWith ([scriptblock]::Create("[pscustomobject]@{ Succeeded = `$false; Summary = 'Uninstall of App: The installer failed with exit code $Code.'; Steps = @('Running: msiexec.exe /x {a}', 'The installer ended with exit code $Code.') }"))
+        $objResult = Invoke-DeviceInspectorApplicationAction -ComputerName 'WS01' -Operation Uninstall -View '64-bit' -KeyName 'a'
+        $objResult.Summary | Should -Be ('Uninstall of App: The installer failed with exit code {0} (Code text).' -f $Code)
+        $objResult.Steps[0] | Should -Be 'Running: msiexec.exe /x {a}'
+        $objResult.Steps[1] | Should -Be ('The installer ended with exit code {0} (Code text).' -f $Code)
+    }
+
+    It 'adds no text to the exit code <Code>, which is not a Windows Installer code' -ForEach @(
+        @{ Code = 0 }, @{ Code = 1 }, @{ Code = 1600 }, @{ Code = 1655 }, @{ Code = -2147024891 }
+    ) {
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteErrorText { 'Code text.' }
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -MockWith ([scriptblock]::Create("[pscustomobject]@{ Succeeded = `$false; Summary = 'The installer failed with exit code $Code.'; Steps = @('The installer ended with exit code $Code.') }"))
+        $objResult = Invoke-DeviceInspectorApplicationAction -ComputerName 'WS01' -Operation Uninstall -View '64-bit' -KeyName 'a'
+        $objResult.Summary | Should -Be ('The installer failed with exit code {0}.' -f $Code)
+        $objResult.Steps[0] | Should -Be ('The installer ended with exit code {0}.' -f $Code)
+        Should -Invoke -ModuleName DeviceInspectorCommon Get-SuiteErrorText -Times 0 -Exactly
+    }
+
+    It 'leaves the exit code line as it is when the code has no text' {
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteErrorText { '' }
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $false; Summary = 'The installer failed with exit code 1603.'; Steps = @('Running: "C:\Windows\System32\MsiExec.exe" /X{a}') } }
+        (Invoke-DeviceInspectorApplicationAction -ComputerName 'WS01' -Operation Uninstall -View '64-bit' -KeyName 'a').Summary | Should -Be 'The installer failed with exit code 1603.'
+    }
+
+    It 'adds no installer text for another uninstall program that returns 1603' {
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteErrorText { 'Code text.' }
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $false; Summary = 'The installer failed with exit code 1603.'; Steps = @('Running: "C:\Program Files\App\uninstall.exe" /S', 'The installer ended with exit code 1603.') } }
+        $objResult = Invoke-DeviceInspectorApplicationAction -ComputerName 'WS01' -Operation Uninstall -View '64-bit' -KeyName 'a'
+        $objResult.Summary | Should -Be 'The installer failed with exit code 1603.'
+        $objResult.Steps[1] | Should -Be 'The installer ended with exit code 1603.'
+    }
+
     It 'returns a failed result when the device does not answer, and says that a step can have run' {
         Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { throw 'WinRM cannot complete the operation.' }
         $objResult = Invoke-DeviceInspectorApplicationAction -ComputerName 'WS01' -Operation Uninstall -View '64-bit' -KeyName 'a'
