@@ -16,6 +16,13 @@
         'Get-DeviceInspectionPatchVerdict'
         'ConvertTo-DeviceInspectionVerdictLine'
 
+        # Read-only panels
+        'Get-DeviceInspectorClientLogList'
+        'Read-DeviceInspectorClientLog'
+        'ConvertFrom-DeviceInspectorLogText'
+        'Select-DeviceInspectorLogEntry'
+        'Test-DeviceInspectorLogName'
+
         # Window support
         'Test-DeviceInspectorInput'
         'Test-DeviceInspectorConsole'

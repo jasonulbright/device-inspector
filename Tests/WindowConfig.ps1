@@ -1,5 +1,5 @@
 # App-specific names for Window.Tests.ps1 and Show-ContrastViolations.ps1.
-# The main window has six view containers. The shell shows one container at a time
+# The main window has seven view containers. The shell shows one container at a time
 # (Set-ActiveView). Each view lists the container, its sidebar button and the active
 # view name the theme uses.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The STA runspace hands state to WPF event handlers and theme getters through global variables.')]
@@ -16,6 +16,7 @@ $script:AppConfig = @{
         @{ Name = 'Applications'; Container = 'viewApps';        Button = 'btnViewApps' }
         @{ Name = 'Updates';      Container = 'viewUpdates';     Button = 'btnViewUpdates' }
         @{ Name = 'Collections';  Container = 'viewCollections'; Button = 'btnViewCollections' }
+        @{ Name = 'Logs';         Container = 'viewLogs';        Button = 'btnViewLogs' }
         @{ Name = 'Problems';     Container = 'viewProblems';    Button = 'btnViewProblems' }
     )
     # The panes of the Options dialog, in the order of its category buttons.
@@ -42,6 +43,14 @@ $script:SampleRows = @{
     )
     gridCollections = @([PSCustomObject]@{ CollectionId = 'SMS00001'; Name = 'All Systems' })
     gridDeployments = @([PSCustomObject]@{ Name = 'Sample deployment'; Type = 'Application'; Intent = 'Available'; Collection = 'All Systems'; Deadline = '' })
+    gridLogFiles    = @(
+        [PSCustomObject]@{ Name = 'AppEnforce.log'; Length = 1536; Size = '1.5 KB'; LastWritten = '2026-12-13 15:02:11' }
+        [PSCustomObject]@{ Name = 'PolicyAgent.log'; Length = 524288; Size = '512.0 KB'; LastWritten = '2026-12-13 14:58:40' }
+    )
+    gridLogEntries  = @(
+        [PSCustomObject]@{ Number = 1; Time = '2026-12-13 15:02:10.120'; Type = 'Information'; Component = 'AppEnforce'; Thread = '4'; Message = 'Prepared command line'; FullMessage = 'Prepared command line'; ErrorCode = ''; ErrorText = '' }
+        [PSCustomObject]@{ Number = 2; Time = '2026-12-13 15:02:11.004'; Type = 'Error'; Component = 'AppEnforce'; Thread = '4'; Message = 'Unmatched exit code (0x87D00324) is considered an execution failure.'; FullMessage = 'Unmatched exit code (0x87D00324) is considered an execution failure.'; ErrorCode = '0x87D00324'; ErrorText = 'The application was not detected after installation completed.' }
+    )
 }
 
 # Runs in the STA runspace. Opens the main window and measures every view in one theme and size.

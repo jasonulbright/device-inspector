@@ -12,7 +12,7 @@
 BeforeDiscovery {
     . "$PSScriptRoot\ThemeGuardHelpers.ps1"
     $script:arrPsFileD = @(
-        'start-deviceinspector.ps1', 'Invoke-DeviceInspector.ps1', 'Module\DeviceInspectorCommon.psm1', 'Module\DeviceInspectorActions.ps1', 'Lib\SuiteCommon\SuiteCommon.psm1'
+        'start-deviceinspector.ps1', 'Invoke-DeviceInspector.ps1', 'Module\DeviceInspectorCommon.psm1', 'Module\DeviceInspectorActions.ps1', 'Module\DeviceInspectorPanels.ps1', 'Lib\SuiteCommon\SuiteCommon.psm1'
     ) | ForEach-Object { @{ Name = $_; Path = (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath $_) } }
     $script:arrAppPsFileD = @($script:arrPsFileD | Where-Object { $_.Name -notmatch 'SuiteCommon' })
     $script:arrXamlDocD = @(Get-XamlDocument)
@@ -806,7 +806,7 @@ Describe 'Static XAML guards: button size, Opacity, resource brushes, Pester req
 
 Describe 'Titles are in Title Case (d)' {
     BeforeAll {
-        $script:arrViewTitle = @('Device List', 'Device', 'Applications', 'Updates', 'Collections', 'Problems')
+        $script:arrViewTitle = @('Device List', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Problems')
         $script:hashTitle = Get-UiTitleTable -Text @($script:arrOwnXamlDoc | ForEach-Object { $_.Text }) -ViewTitle $script:arrViewTitle
         $script:arrDocFile = @(Get-Item -LiteralPath (Join-Path -Path $script:strRepoRoot -ChildPath 'README.md')) + @(Get-ChildItem -LiteralPath (Join-Path -Path $script:strRepoRoot -ChildPath 'docs') -Filter '*.md' -File -Recurse)
     }
