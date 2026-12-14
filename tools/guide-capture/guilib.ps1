@@ -9,7 +9,6 @@ public class NativeUi {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool r);
 }
 '@
@@ -118,8 +117,6 @@ function Move-MouseAway($Win) {
             $b = $Win.FindFirst('Descendants', (New-Object System.Windows.Automation.AndCondition((New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $n)), (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)))))
             if ($b) { try { $b.SetFocus() } catch { $null = $_ }; Start-Sleep -Seconds 2; break }
         }
-        # The focus button can have a tooltip too. The Ctrl key closes a tooltip that the keyboard focus opened.
-        [NativeUi]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [NativeUi]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 500
         [void][NativeUi]::SetCursorPos(1500, 1065); Start-Sleep -Milliseconds 300
     }
     if ($root.FindFirst('Descendants', $tipCond)) { Log 'TOOLTIP still shown after the mouse moved away; the next shot holds it' }
@@ -129,7 +126,7 @@ function Shot($Win, [string]$Name, [switch]$Hover, [switch]$Now, [int]$PadRight 
     # -PadRight widens the image to the right, so that a tooltip that is wider than its window shows in full.
     if (-not $Now) {
         [void](Dismiss-RestartPrompt)
-        if (-not $Hover) { Move-MouseAway $Win; if ($Win.Current.ClassName -eq 'MetroWindow') { try { (Get-El $Win 'txtLog' -Quiet).SetFocus() } catch { $null = $_ }; Start-Sleep -Milliseconds 400; [NativeUi]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [NativeUi]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero) } }
+        if (-not $Hover) { Move-MouseAway $Win; if ($Win.Current.ClassName -eq 'MetroWindow') { try { (Get-El $Win 'txtLog' -Quiet).SetFocus() } catch { $null = $_ } } }
         Start-Sleep -Milliseconds 1300
     }
     $r = $Win.Current.BoundingRectangle
@@ -164,13 +161,13 @@ function Dump-Tree($Scope, [string]$Name) {
     }
     $out | Set-Content (Join-Path $OutDir ($Name + '.tree.txt'))
 }
-# The captured app runs with its tooltips off: a tooltip that keyboard focus or a parked pointer opens would cover part of an image.
+# The captured app runs with the tooltips of enabled controls off: a tooltip that keyboard focus or a parked pointer opens would cover part
+# of an image. The app is dot-sourced, so that its functions and variables are in the same scope as when it is started by itself.
 $script:NoTips = Join-Path $PSScriptRoot 'notips.ps1'
 @(
-    'param([string]$App)'
     'Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase'
     '[System.Windows.EventManager]::RegisterClassHandler([System.Windows.FrameworkElement], [System.Windows.FrameworkElement]::ToolTipOpeningEvent, [System.Windows.Controls.ToolTipEventHandler] { if ($args[0].IsEnabled) { $args[1].Handled = $true } })'
-    '& $App'
+    '. $args[0]'
 ) | Set-Content -LiteralPath $script:NoTips -Encoding ASCII
 function Start-App([string]$Script, [string]$Title) {
     [void][NativeUi]::SetCursorPos(1900, 1060)
