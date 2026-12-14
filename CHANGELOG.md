@@ -4,6 +4,14 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.14.0028] - 2026-12-14
+
+## The guide images show the current application
+
+### Changed
+
+- Retake the guide images with the current application.
+
 ## [2026.12.12.0027] - 2026-12-12
 
 ## Error codes now come with their text
