@@ -442,6 +442,13 @@ function ConvertFrom-DeviceInspectorLogText {
         }
 
         foreach ($strText in $arrText) {
+            # A new record while a message is open: that message never closes. Keep its lines as they are.
+            if ($listPending.Count -gt 0 -and $strText.StartsWith('<![LOG[', [System.StringComparison]::Ordinal)) {
+                foreach ($strOpen in $listPending) {
+                    $listPart.Add(@{ Text = $strOpen; Trace = $false })
+                }
+                $listPending.Clear()
+            }
             if ($listPending.Count -gt 0) {
                 $listPending.Add($strText)
                 if ($strText.Contains(']LOG]!>')) {
@@ -567,7 +574,8 @@ if (-not (Test-Path -LiteralPath $strPath -PathType Leaf)) {
 [pscustomobject]@{
     Path  = $strPath
     Found = $true
-    Lines = @(Get-Content -LiteralPath $strPath -Tail ([int]$LogTailLines))
+    # Get-Content puts PSPath, PSDrive and more on every line, and remoting sends them all. The cast keeps the text only.
+    Lines = @(foreach ($strLine in @(Get-Content -LiteralPath $strPath -Tail ([int]$LogTailLines))) { [string]$strLine })
 }
 '@
         $hashtableArgument = @{

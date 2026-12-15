@@ -186,6 +186,7 @@ $cboLogType      = $window.FindName('cboLogType')
 $txtLogSummary   = $window.FindName('txtLogSummary')
 $gridLogFiles    = $window.FindName('gridLogFiles')
 $gridLogEntries  = $window.FindName('gridLogEntries')
+$txtLogMessage   = $window.FindName('txtLogMessage')
 
 $panelRuns = $window.FindName('panelRuns')
 $lblRuns   = $window.FindName('lblRuns')
@@ -507,6 +508,7 @@ $cboAppType.Add_SelectionChanged({ Update-AppFilter })
 # is inspected.
 $script:LogComputer = ''
 $script:LogEntries  = @()
+$script:LogReadRunning = $false
 
 function Get-LogTypeFilter {
     if ($cboLogType.SelectedItem -and $cboLogType.SelectedItem.Tag) { return [string]$cboLogType.SelectedItem.Tag }
@@ -519,6 +521,13 @@ function Get-LogLineCount {
 }
 function Update-LogFilter {
     $gridLogEntries.ItemsSource = @(Select-DeviceInspectorLogEntry -Entry @($script:LogEntries) -Type (Get-LogTypeFilter) -Text ([string]$txtLogFilter.Text))
+}
+# After a read that did not finish, no log is selected, so that the list and the entries match and a new click reads again.
+function Reset-LogSelection {
+    $script:LogReadRunning = $false
+    $script:LogEntries = @()
+    $gridLogFiles.SelectedItem = $null
+    Update-LogFilter
 }
 function Clear-LogView {
     param([string]$Message = 'Inspect a device, then select List Logs. The logs are read from the device and nothing is changed.')
@@ -575,6 +584,7 @@ function Invoke-LogRead {
     $lines = Get-LogLineCount
     Add-LogLine ('Logs: reading the last {0} lines of {1} on {2}.' -f $lines, $name, $script:LogComputer)
     $arguments = @{ Device = $script:LogComputer; Name = $name; Lines = $lines }
+    $script:LogReadRunning = $true
     Start-BackgroundWork -Title ('Reading {0}' -f $name) -Step ('Reading {0} from {1}...' -f $name, $script:LogComputer) -Arguments $arguments -Work {
         param($A, $State)
         try { $State.Result = Read-DeviceInspectorClientLog -ComputerName $A.Device -Name $A.Name -TailLines $A.Lines }
@@ -583,11 +593,11 @@ function Invoke-LogRead {
     } -OnDone {
         param($State)
         Update-StatusBarSummary
+        $script:LogReadRunning = $false
         if ($State.ErrorMsg) {
             Write-ErrorLog ('Logs: the read failed: {0}' -f $State.ErrorMsg)
             Add-LogLine 'Logs: the read failed. The log file has the reason.'
-            $script:LogEntries = @()
-            Update-LogFilter
+            Reset-LogSelection
             $txtLogSummary.Text = 'The log was not read. Check that the device is on and that WinRM is on. The log file has the reason.'
             return
         }
@@ -608,7 +618,15 @@ function Invoke-LogRead {
 $btnLogsRefresh.Add_Click({ Invoke-LogList })
 $gridLogFiles.Add_SelectionChanged({ Invoke-LogRead })
 $cboLogLines.Add_SelectionChanged({ if ($gridLogFiles.SelectedItem) { Invoke-LogRead } })
-$txtLogFilter.Add_TextChanged({ Update-LogFilter })
+# The filter runs when the typing stops for a moment, not on each key: a large log takes a noticeable time to filter.
+$script:LogFilterTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:LogFilterTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+$script:LogFilterTimer.Add_Tick({ $script:LogFilterTimer.Stop(); Update-LogFilter })
+$txtLogFilter.Add_TextChanged({ $script:LogFilterTimer.Stop(); $script:LogFilterTimer.Start() })
+$gridLogEntries.Add_SelectionChanged({
+    $entry = $gridLogEntries.SelectedItem
+    $txtLogMessage.Text = if ($entry) { [string]$entry.FullMessage } else { '' }
+})
 $cboLogType.Add_SelectionChanged({ Update-LogFilter })
 
 # === Show an inspection ===
@@ -740,6 +758,10 @@ function Invoke-CancelWork {
     $script:IsBusy = $false
     $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
     Update-ControlState
+    if ($script:LogReadRunning) {
+        Reset-LogSelection
+        $txtLogSummary.Text = 'The read was cancelled. Select the log again to view it.'
+    }
     Add-LogLine 'Cancelled. Nothing was changed.'
     Set-StatusText 'Cancelled.'
 }

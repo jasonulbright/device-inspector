@@ -180,6 +180,20 @@ Describe 'ConvertFrom-DeviceInspectorLogText' {
         $objEntry.Time | Should -Be '2026-01-02 08:00:00.000'
     }
 
+    It 'keeps the lines of a message that never closes when a new record starts' {
+        $arrLine = @(
+            '<![LOG[torn record'
+            'more of it'
+            '<![LOG[Next]LOG]!><time="19:27:44.000+300" date="12-14-2026" component="c" context="" type="3" thread="1" file="">'
+        )
+        $arrEntry = @(ConvertFrom-DeviceInspectorLogText -Line $arrLine)
+        $arrEntry.Count | Should -Be 3
+        $arrEntry[0].Message | Should -Be '<![LOG[torn record'
+        $arrEntry[1].Message | Should -Be 'more of it'
+        $arrEntry[2].Message | Should -Be 'Next'
+        $arrEntry[2].Type | Should -Be 'Error'
+    }
+
     It 'returns nothing for no lines' {
         @(ConvertFrom-DeviceInspectorLogText -Line @()).Count | Should -Be 0
     }
@@ -257,6 +271,12 @@ Describe 'Read-DeviceInspectorClientLog' {
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-Command -Times 1 -Exactly -ParameterFilter {
             $ArgumentList[0] -eq 'AppEnforce.log' -and $ArgumentList[1] -eq 500 -and $ScriptBlock.ToString() -notmatch 'AppEnforce'
         }
+    }
+
+    It 'sends back the text of each line only, without the properties that Get-Content adds' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-Command { [pscustomobject]@{ Path = 'x'; Found = $true; Lines = @() } }
+        $null = Read-DeviceInspectorClientLog -ComputerName 'WS01' -Name 'AppEnforce.log'
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-Command -Times 1 -Exactly -ParameterFilter { $ScriptBlock.ToString() -match '\[string\]\$strLine' }
     }
 
     It 'refuses a name with a folder and sends nothing' {
