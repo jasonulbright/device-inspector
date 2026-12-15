@@ -541,7 +541,7 @@ function Invoke-LogList {
     Start-BackgroundWork -Title ('Listing the logs of {0}' -f $computer) -Step 'Connecting to the device...' -Arguments @{ Device = $computer } -Work {
         param($A, $State)
         try { $State.Result = Get-DeviceInspectorClientLogList -ComputerName $A.Device }
-        catch { $State.ErrorMsg = [string]$_.Exception.Message }
+        catch { $State.ErrorMsg = [string]$_.Exception.Message; if ($_.Exception.Data -and $_.Exception.Data.Contains('RawText')) { $State.ToolMessage = $State.ErrorMsg; $State.ErrorMsg = [string]$_.Exception.Data['RawText'] } }
         finally { $State.Done = $true }
     } -OnDone {
         param($State)
@@ -560,9 +560,9 @@ function Invoke-LogList {
         if (-not $list.FolderExists) {
             $txtLogSummary.Text = ('{0} has no log folder {1} ({2}). The client may not be installed.' -f $list.ComputerName, $list.Folder, $source)
         } else {
-            $txtLogSummary.Text = ('{0} logs in {1} on {2} ({3}). Select a log to read its last lines.' -f @($list.Files).Count, $list.Folder, $list.ComputerName, $source)
+            $txtLogSummary.Text = ('{2} has {0} client logs. Folder: {1} ({3}). Select a log to view its last lines.' -f @($list.Files).Count, $list.Folder, $list.ComputerName, $source)
         }
-        Add-LogLine ('Logs: {0} logs in {1} on {2}.' -f @($list.Files).Count, $list.Folder, $list.ComputerName)
+        Add-LogLine ('Logs: {2} has {0} client logs. Folder: {1}.' -f @($list.Files).Count, $list.Folder, $list.ComputerName)
     }
 }
 
@@ -577,7 +577,7 @@ function Invoke-LogRead {
     Start-BackgroundWork -Title ('Reading {0}' -f $name) -Step ('Reading {0} from {1}...' -f $name, $script:LogComputer) -Arguments $arguments -Work {
         param($A, $State)
         try { $State.Result = Read-DeviceInspectorClientLog -ComputerName $A.Device -Name $A.Name -TailLines $A.Lines }
-        catch { $State.ErrorMsg = [string]$_.Exception.Message }
+        catch { $State.ErrorMsg = [string]$_.Exception.Message; if ($_.Exception.Data -and $_.Exception.Data.Contains('RawText')) { $State.ToolMessage = $State.ErrorMsg; $State.ErrorMsg = [string]$_.Exception.Data['RawText'] } }
         finally { $State.Done = $true }
     } -OnDone {
         param($State)

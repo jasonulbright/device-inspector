@@ -308,7 +308,7 @@
                         <Button x:Name="btnViewCollections" Content="Collections"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the collections of the device and the deployments that target them."/>
                         <Button x:Name="btnViewLogs"        Content="Logs"         Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Read the client logs of the inspected device, with error text for each error code."/>
+                                ToolTip="View the client logs of the inspected device, with error text for each error code."/>
                         <Button x:Name="btnViewProblems"    Content="Problems"     Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the parts of the inspection that failed."/>
 
@@ -661,7 +661,7 @@
                     </Grid>
                     <TextBlock x:Name="txtLogSummary" Grid.Row="1" Grid.ColumnSpan="3" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8"
                                Text="Inspect a device, then select List Logs. The logs are read from the device and nothing is changed."/>
-                    <DataGrid x:Name="gridLogFiles" ToolTip="The client logs of the device, newest first. Select one to read its last lines." Grid.Row="2" Grid.Column="0" SelectionMode="Single"
+                    <DataGrid x:Name="gridLogFiles" ToolTip="The client logs of the device, newest first. Select one to view its last lines." Grid.Row="2" Grid.Column="0" SelectionMode="Single"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">

@@ -19,12 +19,12 @@ Use it when a panel shows that something failed on the device, for example an ap
 
 ## Steps
 
-### Read a log
+### View a log
 
 1. Inspect the device.
 2. Select **Logs** in the sidebar.
 3. Select **List Logs**. The summary line names the folder and the number of logs.
-4. Select a log in the list. The entries show on the right, oldest first.
+4. Select a log from the list. The entries show on the right, oldest first.
 
 ### Filter the entries
 
@@ -47,7 +47,7 @@ Pick **Last 500 Lines**, **Last 2000 Lines** or **Last 10000 Lines**. The panel 
 
 - The time of an entry is the local time of the device as the log holds it. The panel shows it with no zone.
 - The panel reads only the end of a log. A message that starts before the first line read shows as a plain entry with no time.
-- The panel reads the log folder of the client only. It does not read the setup logs in `C:\Windows\ccmsetup\Logs`.
+- The panel reads the log folder of the client only. It does not read the setup logs under `C:\Windows\ccmsetup\Logs`.
 - A new inspection of another device clears the list.
 
 ## Troubleshooting

@@ -112,8 +112,8 @@ function Get-DeviceInspectorClientLogList {
     #
     # .DESCRIPTION
     # Runs one fixed script block on the device with Invoke-Command. The block
-    # finds the log folder of the Configuration Manager client and lists the
-    # .log and .lo_ files in it, newest first. It only reads.
+    # finds the log folder of the Configuration Manager client and lists its
+    # files of type .log and .lo_, newest first. It only reads.
     #
     # .PARAMETER ComputerName
     # The device name.
@@ -407,6 +407,7 @@ function ConvertFrom-DeviceInspectorLogText {
         [Parameter(Mandatory = $true)]
         [AllowEmptyCollection()]
         [AllowNull()]
+        [AllowEmptyString()]
         [string[]]$Line
     )
 
