@@ -625,14 +625,11 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*" MinHeight="80"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="2*" MinHeight="120"/>
                     </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="320" MinWidth="200"/>
-                        <ColumnDefinition Width="5"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid Grid.Row="0" Grid.ColumnSpan="3" Margin="8,0,8,8">
+                    <Grid Grid.Row="0" Margin="8,0,8,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
@@ -659,9 +656,9 @@
                             <ComboBoxItem Content="Errors" Tag="Error"/>
                         </ComboBox>
                     </Grid>
-                    <TextBlock x:Name="txtLogSummary" Grid.Row="1" Grid.ColumnSpan="3" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8"
+                    <TextBlock x:Name="txtLogSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8"
                                Text="Inspect a device, then select List Logs. The logs are read from the device and nothing is changed."/>
-                    <DataGrid x:Name="gridLogFiles" ToolTip="The client logs of the device, newest first. Select one to view its last lines." Grid.Row="2" Grid.Column="0" SelectionMode="Single"
+                    <DataGrid x:Name="gridLogFiles" ToolTip="The client logs of the device, newest first. Select one to view its last lines." Grid.Row="2" SelectionMode="Single"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
@@ -672,10 +669,10 @@
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <GridSplitter Grid.Row="2" Grid.Column="1" Width="5" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
+                    <GridSplitter Grid.Row="3" Height="5" HorizontalAlignment="Stretch"
                                   Background="{DynamicResource MahApps.Brushes.Gray8}"
-                                  ResizeDirection="Columns"/>
-                    <DataGrid x:Name="gridLogEntries" ToolTip="The entries of the selected log, oldest first, with the text of each error code." Grid.Row="2" Grid.Column="2"
+                                  ResizeDirection="Rows"/>
+                    <DataGrid x:Name="gridLogEntries" ToolTip="The entries of the selected log, oldest first, with the text of each error code." Grid.Row="4"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
@@ -683,7 +680,7 @@
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Time" Width="Auto" MinWidth="120" MaxWidth="180" Binding="{Binding Time}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The local time of the device, as the log holds it, with no zone."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Type" Width="Auto" MinWidth="60" MaxWidth="110" Binding="{Binding Type}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Component" Width="Auto" MinWidth="80" MaxWidth="200" Binding="{Binding Component}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Message" Width="Auto" MinWidth="200" MaxWidth="900" Binding="{Binding Message}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Message" Width="Auto" MinWidth="200" MaxWidth="700" Binding="{Binding Message}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Error Text" Width="Auto" MinWidth="80" MaxWidth="400" Binding="{Binding ErrorText}"/>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>

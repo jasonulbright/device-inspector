@@ -24,7 +24,7 @@ Use it when a panel shows that something failed on the device, for example an ap
 1. Inspect the device.
 2. Select **Logs** in the sidebar.
 3. Select **List Logs**. The summary line names the folder and the number of logs.
-4. Select a log from the list. The entries show on the right, oldest first.
+4. Select a log from the list. The entries show below the list, oldest first.
 
 ### Filter the entries
 
