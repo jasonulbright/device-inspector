@@ -16,7 +16,7 @@ Window tests: `Window.Tests.ps1` and the other `*.Window.Tests.ps1` files open w
 | Area | File | Contents |
 |---|---|---|
 | Module | `DeviceInspectorCommon.Tests.ps1` | The module functions with stubbed ConfigMgr commands |
-| Panels | `DeviceInspectorPanels.Tests.ps1` | The read-only panels in `Module\DeviceInspectorPanels.ps1`: the client log list, the log parser, the filter and the read-only guard |
+| Panels | `DeviceInspectorPanels.Tests.ps1` | The read-only panels in `Module\DeviceInspectorPanels.ps1`: the client log list, the log parser, the filter, the client cache read and the read-only guard |
 | Actions | `DeviceInspectorActions.Tests.ps1` | The device actions in `Module\DeviceInspectorActions.ps1` |
 | Module and window | `DeviceInspectorWindow.Tests.ps1` | The module calls that the window makes |
 | Windows | `Window.Tests.ps1` | Main window and Options dialog, both themes, 1024x720 and the work area: names, titles, no clipped text, nothing off screen, contrast |

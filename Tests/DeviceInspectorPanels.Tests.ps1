@@ -43,7 +43,7 @@ Describe 'Read-only guarantee of the panels file' {
             $arrRemoteCommand = @($objRemoteAst.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $null -ne $_ })
             @($arrRemoteCommand | Where-Object { $arrForbidden -contains $_ }) | Should -BeNullOrEmpty
         }
-        (Get-Content -LiteralPath $script:strPanelsFile -Raw) | Should -Not -Match '(?i)New-Object\s+-ComObject|\[activator\]'
+        (Get-Content -LiteralPath $script:strPanelsFile -Raw) | Should -Not -Match '(?i)New-Object\s+-ComObject|\[activator\]|DeleteCacheElement'
     }
 
     It 'is dot-sourced by the module before the actions file' {
@@ -318,5 +318,40 @@ Describe 'Read-DeviceInspectorClientLog' {
         $objLog = Read-DeviceInspectorClientLog -ComputerName 'WS01' -Name 'Old.log'
         $objLog.Found | Should -BeFalse
         @($objLog.Entries).Count | Should -Be 0
+    }
+}
+
+Describe 'Get-DeviceInspectorClientCache' {
+    It 'shapes the items, newest first, and adds up the used size' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-Command {
+            [pscustomobject]@{
+                Location = 'C:\Windows\ccmcache'
+                SizeMB   = 16384
+                Items    = @(
+                    [pscustomobject]@{ CacheId = 'a'; ContentId = 'MCM00012'; ContentVersion = '1'; SizeKB = 1; ReferenceCount = 0; Persist = $true; LastReferenced = '2026-12-15 10:00:00'; Location = 'C:\Windows\ccmcache\1' }
+                    [pscustomobject]@{ CacheId = 'b'; ContentId = 'Content_x'; ContentVersion = '2'; SizeKB = 2048; ReferenceCount = 1; Persist = $false; LastReferenced = '2026-12-15 11:00:00'; Location = 'C:\Windows\ccmcache\2' }
+                )
+            }
+        }
+        $objCache = Get-DeviceInspectorClientCache -ComputerName 'WS01'
+        $objCache.Location | Should -Be 'C:\Windows\ccmcache'
+        $objCache.SizeMB | Should -Be 16384
+        $objCache.UsedKB | Should -Be 2049
+        @($objCache.Items | ForEach-Object { $_.CacheId }) | Should -Be @('b', 'a')
+        $objCache.Items[0].Size | Should -Be '2.0 MB'
+        $objCache.Items[0].PersistText | Should -Be 'No'
+        $objCache.Items[1].PersistText | Should -Be 'Yes'
+    }
+
+    It 'returns no items for an empty cache' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-Command { [pscustomobject]@{ Location = 'C:\Windows\ccmcache'; SizeMB = 5120; Items = @() } }
+        $objCache = Get-DeviceInspectorClientCache -ComputerName 'WS01'
+        @($objCache.Items).Count | Should -Be 0
+        $objCache.UsedKB | Should -Be 0
+    }
+
+    It 'throws when the device does not answer' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-Command { throw 'WinRM cannot complete the operation.' }
+        { Get-DeviceInspectorClientCache -ComputerName 'WS01' } | Should -Throw
     }
 }

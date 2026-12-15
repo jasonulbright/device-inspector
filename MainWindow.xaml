@@ -309,6 +309,8 @@
                                 ToolTip="Show the collections of the device and the deployments that target them."/>
                         <Button x:Name="btnViewLogs"        Content="Logs"         Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="View the client logs of the inspected device, with error text for each error code."/>
+                        <Button x:Name="btnViewCache"       Content="Cache"        Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="The content in the client cache of the inspected device."/>
                         <Button x:Name="btnViewProblems"    Content="Problems"     Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the parts of the inspection that failed."/>
 
@@ -690,6 +692,42 @@
                     <TextBox x:Name="txtLogMessage" Grid.Row="5" Margin="8,4,8,4" FontSize="12" Padding="6,4,6,4" IsReadOnly="True"
                              TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                              Controls:TextBoxHelper.Watermark="Select an entry to see its full message." ToolTip="The full message of the selected entry, with its line breaks."/>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Cache                                                  -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewCache" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Button x:Name="btnCacheRefresh" Grid.Row="0" Content="List Cache" Margin="8,0,8,8" HorizontalAlignment="Left"
+                            Style="{StaticResource SquareInlineButtonStyle}"
+                            ToolTip="List the content in the client cache of the inspected device."/>
+                    <TextBlock x:Name="txtCacheSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8"
+                               Text="Inspect a device, then select List Cache."/>
+                    <DataGrid x:Name="gridCache" ToolTip="The content in the client cache. Right-click a row to delete it from the cache." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuDeleteCache" ToolTip="Delete the selected content from the client cache of the device." Header="Delete from Cache..." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Content ID" Width="Auto" MinWidth="100" MaxWidth="360" Binding="{Binding ContentId}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="60" MaxWidth="100" Binding="{Binding ContentVersion}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Size" Width="Auto" MinWidth="60" MaxWidth="100" Binding="{Binding Size}" SortMemberPath="SizeKB"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="References" Width="Auto" MinWidth="80" MaxWidth="110" Binding="{Binding ReferenceCount}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Persists" Width="Auto" MinWidth="70" MaxWidth="90" Binding="{Binding PersistText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Referenced (UTC)" Width="Auto" MinWidth="120" MaxWidth="180" Binding="{Binding LastReferenced}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Folder" Width="Auto" MinWidth="120" MaxWidth="460" Binding="{Binding Location}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </Grid>
 
                 <!-- ============================================================ -->

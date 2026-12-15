@@ -131,6 +131,7 @@ $btnViewUpdates     = $window.FindName('btnViewUpdates')
 $btnViewCollections = $window.FindName('btnViewCollections')
 $btnViewLogs        = $window.FindName('btnViewLogs')
 $btnViewProblems    = $window.FindName('btnViewProblems')
+$btnViewCache       = $window.FindName('btnViewCache')
 $btnOptions         = $window.FindName('btnOptions')
 
 $txtModuleTitle    = $window.FindName('txtModuleTitle')
@@ -187,6 +188,12 @@ $txtLogSummary   = $window.FindName('txtLogSummary')
 $gridLogFiles    = $window.FindName('gridLogFiles')
 $gridLogEntries  = $window.FindName('gridLogEntries')
 $txtLogMessage   = $window.FindName('txtLogMessage')
+
+$viewCache       = $window.FindName('viewCache')
+$btnCacheRefresh = $window.FindName('btnCacheRefresh')
+$txtCacheSummary = $window.FindName('txtCacheSummary')
+$gridCache       = $window.FindName('gridCache')
+$menuDeleteCache = @($gridCache.ContextMenu.Items | Where-Object { $_.Name -eq 'menuDeleteCache' })[0]
 
 $panelRuns = $window.FindName('panelRuns')
 $lblRuns   = $window.FindName('lblRuns')
@@ -263,6 +270,7 @@ $script:ViewButtons = @(
     @{ Name = 'Updates';     Button = $btnViewUpdates }
     @{ Name = 'Collections'; Button = $btnViewCollections }
     @{ Name = 'Logs';        Button = $btnViewLogs }
+    @{ Name = 'Cache';       Button = $btnViewCache }
     @{ Name = 'Problems';    Button = $btnViewProblems }
 )
 $script:ActiveView = 'Device'
@@ -425,6 +433,7 @@ function Update-ControlState {
     $btnLogsRefresh.IsEnabled = $idle -and $has
     $gridLogFiles.IsEnabled = $idle
     $cboLogLines.IsEnabled = $idle
+    $btnCacheRefresh.IsEnabled = $idle -and $has
     $toggleActions.IsEnabled = $idle
     $btnPolicyUpdate.IsEnabled = Test-DeviceActionReady
     $btnFullInventory.IsEnabled = Test-DeviceActionReady
@@ -443,10 +452,11 @@ $script:ViewMeta = @{
     'Updates'      = @{ Title = 'Updates';      Subtitle = 'Updates that the site lists as required for the device, and updates pending on the device.' }
     'Collections'  = @{ Title = 'Collections';  Subtitle = 'Collections that hold the device and the deployments that target them.' }
     'Logs'         = @{ Title = 'Logs';         Subtitle = 'Client logs of the inspected device, read over WinRM. Nothing on the device is changed.' }
+    'Cache'        = @{ Title = 'Cache';        Subtitle = 'Content in the client cache of the inspected device, read over WinRM. Right-click a row to delete it.' }
     'Problems'     = @{ Title = 'Problems';     Subtitle = 'Parts of the inspection that failed. The other parts still ran.' }
 }
 function Set-ActiveView {
-    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Problems')][string]$View)
+    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems')][string]$View)
     $script:ActiveView = $View
     $vis = [System.Windows.Visibility]::Visible
     $hid = [System.Windows.Visibility]::Collapsed
@@ -456,6 +466,7 @@ function Set-ActiveView {
     $viewUpdates.Visibility     = if ($View -eq 'Updates')      { $vis } else { $hid }
     $viewCollections.Visibility = if ($View -eq 'Collections')  { $vis } else { $hid }
     $viewLogs.Visibility        = if ($View -eq 'Logs')         { $vis } else { $hid }
+    $viewCache.Visibility       = if ($View -eq 'Cache')        { $vis } else { $hid }
     $viewProblems.Visibility    = if ($View -eq 'Problems')     { $vis } else { $hid }
     $meta = $script:ViewMeta[$View]
     if ($meta) {
@@ -472,6 +483,7 @@ $btnViewUpdates.Add_Click({     Set-ActiveView -View 'Updates' })
 $btnViewCollections.Add_Click({ Set-ActiveView -View 'Collections' })
 $btnViewLogs.Add_Click({        Set-ActiveView -View 'Logs' })
 $btnViewProblems.Add_Click({    Set-ActiveView -View 'Problems' })
+$btnViewCache.Add_Click({       Set-ActiveView -View 'Cache' })
 
 function Update-StatusBarSummary {
     $parts = @()
@@ -628,6 +640,102 @@ $gridLogEntries.Add_SelectionChanged({
     $txtLogMessage.Text = if ($entry) { [string]$entry.FullMessage } else { '' }
 })
 $cboLogType.Add_SelectionChanged({ Update-LogFilter })
+
+# === Client cache ===
+# The list is read-only. The delete is an action: it needs Enable Actions and a confirmation, and it
+# goes through the actions file of the module. The list stays with the device it was read from.
+$script:CacheComputer = ''
+$script:CacheList     = $null
+
+function Clear-CacheView {
+    param([string]$Message = 'Inspect a device, then select List Cache.')
+    $script:CacheComputer = ''
+    $script:CacheList     = $null
+    $gridCache.ItemsSource = @()
+    $txtCacheSummary.Text = $Message
+}
+
+function Show-CacheList {
+    $list = $script:CacheList
+    $items = @($list.Items)
+    $gridCache.ItemsSource = $items
+    $used = [long]0
+    foreach ($item in $items) { $used += [long]$item.SizeKB }
+    $count = $(if ($items.Count -eq 1) { '1 item' } else { '{0} items' -f $items.Count })
+    $usedText = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, '{0:0.0}', ($used / 1024.0))
+    $txtCacheSummary.Text = ('{0} in {1} on {2}: {3} MB of {4} MB used.' -f $count, $list.Location, $list.ComputerName, $usedText, $list.SizeMB)
+}
+
+function Invoke-CacheList {
+    if ($script:IsBusy) { return }
+    $computer = Get-ActionTargetName
+    if (-not $computer) {
+        Add-LogLine 'Cache: inspect a device first.'
+        Set-StatusText 'Inspect a device first. The cache is read from the inspected device.'
+        return
+    }
+    Add-LogLine ('Cache: reading the client cache of {0}.' -f $computer)
+    Start-BackgroundWork -Title ('Reading the cache of {0}' -f $computer) -Step 'Connecting to the device...' -Arguments @{ Device = $computer } -Work {
+        param($A, $State)
+        try { $State.Result = Get-DeviceInspectorClientCache -ComputerName $A.Device }
+        catch { $State.ErrorMsg = [string]$_.Exception.Message }
+        finally { $State.Done = $true }
+    } -OnDone {
+        param($State)
+        if ($State.ErrorMsg) {
+            Write-ErrorLog ('Cache: the read failed: {0}' -f $State.ErrorMsg)
+            Add-LogLine 'Cache: the read failed. The log file has the reason.'
+            Clear-CacheView -Message 'The cache was not read. Check that the device is on, that WinRM is on and that the client is installed. The log file has the reason.'
+            return
+        }
+        $script:CacheList     = $State.Result
+        $script:CacheComputer = [string]$State.Result.ComputerName
+        Show-CacheList
+        Add-LogLine ('Cache: {0} items on {1}.' -f @($State.Result.Items).Count, $State.Result.ComputerName)
+    }
+}
+
+# The reason why the menu entry is off for this row, or an empty string. The device checks again.
+function Get-CacheDeleteBlock {
+    param($Row)
+    $gate = Get-ActionGateText
+    if ($gate) { return $gate }
+    if (-not $Row) { return 'Select one row.' }
+    if ([bool]$Row.Persist) { return 'This content persists in the client cache. The tool does not delete it.' }
+    if ([long]$Row.ReferenceCount -gt 0) { return 'This content is in use (reference count above 0). The tool does not delete it.' }
+    return ''
+}
+
+function Invoke-CacheDelete {
+    $row = $gridCache.SelectedItem
+    if (-not $row -or $script:CacheComputer -ne (Get-ActionTargetName)) { Add-LogLine 'Delete cache item: select a row of the inspected device.'; return }
+    if ([bool]$row.Persist -or [long]$row.ReferenceCount -gt 0) { Add-LogLine ('Delete cache item: {0}' -f (Get-CacheDeleteBlock -Row $row)); return }
+    $nl = [Environment]::NewLine
+    $text = ('The client on the device deletes this content from its cache (UIResource.UIResourceMgr, DeleteCacheElement), with no forced delete. A deployment that needs it downloads it again.{0}{0}Content ID {1}, version {2}, {3}{0}{4}' -f $nl, $row.ContentId, $row.ContentVersion, $row.Size, $row.Location)
+    Invoke-DeviceAction -Name 'Delete cache item' -Function 'Invoke-DeviceInspectorCacheDelete' `
+        -Parameters @{ CacheId = [string]$row.CacheId; ContentId = [string]$row.ContentId } `
+        -Message $text `
+        -Context @{ CacheId = [string]$row.CacheId } `
+        -Detail @(('Cache item: content {0}, version {1}, cache ID {2}, folder {3}.' -f $row.ContentId, $row.ContentVersion, $row.CacheId, $row.Location)) `
+        -AfterRun {
+            param($r, $ctx)
+            # The device read the cache again and the item is gone, so its row leaves the list.
+            if ($script:CacheList -and $script:CacheComputer -eq (Get-ActionTargetName)) {
+                $script:CacheList.Items = @($script:CacheList.Items | Where-Object { $_.CacheId -ne $ctx.CacheId })
+                Show-CacheList
+            }
+        }
+}
+
+$btnCacheRefresh.Add_Click({ Invoke-CacheList })
+$gridCache.Add_PreviewMouseRightButtonDown({ param($s, $e) try { Select-RowUnderPointer -Grid $gridCache -MouseArgs $e } catch { $null = $_ } })
+$gridCache.ContextMenu.Add_Opened({
+    $row = $gridCache.SelectedItem
+    $why = Get-CacheDeleteBlock -Row $row
+    if ($why) { Set-MenuItemState -Item $menuDeleteCache -Enabled $false -Reason $why }
+    else { Set-MenuItemState -Item $menuDeleteCache -Enabled $true -Reason ('Delete content {0} from the client cache of the device.' -f $row.ContentId) }
+})
+$menuDeleteCache.Add_Click({ Invoke-CacheDelete })
 
 # === Show an inspection ===
 function Show-Inspection {
@@ -811,6 +919,7 @@ function Invoke-Inspect {
         $r = $State.Result
         Show-Inspection -Inspection $r
         if ($script:LogComputer -and $script:LogComputer -ne [string]$r.ComputerName) { Clear-LogView }
+        if ($script:CacheComputer -and $script:CacheComputer -ne [string]$r.ComputerName) { Clear-CacheView }
         Add-LogLine ('Inspection of {0} finished: {1} problems.' -f $r.ComputerName, @($r.Problems).Count)
         if (-not (Write-DeviceInspectionFullLog -Inspection $r -LogPath $script:ToolLogPath)) { Add-LogLine 'The full report could not be written to the log file.' }
         foreach ($p in @($r.Problems)) { Add-LogLine ('  problem: {0}' -f $p) }
@@ -2185,7 +2294,7 @@ $window.Add_Loaded({
     if (-not (Test-Path -LiteralPath $global:WindowStatePath)) { $window.WindowState = [System.Windows.WindowState]::Maximized }
     Restore-WindowState -Window $window -Path $global:WindowStatePath -OnStateLoaded {
         param($s)
-        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Problems')) { Set-ActiveView -View ([string]$s.ActiveView) }
+        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems')) { Set-ActiveView -View ([string]$s.ActiveView) }
     }
     $isDark = [bool]$global:Prefs['DarkMode']
     if (-not $isDark) { [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($window, 'Light.Blue') }

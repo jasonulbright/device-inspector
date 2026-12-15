@@ -2562,3 +2562,113 @@ Describe 'No exception text in Summary or Steps (static check)' {
         $arrLeak | Should -BeNullOrEmpty -Because ($arrLeak -join [Environment]::NewLine)
     }
 }
+
+Describe 'Invoke-DeviceInspectorCacheDelete' {
+    It 'sends the cache ID and the content ID after DryRun' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @() } }
+        $objResult = Invoke-DeviceInspectorCacheDelete -ComputerName 'WS01' -CacheId '11111111-1111-1111-1111-111111111111' -ContentId 'MCM00012' -DryRun
+        $objResult.Action | Should -Be 'Delete cache item'
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter {
+            $ArgumentList[0] -eq $true -and $ArgumentList[1] -eq '11111111-1111-1111-1111-111111111111' -and $ArgumentList[2] -eq 'MCM00012'
+        }
+    }
+
+    It 'refuses an ID that carries a quote or a path' {
+        { Invoke-DeviceInspectorCacheDelete -ComputerName 'WS01' -CacheId "a'b" -ContentId 'MCM00012' } | Should -Throw
+        { Invoke-DeviceInspectorCacheDelete -ComputerName 'WS01' -CacheId 'abc' -ContentId '..\x' } | Should -Throw
+    }
+}
+
+Describe 'Cache delete script on the device' {
+    BeforeAll {
+        $script:blockCacheDelete = & (Get-Module -Name DeviceInspectorCommon) { $script:scriptBlockCacheDelete }
+    }
+
+    BeforeEach {
+        $script:listCall = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        $script:boolPresent = $true
+        $script:boolRemoves = $true
+        $script:longRecordReference = 0
+        $script:longElementReference = 0
+        $script:objPersist = $null
+        $script:uint64Flags = [uint64]9223372036855302866
+        Mock Get-CimInstance {
+            if ($script:boolPresent) {
+                [pscustomobject]@{ CacheId = 'aaaa-1'; ContentId = 'MCM00012'; ContentVer = '1'; ContentSize = 200; ReferenceCount = $script:longRecordReference; PersistInCache = $script:objPersist; DeploymentFlags = $script:uint64Flags; Location = 'C:\ZZ-no-such-folder' }
+            }
+        }
+        # A function takes the place of New-Object for the one COM class.
+        $objElementCache = [pscustomobject]@{}
+        $objElementCache | Add-Member -MemberType ScriptMethod -Name GetCacheElements -Value {
+            if ($script:boolPresent) { [pscustomobject]@{ CacheElementID = '{AAAA-1}'; ReferenceCount = $script:longElementReference } }
+        }
+        $objElementCache | Add-Member -MemberType ScriptMethod -Name DeleteCacheElement -Value {
+            param($strId)
+            $script:listCall.Add(('delete {0}' -f $strId))
+            if ($script:boolRemoves) { $script:boolPresent = $false }
+        }
+        $objElementCache | Add-Member -MemberType ScriptMethod -Name DeleteCacheElementEx -Value { $script:listCall.Add('forced') }
+        $script:objFakeManager = [pscustomobject]@{ Cache = $objElementCache }
+        $script:objFakeManager | Add-Member -MemberType ScriptMethod -Name GetCacheInfo -Value { $this.Cache }
+        Mock New-Object -ParameterFilter { $ComObject -eq 'UIResource.UIResourceMgr' } { $script:objFakeManager }
+    }
+
+    It 'deletes the item once, without a forced delete, and reads again' {
+        $objResult = & $script:blockCacheDelete $false 'aaaa-1' 'MCM00012'
+        $objResult.Succeeded | Should -BeTrue
+        @($script:listCall) | Should -Be @('delete {AAAA-1}')
+        @($objResult.Steps)[-1] | Should -Match 'the item is gone'
+        Should -Invoke Get-CimInstance -Times 2 -Exactly
+    }
+
+    It 'changes nothing in a dry run' {
+        $objResult = & $script:blockCacheDelete $true 'aaaa-1' 'MCM00012'
+        $objResult.Succeeded | Should -BeTrue
+        $script:listCall.Count | Should -Be 0
+    }
+
+    It 'refuses an item that persists by <Source>' -ForEach @(
+        @{ Source = 'PersistInCache'; Persist = 1; Flags = [uint64]9223372036855302866 }
+        @{ Source = 'DeploymentFlags'; Persist = $null; Flags = [uint64]9223372586602728146 }
+    ) {
+        $script:objPersist = $Persist
+        $script:uint64Flags = $Flags
+        $objResult = & $script:blockCacheDelete $false 'aaaa-1' 'MCM00012'
+        $objResult.Succeeded | Should -BeFalse
+        $objResult.Summary | Should -Match 'persists'
+        $script:listCall.Count | Should -Be 0
+    }
+
+    It 'refuses an item with a reference count above 0 in the <Source>' -ForEach @(@{ Source = 'WMI record'; Record = 1; Element = 0 }, @{ Source = 'cache element'; Record = 0; Element = 2 }) {
+        $script:longRecordReference = $Record
+        $script:longElementReference = $Element
+        $objResult = & $script:blockCacheDelete $false 'aaaa-1' 'MCM00012'
+        $objResult.Succeeded | Should -BeFalse
+        $objResult.Summary | Should -Match 'in use'
+        $script:listCall.Count | Should -Be 0
+    }
+
+    It 'refuses an item that now holds other content' {
+        $objResult = & $script:blockCacheDelete $false 'aaaa-1' 'MCM00099'
+        $objResult.Succeeded | Should -BeFalse
+        $script:listCall.Count | Should -Be 0
+    }
+
+    It 'says that an item that is not there cannot be deleted' {
+        $script:boolPresent = $false
+        $objResult = & $script:blockCacheDelete $false 'aaaa-1' 'MCM00012'
+        $objResult.Succeeded | Should -BeFalse
+        $script:listCall.Count | Should -Be 0
+    }
+
+    It 'fails when the item is still there after the delete' {
+        $script:boolRemoves = $false
+        $objResult = & $script:blockCacheDelete $false 'aaaa-1' 'MCM00012'
+        $objResult.Succeeded | Should -BeFalse
+        $objResult.Summary | Should -Match 'still in the cache'
+    }
+
+    It 'holds no forced delete and removes no file' {
+        $script:blockCacheDelete.ToString() | Should -Not -Match 'DeleteCacheElementEx|Remove-Item|Remove-CimInstance'
+    }
+}

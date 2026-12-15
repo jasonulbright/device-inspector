@@ -22,6 +22,7 @@
         'ConvertFrom-DeviceInspectorLogText'
         'Select-DeviceInspectorLogEntry'
         'Test-DeviceInspectorLogName'
+        'Get-DeviceInspectorClientCache'
 
         # Window support
         'Test-DeviceInspectorInput'
@@ -47,6 +48,7 @@
         'Invoke-DeviceInspectorInventoryRepair'
         'Invoke-DeviceInspectorUpdateInstall'
         'Invoke-DeviceInspectorApplicationAction'
+        'Invoke-DeviceInspectorCacheDelete'
         'Invoke-DeviceInspectorCollectionChange'
         'ConvertTo-DeviceInspectorActionText'
         'Write-DeviceInspectorActionLog'

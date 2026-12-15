@@ -198,6 +198,7 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $viewCollections = [pscustomobject]@{ Visibility = $null }
         $viewLogs = [pscustomobject]@{ Visibility = $null }
         $viewProblems = [pscustomobject]@{ Visibility = $null }
+        $viewCache = [pscustomobject]@{ Visibility = $null }
         $txtModuleTitle = [pscustomobject]@{ Text = '' }
         $txtModuleSubtitle = [pscustomobject]@{ Text = '' }
         $txtStatus = [pscustomobject]@{ Text = '' }
@@ -206,8 +207,8 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
     }
 
-    It 'has a title and a subtitle for each of the seven views' {
-        @($script:ViewMeta.Keys).Count | Should -Be 7
+    It 'has a title and a subtitle for each of the eight views' {
+        @($script:ViewMeta.Keys).Count | Should -Be 8
         foreach ($k in $script:ViewMeta.Keys) {
             $script:ViewMeta[$k].Title | Should -Not -BeNullOrEmpty
             $script:ViewMeta[$k].Subtitle | Should -Not -BeNullOrEmpty
@@ -221,11 +222,12 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         @{ View = 'Updates'; Name = 'viewUpdates' }
         @{ View = 'Collections'; Name = 'viewCollections' }
         @{ View = 'Logs'; Name = 'viewLogs' }
+        @{ View = 'Cache'; Name = 'viewCache' }
         @{ View = 'Problems'; Name = 'viewProblems' }
     ) {
         Set-ActiveView -View $View
         $script:ActiveView | Should -Be $View
-        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewProblems') {
+        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewCache', 'viewProblems') {
             $v = Get-Variable -Name $n -ValueOnly
             [string]$v.Visibility | Should -Be $(if ($n -eq $Name) { 'Visible' } else { 'Collapsed' })
         }
