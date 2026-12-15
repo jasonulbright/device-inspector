@@ -46,7 +46,7 @@ Pick **Last 500 Lines**, **Last 2000 Lines** or **Last 10000 Lines**. The panel 
 ## Limits
 
 - The time of an entry is the local time of the device as the log holds it. The panel shows it with no zone.
-- The panel reads only the end of a log. A message that starts before the first line read shows as a plain entry with no time.
+- The panel reads only the end of a log. When the first line read is in the middle of a message, the first entry holds only the end of that message.
 - The panel reads the log folder of the client only. It does not read the setup logs under `C:\Windows\ccmsetup\Logs`.
 - A new inspection of another device clears the list.
 

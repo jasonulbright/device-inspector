@@ -106,6 +106,7 @@ Describe 'ConvertFrom-DeviceInspectorLogText' {
     }
 
     It 'maps type <Code> to <Type>' -ForEach @(
+        @{ Code = '0'; Type = 'Information' }
         @{ Code = '1'; Type = 'Information' }
         @{ Code = '2'; Type = 'Warning' }
         @{ Code = '3'; Type = 'Error' }
@@ -156,6 +157,27 @@ Describe 'ConvertFrom-DeviceInspectorLogText' {
         $arrEntry[0].Message | Should -Be 'plain text line'
         $arrEntry[0].Time | Should -Be ''
         $arrEntry[1].Message | Should -Be '<![LOG[started but the read ended here'
+    }
+
+    It 'joins the first lines of a read that starts in the middle of a message' {
+        $arrLine = @(
+            '    DateTime = "20261215002743.455000+000";'
+            '};'
+            ']LOG]!><time="19:27:43.421+300" date="12-14-2026" component="CcmMessaging" context="" type="2" thread="7496" file="Event.cpp:843">'
+            '<![LOG[Next]LOG]!><time="19:27:44.000+300" date="12-14-2026" component="CcmMessaging" context="" type="1" thread="7496" file="">'
+        )
+        $arrEntry = @(ConvertFrom-DeviceInspectorLogText -Line $arrLine)
+        $arrEntry.Count | Should -Be 2
+        $arrEntry[0].Type | Should -Be 'Warning'
+        $arrEntry[0].Time | Should -Be '2026-12-14 19:27:43.421'
+        $arrEntry[0].Message | Should -Be 'DateTime = "20261215002743.455000+000"; | };'
+    }
+
+    It 'removes NUL characters that a torn write leaves in a log' {
+        $strLine = ([string][char]0) * 20 + '<![LOG[x]LOG]!><time="08:00:00.000+000" date="1-2-2026" component="c" context="" type="1" thread="1" file="">'
+        $objEntry = @(ConvertFrom-DeviceInspectorLogText -Line @($strLine))[0]
+        $objEntry.Message | Should -Be 'x'
+        $objEntry.Time | Should -Be '2026-01-02 08:00:00.000'
     }
 
     It 'returns nothing for no lines' {

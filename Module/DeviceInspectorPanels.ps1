@@ -276,7 +276,7 @@ function New-DeviceInspectorLogEntry {
     # The time as the log holds it, or empty.
     #
     # .PARAMETER TypeCode
-    # 1, 2, 3 or empty.
+    # 0, 1, 2, 3 or empty.
     #
     # .PARAMETER Component
     # The component, or empty.
@@ -343,6 +343,7 @@ function New-DeviceInspectorLogEntry {
             }
         }
         $strType = switch ($TypeCode) {
+            '0' { 'Information' }
             '1' { 'Information' }
             '2' { 'Warning' }
             '3' { 'Error' }
@@ -379,11 +380,12 @@ function ConvertFrom-DeviceInspectorLogText {
     #   ]LOG]!> part.
     # - The older format: message $$<component><MM-dd-yyyy time><thread=N>.
     #
-    # A line in neither format (a plain text log, or the first lines of a tail
-    # that starts in the middle of a long message) becomes an entry of its own
-    # with no time and no type. Type 1 is Information, 2 Warning, 3 Error. The
-    # time is the local time of the device as the log holds it, without the
-    # zone offset.
+    # A tail can start in the middle of a long message. Its first lines, up to
+    # the closing ]LOG]!> part, are one entry with the time and the type of that
+    # message. A line in neither format (a plain text log) becomes an entry of
+    # its own with no time and no type. NUL characters are removed. Type 0 and 1
+    # are Information, 2 Warning, 3 Error. The time is the local time of the
+    # device as the log holds it, without the zone offset.
     #
     # .PARAMETER Line
     # The log lines, oldest first.
@@ -421,11 +423,25 @@ function ConvertFrom-DeviceInspectorLogText {
 
         # Each element of $listPart is one message: the joined text, and whether it is a CMTrace candidate.
         $listPart = New-Object -TypeName 'System.Collections.Generic.List[object]'
-        foreach ($strRaw in @($Line)) {
-            if ($null -eq $strRaw) {
-                continue
+        $arrText = @(foreach ($strRaw in @($Line)) {
+                if ($null -ne $strRaw) {
+                    $strRaw.Replace([string][char]0, '').TrimEnd("`r")
+                }
+            })
+
+        # A read that starts in the middle of a message has its closing part but no
+        # opening part. Give those first lines the opening part, so that they are one entry.
+        for ($intIndex = 0; $intIndex -lt $arrText.Count; $intIndex++) {
+            if ($arrText[$intIndex].StartsWith('<![LOG[', [System.StringComparison]::Ordinal)) {
+                break
             }
-            $strText = $strRaw.TrimEnd("`r")
+            if ($arrText[$intIndex].Contains(']LOG]!><time=')) {
+                $arrText[0] = '<![LOG[' + $arrText[0]
+                break
+            }
+        }
+
+        foreach ($strText in $arrText) {
             if ($listPending.Count -gt 0) {
                 $listPending.Add($strText)
                 if ($strText.Contains(']LOG]!>')) {
