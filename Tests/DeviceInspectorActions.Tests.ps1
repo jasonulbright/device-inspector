@@ -2601,13 +2601,13 @@ Describe 'Cache delete script on the device' {
             $objElementCache | Add-Member -MemberType ScriptMethod -Name DeleteCacheElementEx -Value { $script:listCall.Add('forced') }
             $script:objFakeManager = [pscustomobject]@{ Cache = $objElementCache }
             $script:objFakeManager | Add-Member -MemberType ScriptMethod -Name GetCacheInfo -Value { $this.Cache }
-        }
-        Mock -ModuleName DeviceInspectorCommon Get-CimInstance {
-            if ($script:boolPresent) {
-                [pscustomobject]@{ CacheId = 'aaaa-1'; ContentId = 'MCM00012'; ContentVer = '1'; ContentSize = 200; ReferenceCount = $script:longRecordReference; PersistInCache = $script:objPersist; DeploymentFlags = $script:uint64Flags; Location = 'C:\ZZ-no-such-folder' }
+            Mock Get-CimInstance {
+                if ($script:boolPresent) {
+                    [pscustomobject]@{ CacheId = 'aaaa-1'; ContentId = 'MCM00012'; ContentVer = '1'; ContentSize = 200; ReferenceCount = $script:longRecordReference; PersistInCache = $script:objPersist; DeploymentFlags = $script:uint64Flags; Location = 'C:\ZZ-no-such-folder' }
+                }
             }
+            Mock New-Object -ParameterFilter { $ComObject -eq 'UIResource.UIResourceMgr' } { $script:objFakeManager }
         }
-        Mock -ModuleName DeviceInspectorCommon New-Object -ParameterFilter { $ComObject -eq 'UIResource.UIResourceMgr' } { $script:objFakeManager }
     }
 
     It 'deletes the item once, without a forced delete, and reads again' {
