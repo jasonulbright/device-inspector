@@ -8,6 +8,14 @@ All notable changes to Device Inspector are documented in this file.
 
 - Logs panel: list the client logs of the inspected device and read the last lines of one log, with the type, the component and the text of each error code. It reads only.
 
+## [2026.12.14.0028] - 2026-12-14
+
+## The guide images show the current application
+
+### Changed
+
+- Retake the guide images with the current application.
+
 ## [2026.12.12.0027] - 2026-12-12
 
 ## Error codes now come with their text

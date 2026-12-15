@@ -168,6 +168,8 @@ Section 'actions' {
     Invoke-El $dryButton
     Invoke-El $closeButton
     $warn = Find-Top 'Actions Still Running' 15
+    # The result of the dry run opens over the warning. Close it, so that the image shows the warning.
+    $null = Wait-Until { @(Find-All 'Action Result').Count -gt 0 } 30; Close-ResultWindows
     Shot $warn 'actions-close-warning'
     Invoke-El (Get-El $warn 'btnWait'); Start-Sleep -Milliseconds 800
     Wait-NoRun; Close-ResultWindows
