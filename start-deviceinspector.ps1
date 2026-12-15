@@ -545,6 +545,7 @@ function Invoke-LogList {
         finally { $State.Done = $true }
     } -OnDone {
         param($State)
+        Update-StatusBarSummary
         if ($State.ErrorMsg) {
             Write-ErrorLog ('Logs: the list failed: {0}' -f $State.ErrorMsg)
             Add-LogLine 'Logs: the list failed. The log file has the reason.'
@@ -581,6 +582,7 @@ function Invoke-LogRead {
         finally { $State.Done = $true }
     } -OnDone {
         param($State)
+        Update-StatusBarSummary
         if ($State.ErrorMsg) {
             Write-ErrorLog ('Logs: the read failed: {0}' -f $State.ErrorMsg)
             Add-LogLine 'Logs: the read failed. The log file has the reason.'

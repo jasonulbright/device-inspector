@@ -663,7 +663,7 @@
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Log" Width="Auto" MinWidth="120" MaxWidth="260" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Log" Width="Auto" MinWidth="120" MaxWidth="420" Binding="{Binding Name}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Size" Width="Auto" MinWidth="60" MaxWidth="100" Binding="{Binding Size}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Written (UTC)" Width="Auto" MinWidth="120" MaxWidth="170" Binding="{Binding LastWritten}"/>
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
