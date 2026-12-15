@@ -11,8 +11,8 @@ function Test-DeviceInspectorLogName {
     # Tells whether a text is a plain file name of a client log.
     #
     # .DESCRIPTION
-    # A log name is one file name in the log folder of the client, ending in
-    # .log or .lo_ (the older copy that the client keeps when a log rolls over).
+    # A log name is one file name in the log folder of the client, with the type
+    # .log, or .lo_ (the older copy that the client keeps when a log rolls over).
     # The client puts a user name in some names, for example
     # SCNotify_DOMAIN@user_1.log, so any file name character is accepted. A name
     # with a folder, a drive, two dots in a row, a wildcard or a control
