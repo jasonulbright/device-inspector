@@ -68,6 +68,8 @@ Describe 'Test-DeviceInspectorLogName' {
         @{ Name = 'CcmEval.log' }
         @{ Name = 'WUAHandler-20261213-101500.log' }
         @{ Name = 'ccmsetup (1).log' }
+        @{ Name = 'SCNotify_CONTOSO@user_1.log' }
+        @{ Name = '_SCNotify_CONTOSO@HOST$_2.log' }
     ) {
         Test-DeviceInspectorLogName -Name $Name | Should -BeTrue
     }
@@ -82,6 +84,8 @@ Describe 'Test-DeviceInspectorLogName' {
         @{ Name = 'PolicyAgent.txt' }
         @{ Name = 'PolicyAgent.log;Remove-Item' }
         @{ Name = '\\server\share\a.log' }
+        @{ Name = "a.log`n" }
+        @{ Name = 'a[1]?.log' }
     ) {
         Test-DeviceInspectorLogName -Name $Name | Should -BeFalse
     }

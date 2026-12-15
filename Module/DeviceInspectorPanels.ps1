@@ -11,11 +11,12 @@ function Test-DeviceInspectorLogName {
     # Tells whether a text is a plain file name of a client log.
     #
     # .DESCRIPTION
-    # A log name is one file name in the log folder of the client: letters,
-    # digits, space, hyphen, underscore, dot and round brackets, ending in .log
-    # or .lo_ (the older copy that the client keeps when a log rolls over). A
-    # name with a folder, a drive, two dots in a row or a wildcard is refused, so
-    # that a read never leaves the log folder.
+    # A log name is one file name in the log folder of the client, ending in
+    # .log or .lo_ (the older copy that the client keeps when a log rolls over).
+    # The client puts a user name in some names, for example
+    # SCNotify_DOMAIN@user_1.log, so any file name character is accepted. A name
+    # with a folder, a drive, two dots in a row, a wildcard or a control
+    # character is refused, so that a read never leaves the log folder.
     #
     # .PARAMETER Name
     # The file name to check.
@@ -51,7 +52,7 @@ function Test-DeviceInspectorLogName {
         if ($Name.Contains('..')) {
             return $false
         }
-        $Name -match '^[A-Za-z0-9 _.()-]{1,120}\.(log|lo_)$'
+        $Name -match '^[^\\/:*?"<>|\x00-\x1F]{1,200}\.(log|lo_)\z'
     }
 }
 
@@ -540,7 +541,7 @@ function Read-DeviceInspectorClientLog {
         $strBlock = 'param ($LogName, $LogTailLines)' + "`n" + (Get-DeviceInspectorLogFolderBlock) + @'
 
 $ErrorActionPreference = 'Stop'
-if ([string]::IsNullOrWhiteSpace($LogName) -or $LogName.Contains('..') -or $LogName -notmatch '^[A-Za-z0-9 _.()-]{1,120}\.(log|lo_)$') {
+if ([string]::IsNullOrWhiteSpace($LogName) -or $LogName.Contains('..') -or $LogName -notmatch '^[^\\/:*?"<>|\x00-\x1F]{1,200}\.(log|lo_)\z') {
     throw 'The log name is not a plain file name.'
 }
 $strPath = Join-Path -Path $strLogFolder -ChildPath $LogName
