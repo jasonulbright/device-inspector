@@ -542,11 +542,11 @@ $script:scriptBlockCacheDelete = {
         return (& $scriptBlockEnd $false 'The client cache cannot be read. Nothing was deleted. The action log has the reason.')
     }
     if ($null -eq $objBefore.Record -or $null -eq $objBefore.Element) {
-        return (& $scriptBlockEnd $false 'The item is not in the client cache now. Nothing was deleted. Read the cache again.')
+        return (& $scriptBlockEnd $false 'The item is not in the client cache now. Nothing was deleted. List the cache again.')
     }
     $objRecord = $objBefore.Record
     if ([string]$objRecord.ContentId -ne $ContentId) {
-        return (& $scriptBlockEnd $false ('The cache item now holds other content ({0}). Nothing was deleted. Read the cache again.' -f [string]$objRecord.ContentId))
+        return (& $scriptBlockEnd $false ('The cache item now holds other content ({0}). Nothing was deleted. List the cache again.' -f [string]$objRecord.ContentId))
     }
     $strLocation = [string]$objRecord.Location
     $longReference = [math]::Max([long]$objRecord.ReferenceCount, [long]$objBefore.Element.ReferenceCount)
@@ -576,13 +576,13 @@ $script:scriptBlockCacheDelete = {
     } catch {
         $listStep.Add('The cache cannot be read after the delete.')
         $listDetail.Add(('Read after the delete: {0}' -f $_.Exception.Message))
-        return (& $scriptBlockEnd $false 'The delete was requested, but the cache cannot be read again. Read the cache to see the result.')
+        return (& $scriptBlockEnd $false 'The delete was requested, but the cache cannot be read again. List the cache to see the result.')
     }
     if ($null -ne $objAfter.Record -or $null -ne $objAfter.Element) {
-        $listStep.Add('Read again: the item is still in the cache.')
+        $listStep.Add('Cache read after the delete: the item is still in the cache.')
         return (& $scriptBlockEnd $false 'The client kept the item. It is still in the cache.')
     }
-    $listStep.Add(('Read again: the item is gone. Its folder {0}.' -f $(if ($boolFolder) { 'is still on the disk' } else { 'is gone' })))
+    $listStep.Add(('Cache read after the delete: the item is gone. Its folder {0}.' -f $(if ($boolFolder) { 'is still on the disk' } else { 'is gone' })))
     & $scriptBlockEnd $true ('Deleted content {0} from the client cache.' -f $ContentId)
 }
 

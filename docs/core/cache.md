@@ -45,7 +45,7 @@ The tool never forces a delete and never removes files from the cache folder its
 |---|---|---|
 | The cache was not read. Check that the device is on, that WinRM is on and that the client is installed. | The device did not answer, or it has no Configuration Manager client. The log file has the error. | Check the name, WinRM and the client. |
 | The item is not in the client cache now. | The client removed it after the list was read. | Select **List Cache** again. |
-| The client kept the item. It is still in the cache. | The client did not delete it. | Read the cache again. Check `CAS.log` in the [Logs panel](logs.md). |
+| The client kept the item. It is still in the cache. | The client did not delete it. | List the cache again. Check `CAS.log` in the [Logs panel](logs.md). |
 
 ## Links
 

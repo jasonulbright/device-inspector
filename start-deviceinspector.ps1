@@ -678,7 +678,7 @@ function Invoke-CacheList {
     Start-BackgroundWork -Title ('Reading the cache of {0}' -f $computer) -Step 'Connecting to the device...' -Arguments @{ Device = $computer } -Work {
         param($A, $State)
         try { $State.Result = Get-DeviceInspectorClientCache -ComputerName $A.Device }
-        catch { $State.ErrorMsg = [string]$_.Exception.Message }
+        catch { $State.ErrorMsg = [string]$_.Exception.Message; if ($_.Exception.Data -and $_.Exception.Data.Contains('RawText')) { $State.ToolMessage = $State.ErrorMsg; $State.ErrorMsg = [string]$_.Exception.Data['RawText'] } }
         finally { $State.Done = $true }
     } -OnDone {
         param($State)
