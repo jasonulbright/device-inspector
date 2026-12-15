@@ -641,7 +641,7 @@
                         </Grid.ColumnDefinitions>
                         <Button x:Name="btnLogsRefresh" Grid.Column="0" Content="List Logs" Margin="0,0,8,0"
                                 Style="{StaticResource SquareInlineButtonStyle}"
-                                ToolTip="List the client logs in the log folder of the inspected device."/>
+                                ToolTip="List the log files of the client on the inspected device."/>
                         <ComboBox x:Name="cboLogLines" Grid.Column="1" Width="150" FontSize="12" Margin="0,0,8,0"
                                   ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}"
                                   ToolTip="How many lines to read from the end of the selected log.">
