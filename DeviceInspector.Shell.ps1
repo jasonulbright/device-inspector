@@ -763,12 +763,13 @@ function Save-ShellReinstallOption {
     $ui = $script:Dialog.Ui
     $text = Test-DeviceInspectorClientSetupText -Text ([string]$ui.txtReinstallArgument.Text).Trim()
     if (-not $text.Valid) { return $text.Message }
+    # The commas keep each entry one array of its own.
     $entries = @(
-        @('ReinstallUsePkiCert', [bool]$ui.chkReinstallPki.IsChecked, 'Use PKI Certificate')
-        @('ReinstallNoCrlCheck', [bool]$ui.chkReinstallNoCrl.IsChecked, 'Skip the CRL Check')
-        @('ReinstallManagementPoint', ([string]$ui.txtReinstallMp.Text).Trim(), 'Management Point: enter a host name.')
-        @('ReinstallSource', ([string]$ui.txtReinstallSource.Text).Trim(), 'Source Folder: enter a folder path without quotation marks.')
-        @('ReinstallSiteCode', ([string]$ui.txtReinstallSiteCode.Text).Trim(), 'Site Code: enter three letters or digits.')
+        @('ReinstallUsePkiCert', [bool]$ui.chkReinstallPki.IsChecked, 'Use PKI Certificate'),
+        @('ReinstallNoCrlCheck', [bool]$ui.chkReinstallNoCrl.IsChecked, 'Skip the CRL Check'),
+        @('ReinstallManagementPoint', ([string]$ui.txtReinstallMp.Text).Trim(), 'Management Point: enter a host name.'),
+        @('ReinstallSource', ([string]$ui.txtReinstallSource.Text).Trim(), 'Source Folder: enter a folder path without quotation marks.'),
+        @('ReinstallSiteCode', ([string]$ui.txtReinstallSiteCode.Text).Trim(), 'Site Code: enter three letters or digits.'),
         @('ReinstallArgument', ([string]$ui.txtReinstallArgument.Text).Trim(), 'Further switches and properties: the text is not valid.')
     )
     $copy = $global:Prefs.Clone()
