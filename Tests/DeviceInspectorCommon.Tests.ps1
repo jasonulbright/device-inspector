@@ -1142,7 +1142,16 @@ Describe 'Module surface' {
                 'Get-DeviceInspectorClientCache', 'Invoke-DeviceInspectorCacheDelete',
                 'Test-DeviceInspectorConsole', 'Test-DeviceInspectorInput', 'Write-DeviceInspectionFile', 'Resolve-DeviceInspectorReportsPath', 'Resolve-DeviceInspectorActionLogPath', 'Write-DeviceInspectionFullLog', 'Test-DeviceInspectionInventory', 'Get-DeviceInspectorActionBlock', 'Get-DeviceInspectorCollectionList', 'Select-DeviceInspectorAddableCollection', 'Get-DeviceInspectorDeviceList',
                 'Invoke-DeviceInspectorPolicyUpdate', 'Invoke-DeviceInspectorFullInventory', 'Invoke-DeviceInspectorInventoryRepair', 'Invoke-DeviceInspectorUpdateInstall', 'Invoke-DeviceInspectorApplicationAction', 'Invoke-DeviceInspectorCollectionChange', 'ConvertTo-DeviceInspectorActionText', 'Write-DeviceInspectorActionLog', 'New-DeviceInspectorActionRecord',
-                'New-DeviceInspectorActionId', 'New-DeviceInspectorActionRun', 'Get-DeviceInspectorRunningAction', 'Get-DeviceInspectorRunBlock', 'Register-DeviceInspectorActionRun', 'Unregister-DeviceInspectorActionRun', 'Add-DeviceInspectorActionId', 'Write-DeviceInspectorCloseLog', 'Get-DeviceInspectorCloseWarningText', 'Get-DeviceInspectorApplicationLabel', 'Test-DeviceInspectorProcessOwner', 'Test-DeviceInspectorExitNeeded', 'Get-DeviceInspectorDeviceKey', 'Test-DeviceInspectorRunFinished', 'Resolve-DeviceInspectorRunResult'
+                'New-DeviceInspectorActionId', 'New-DeviceInspectorActionRun', 'Get-DeviceInspectorRunningAction', 'Get-DeviceInspectorRunBlock', 'Register-DeviceInspectorActionRun', 'Unregister-DeviceInspectorActionRun', 'Add-DeviceInspectorActionId', 'Write-DeviceInspectorCloseLog', 'Get-DeviceInspectorCloseWarningText', 'Get-DeviceInspectorApplicationLabel', 'Test-DeviceInspectorProcessOwner', 'Test-DeviceInspectorExitNeeded', 'Get-DeviceInspectorDeviceKey', 'Test-DeviceInspectorRunFinished', 'Resolve-DeviceInspectorRunResult',
+                'Get-DeviceInspectorService', 'Select-DeviceInspectorService', 'ConvertTo-DeviceInspectorServiceJson', 'Get-DeviceInspectorServiceWarning',
+                'Invoke-DeviceInspectorServiceAction', 'Invoke-DeviceInspectorServiceStartTypeChange', 'Get-DeviceInspectorClientAction', 'Invoke-DeviceInspectorClientAction',
+                'Get-DeviceInspectorClientActionHistory', 'Get-DeviceInspectorProcessList', 'Select-DeviceInspectorProcess', 'ConvertTo-DeviceInspectorProcessJson',
+                'Invoke-DeviceInspectorProcessStop', 'Invoke-DeviceInspectorProcessStart', 'Get-DeviceInspectorBaselineList', 'Select-DeviceInspectorBaseline',
+                'ConvertFrom-DeviceInspectorComplianceReport', 'ConvertTo-DeviceInspectorBaselineJson', 'Invoke-DeviceInspectorBaselineEvaluation', 'Get-DeviceInspectorHardwareFact',
+                'Get-DeviceInspectorClientEvent', 'Get-DeviceInspectorAgentSetting', 'Set-DeviceInspectorAgentSetting', 'Get-DeviceInspectorPowerSetting',
+                'Get-DeviceInspectorCollectionVariable', 'Get-DeviceInspectorDeployedApplication', 'Get-DeviceInspectorDeployedProgram', 'Get-DeviceInspectorInstalledProductDetail',
+                'Select-DeviceInspectorDeployment', 'Get-DeviceInspectorDeploymentLogName', 'Invoke-DeviceInspectorDeploymentAction', 'Invoke-DeviceInspectorProgramRerun',
+                'Set-DeviceInspectorDeploymentPolicyValue', 'Invoke-DeviceInspectorApplicationEvaluation'
             ) | Sort-Object)
     }
 

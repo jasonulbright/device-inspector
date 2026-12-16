@@ -7,7 +7,7 @@
 #
 # The client class root\ccm\dcm:SMS_DesiredConfiguration has no page on Microsoft
 # Learn. The property names, the method parameters and the value lists come from
-# the class on a lab client.
+# the class on a client.
 
 Set-StrictMode -Version Latest
 
@@ -137,12 +137,16 @@ $script:scriptBlockBaselineEvaluation = {
         return (& $scriptBlockEnd ($intRefused + $intMissing -eq 0) ('Started {0} evaluation(s). The result was not waited for.' -f $arrStarted.Count))
     }
 
-    # Status 0 is Idle and 4 is Failure. An evaluation ended when the status is Idle
-    # and either the evaluation time moved or the client was busy before.
+    # Status 0 is Idle and 4 is Failure. An evaluation ended when the status is one of
+    # them and either the evaluation time moved or the client was busy before. A client
+    # can also answer with its earlier result and no change: after 15 polls the state
+    # that shows then is the result. An old status 4 is so not read as a new failure.
     $objWatch = [System.Diagnostics.Stopwatch]::StartNew()
     $listResult = New-Object -TypeName 'System.Collections.Generic.List[object]'
+    $intPoll = 0
     while ($true) {
         Start-Sleep -Seconds 2
+        $intPoll++
         try {
             $arrNow = @(& $scriptBlockRead)
         } catch {
@@ -150,7 +154,7 @@ $script:scriptBlockBaselineEvaluation = {
             $arrNow = @()
         }
         foreach ($objTarget in @($arrStarted | Where-Object { -not $_.Done })) {
-            $objNow = @($arrNow | Where-Object { [string]$_.Name -eq $objTarget.Name -and [bool]$_.IsMachineTarget -eq $objTarget.IsMachineTarget }) | Select-Object -First 1
+            $objNow = @($arrNow | Where-Object { [string]$_.Name -eq $objTarget.Name -and [string]$_.Version -eq $objTarget.Version -and [bool]$_.IsMachineTarget -eq $objTarget.IsMachineTarget }) | Select-Object -First 1
             if ($null -eq $objNow) {
                 continue
             }
@@ -159,7 +163,7 @@ $script:scriptBlockBaselineEvaluation = {
                 $objTarget.Busy = $true
                 continue
             }
-            if ($intStatus -eq 4 -or $objTarget.Busy -or $objNow.LastEvalTime -ne $objTarget.BeforeTime) {
+            if ($objTarget.Busy -or $objNow.LastEvalTime -ne $objTarget.BeforeTime -or $intPoll -ge 15) {
                 $objTarget.Done = $true
                 $listResult.Add([pscustomobject]@{ Failed = ($intStatus -eq 4); Code = $objNow.LastComplianceStatus })
                 $listStep.Add(('{0}: compliance before {1}, after {2}.' -f $objTarget.DisplayName, (& $scriptBlockText $objTarget.Before), (& $scriptBlockText $objNow.LastComplianceStatus)))
@@ -565,9 +569,9 @@ function Invoke-DeviceInspectorBaselineEvaluation {
     # .DESCRIPTION
     # Runs on the device over WinRM and calls SMS_DesiredConfiguration.TriggerEvaluation
     # for each baseline with the Name, Version and IsMachineTarget of the client. It
-    # does not set IsEnforced. In the lab, an evaluation started this way did not run
-    # the remediation script of a deployment that has remediation on. Treat the call
-    # as a change all the same: the client decides what it runs. The function then
+    # does not set IsEnforced. An evaluation that starts this way can leave the
+    # remediation script of a deployment unrun, also when remediation is on. Treat
+    # the call as a change all the same: the client decides what it runs. The function then
     # reads the baselines until each one is idle again, or until the time is over.
     # With DryRun it lists the baselines that it would evaluate and changes nothing.
     #
@@ -598,9 +602,7 @@ function Invoke-DeviceInspectorBaselineEvaluation {
     # [pscustomobject] See New-DeviceInspectorActionRecord.
     #
     # .NOTES
-    # Non-throwing contract: a failure gives Succeeded $false and a Summary. The
-    # window gives it the action log and the one action for each device rule (D-11,
-    # D-16), as for the other actions.
+    # Non-throwing contract: a failure gives Succeeded $false and a Summary.
     #
     # Positional parameters: none.
     #

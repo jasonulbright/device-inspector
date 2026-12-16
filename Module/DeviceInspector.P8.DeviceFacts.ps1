@@ -189,13 +189,14 @@ $script:scriptBlockClientEvent = {
     $datetimeStart = (Get-Date).AddDays(-$Days)
     foreach ($strLog in 'Application', 'System') {
         try {
-            foreach ($objEvent in @(Get-WinEvent -FilterHashtable @{ LogName = $strLog; StartTime = $datetimeStart })) {
-                $boolClient = $objEvent.ProviderName -eq 'Configuration Manager Agent'
-                if (-not $boolClient -and $arrProvider -contains $objEvent.ProviderName) {
-                    $boolClient = [string]$objEvent.Message -match $strPattern
+            # The pipeline keeps the matches only, so a long log does not fill the memory.
+            Get-WinEvent -FilterHashtable @{ LogName = $strLog; StartTime = $datetimeStart } | ForEach-Object {
+                $boolClient = $_.ProviderName -eq 'Configuration Manager Agent'
+                if (-not $boolClient -and $arrProvider -contains $_.ProviderName) {
+                    $boolClient = [string]$_.Message -match $strPattern
                 }
                 if ($boolClient) {
-                    $listEvent.Add($objEvent)
+                    $listEvent.Add($_)
                 }
             }
         } catch {
@@ -451,7 +452,7 @@ $script:scriptBlockAgentSettingChange = {
             $strAfter = [string](& $scriptBlockRead)
         } catch {
             $listDetail.Add(('Write: {0}' -f $_.Exception.Message))
-            return & $scriptBlockResult $false ('Cannot set {0}. Read the agent settings to see its value. The action log has the reason.' -f $Name)
+            return & $scriptBlockResult $false ('Cannot set {0}. List the agent settings to see its value. The action log has the reason.' -f $Name)
         }
         $listStep.Add(('{0} now reads "{1}".' -f $Name, $strAfter))
         if (-not (& $scriptBlockSame $strAfter)) {
@@ -925,7 +926,7 @@ function Get-DeviceInspectorCollectionVariable {
     [OutputType([pscustomobject])]
     param (
         [Parameter(Mandatory = $true)]
-        [ValidatePattern('^[A-Za-z0-9_-]{1,63}\z')]
+        [ValidatePattern('^[A-Za-z0-9_-]{1,63}(\.[A-Za-z0-9_-]{1,63})*\z')]
         [string]$ComputerName,
 
         [Parameter(Mandatory = $false)]
@@ -961,9 +962,18 @@ function Get-DeviceInspectorCollectionVariable {
                     $hashtableSite['Credential'] = $Credential
                 }
                 $objConnection = Connect-InspectorSite @hashtableSite
-                $arrResource = @(Get-CMDevice -Name $ComputerName -Fast -DisableWildcardHandling -ErrorAction Stop -WarningAction SilentlyContinue)
+                # The site knows the short name. An obsolete record is not the device, and
+                # an active record wins over the others.
+                $arrResource = @(Get-CMDevice -Name $ComputerName.Split('.')[0] -Fast -DisableWildcardHandling -ErrorAction Stop -WarningAction SilentlyContinue |
+                        Where-Object { $null -eq $_.PSObject.Properties['IsObsolete'] -or $_.IsObsolete -ne $true })
+                $arrActive = @($arrResource | Where-Object { $null -ne $_.PSObject.Properties['IsActive'] -and $_.IsActive -eq $true })
+                if ($arrActive.Count -gt 0) {
+                    $arrResource = $arrActive
+                }
                 if ($arrResource.Count -eq 0) {
                     $listProblem.Add('Site: the site does not know the device.')
+                } elseif ($arrResource.Count -gt 1) {
+                    $listProblem.Add(('Site: {0} device records have this name. The collections are not read.' -f $arrResource.Count))
                 } else {
                     $strQuery = 'SELECT CollectionID FROM SMS_FullCollectionMembership WHERE ResourceID = {0}' -f [int]$arrResource[0].ResourceID
                     foreach ($objMember in @(Invoke-SiteQuery -Query $strQuery)) {
@@ -972,7 +982,14 @@ function Get-DeviceInspectorCollectionVariable {
                         if ($strCollectionId -like 'SMS*') {
                             continue
                         }
-                        foreach ($objVariable in @(Get-CMDeviceCollectionVariable -CollectionId $strCollectionId -ErrorAction Stop)) {
+                        $arrVariable = @()
+                        try {
+                            $arrVariable = @(Get-CMDeviceCollectionVariable -CollectionId $strCollectionId -ErrorAction Stop)
+                        } catch {
+                            $listDetail.Add(('Variables of {0}: {1}' -f $strCollectionId, $_.Exception.Message))
+                            $listProblem.Add(('Site: the variables of collection {0} cannot be read. The log file has the reason.' -f $strCollectionId))
+                        }
+                        foreach ($objVariable in $arrVariable) {
                             if ($null -eq $objVariable) {
                                 continue
                             }
@@ -981,7 +998,7 @@ function Get-DeviceInspectorCollectionVariable {
                             $objMasked = $objVariable.PSObject.Properties['IsMasked']
                             if ($null -eq $objMasked -or $objMasked.Value -ne $false) {
                                 $strState = 'Hidden on the site'
-                            } elseif ($strName -match 'password|passwd|passphrase|pwd|secret|token|key|cred') {
+                            } elseif ($strName -match 'pass|pwd|pw|secret|token|key|cred') {
                                 $strState = 'Name looks secret'
                             } else {
                                 $strState = 'Shown'

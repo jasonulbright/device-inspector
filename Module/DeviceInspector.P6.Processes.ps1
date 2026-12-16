@@ -136,13 +136,13 @@ $script:scriptBlockProcessStop = {
     try {
         $objTarget = & $scriptBlockRead
         if ($null -eq $objTarget) {
-            return (& $scriptBlockEnd $false ('Process {0} does not run now. Read the process list again.' -f $ProcessId))
+            return (& $scriptBlockEnd $false ('Process {0} does not run now. List the processes again.' -f $ProcessId))
         }
         if ($CriticalImage -contains [string]$objTarget.Name) {
             return (& $scriptBlockEnd $false ('Process {0} is {1}, a process that Windows needs. The tool does not stop it.' -f $ProcessId, $objTarget.Name))
         }
         if (-not (& $scriptBlockSame $objTarget)) {
-            return (& $scriptBlockEnd $false ('Process ID {0} now belongs to another process. Nothing was stopped. Read the process list again.' -f $ProcessId))
+            return (& $scriptBlockEnd $false ('Process ID {0} now belongs to another process. Nothing was stopped. List the processes again.' -f $ProcessId))
         }
         $listStep.Add(('Process {0} {1}, started {2}.' -f $ProcessId, $Name, $StartedAt))
         $longNext = [int64]$PID
@@ -248,7 +248,16 @@ $script:scriptBlockProcessStart = {
         param([bool]$boolSucceeded, [string]$strSummary)
         [pscustomobject]@{ Succeeded = $boolSucceeded; Summary = $strSummary; Steps = @($listStep); Detail = @($listDetail) }
     }
-    $listStep.Add(('Command line: {0}' -f $CommandLine))
+    # The log gets the program only: arguments can hold a password.
+    $strProgram = ''
+    if ($CommandLine -match '^\s*"([^"]+)"') {
+        $strProgram = $Matches[1]
+    } elseif ($CommandLine -match '^\s*([A-Za-z]:\\(?:(?! [-/])[^"])*?\.(?:exe|com|bat|cmd))(?=\s|\z)') {
+        $strProgram = $Matches[1]
+    } else {
+        $strProgram = ($CommandLine.Trim() -split '\s+')[0]
+    }
+    $listStep.Add(('Program: {0}' -f $strProgram))
     if ($DryRun) {
         try {
             $null = Get-CimClass -ClassName 'Win32_Process'
@@ -555,8 +564,8 @@ function Invoke-DeviceInspectorProcessStart {
     # Runs on the device over WinRM with Win32_Process.Create. The process runs as
     # the account of the connection, with no window that a person at the device
     # can see. Give a full path when the program is not in the search path of the
-    # WMI service. The command line goes to the action log as written, so it must
-    # not hold a password. With DryRun nothing starts.
+    # WMI service. The action log gets the program
+    # path only, not the arguments. With DryRun nothing starts.
     #
     # .PARAMETER ComputerName
     # The device name.

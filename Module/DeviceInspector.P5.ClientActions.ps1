@@ -83,8 +83,8 @@ $script:scriptBlockMachineSchedule = {
 }
 
 # Runs on the device. Starts one user policy schedule for each signed-in user.
-# SMS_Client.TriggerSchedule finds machine schedules only (lab: it returns Not found
-# for the user schedule IDs, also when the user calls it). So this block gives the
+# SMS_Client.TriggerSchedule finds machine schedules only: it returns Not found
+# for the user schedule IDs, also when the user calls it. So this block gives the
 # schedule in the policy namespace of the user a one-minute trigger and no launch
 # conditions, waits until the scheduler history of the user shows a new run, and writes
 # both old values back. Without the change of the conditions, a schedule that needs an
@@ -128,9 +128,39 @@ $script:scriptBlockUserSchedule = {
         }
         $arrOld = [string[]]@($objSchedule.Triggers)
         $intOldCondition = [uint32]$objSchedule.LaunchConditions
+        # The old values are saved on the device before the change. A later run puts them
+        # back when a session ended before its own restore.
+        $strRecord = 'HKLM:\SOFTWARE\DeviceInspector\Restore\UserSchedule_{0}_{1}' -f $strSid, $ScheduleId
         if (($arrOld -join '|') -eq $strTemporary) {
-            $listStep.Add(('User {0}: the schedule already has the temporary trigger. A run is in progress, or a past run did not restore it. Nothing changed.' -f $strSid))
-            continue
+            $objRecord = $null
+            if (Test-Path -LiteralPath $strRecord) {
+                $objRecord = Get-ItemProperty -LiteralPath $strRecord -ErrorAction SilentlyContinue
+            }
+            if ($null -eq $objRecord) {
+                $listStep.Add(('User {0}: the schedule already has the temporary trigger and the device has no saved values. Nothing changed.' -f $strSid))
+                continue
+            }
+            $datetimeSaved = [datetime]::MinValue
+            if ([datetime]::TryParse([string]$objRecord.SavedAt, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind, [ref]$datetimeSaved) -and ([datetime]::UtcNow - $datetimeSaved.ToUniversalTime()).TotalSeconds -lt ($WaitSeconds + 60)) {
+                $listStep.Add(('User {0}: a run of this schedule is in progress. Nothing changed.' -f $strSid))
+                continue
+            }
+            $arrOld = [string[]]@($objRecord.Triggers)
+            $intOldCondition = [uint32]$objRecord.LaunchConditions
+            if (-not $DryRun) {
+                try {
+                    Set-CimInstance -InputObject $objSchedule -Property @{ Triggers = $arrOld; LaunchConditions = $intOldCondition }
+                    Remove-Item -LiteralPath $strRecord -Force
+                    $objSchedule = @(Get-CimInstance -Namespace $strNamespace -ClassName 'CCM_Scheduler_ScheduledMessage' -Filter $strFilter) | Select-Object -First 1
+                } catch {
+                    $listStep.Add(('User {0}: the saved trigger cannot be put back. Nothing ran.' -f $strSid))
+                    $listDetail.Add(('{0}: restore of the saved values: {1}' -f $strSid, $_.Exception.Message))
+                    continue
+                }
+                $listStep.Add(('User {0}: put back the trigger that an earlier run left changed.' -f $strSid))
+            } else {
+                $listStep.Add(('Dry run: would put back the saved trigger of user {0}.' -f $strSid))
+            }
         }
         if ($DryRun) {
             $listStep.Add(('Dry run: would start {0} {1} for user {2}. Its trigger is {3}, launch conditions {4}; both come back after the run.' -f $Title, $ScheduleId, $strSid, ($arrOld -join ' | '), $intOldCondition))
@@ -145,6 +175,10 @@ $script:scriptBlockUserSchedule = {
         $boolRan = $false
         try {
             $strBefore = [string](& $scriptBlockLastRun)
+            $null = New-Item -Path $strRecord -Force
+            $null = New-ItemProperty -LiteralPath $strRecord -Name 'Triggers' -Value $arrOld -PropertyType MultiString -Force
+            $null = New-ItemProperty -LiteralPath $strRecord -Name 'LaunchConditions' -Value ([int]$intOldCondition) -PropertyType DWord -Force
+            $null = New-ItemProperty -LiteralPath $strRecord -Name 'SavedAt' -Value ([datetime]::UtcNow.ToString('o')) -PropertyType String -Force
             Set-CimInstance -InputObject $objSchedule -Property @{ Triggers = [string[]]@($strTemporary); LaunchConditions = [uint32]0 }
             try {
                 $objClock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -156,6 +190,7 @@ $script:scriptBlockUserSchedule = {
                 try {
                     $objNow = @(Get-CimInstance -Namespace $strNamespace -ClassName 'CCM_Scheduler_ScheduledMessage' -Filter $strFilter) | Select-Object -First 1
                     Set-CimInstance -InputObject $objNow -Property @{ Triggers = $arrOld; LaunchConditions = $intOldCondition }
+                    Remove-Item -LiteralPath $strRecord -Force
                 } catch {
                     $boolRan = $false
                     $listStep.Add(('User {0}: the schedule was NOT restored. Trigger was: {1}. Launch conditions were: {2}.' -f $strSid, ($arrOld -join ' | '), $intOldCondition))
@@ -202,33 +237,6 @@ $script:scriptBlockPolicyReset = {
     }
     $listStep.Add('Called SMS_Client.ResetPolicy with flag 1.')
     [pscustomobject]@{ Succeeded = $true; Summary = 'The client purged its local policy. Request machine policy to get it again.'; Steps = @($listStep) }
-}
-
-# Runs on the device. Restarts the SMS Agent Host service.
-$script:scriptBlockClientServiceRestart = {
-    param ([Parameter(Mandatory = $true)][bool]$DryRun)
-
-    $ErrorActionPreference = 'Stop'
-    $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
-    try {
-        $objService = Get-Service -Name 'CcmExec'
-        $listStep.Add(('SMS Agent Host (CcmExec) is {0}.' -f $objService.Status))
-        if ($DryRun) {
-            $listStep.Add('Dry run: would restart the service CcmExec.')
-            return [pscustomobject]@{ Succeeded = $true; Summary = 'Dry run: the service is on the device. Nothing changed.'; Steps = @($listStep) }
-        }
-        Restart-Service -Name 'CcmExec' -Force -WarningAction SilentlyContinue
-        $objService = Get-Service -Name 'CcmExec'
-    } catch {
-        return [pscustomobject]@{ Succeeded = $false; Summary = 'The restart of the SMS Agent Host service failed. Check the state of the service. The action log has the reason.'; Steps = @($listStep); Detail = @('CcmExec restart: {0}' -f $_.Exception.Message) }
-    }
-    $listStep.Add(('After the restart: CcmExec is {0}.' -f $objService.Status))
-    $boolRunning = ([string]$objService.Status -eq 'Running')
-    $strSummary = 'The SMS Agent Host service restarted and is running.'
-    if (-not $boolRunning) {
-        $strSummary = 'The SMS Agent Host service is not running after the restart.'
-    }
-    [pscustomobject]@{ Succeeded = $boolRunning; Summary = $strSummary; Steps = @($listStep) }
 }
 
 # Runs on the device. Computer policy only: the user part of gpupdate would refresh
@@ -509,7 +517,11 @@ function Invoke-DeviceInspectorClientAction {
                 $arrArgument = @($objAction.ScheduleId, $objAction.Title)
             }
             'PolicyReset' { $objBlock = $script:scriptBlockPolicyReset }
-            'ServiceRestart' { $objBlock = $script:scriptBlockClientServiceRestart }
+            'ServiceRestart' {
+                # The restart of the services file, so the two ways to restart CcmExec do the same.
+                $objBlock = $script:scriptBlockServiceAction
+                $arrArgument = @('Restart', [string[]]@('CcmExec'), $true, 60)
+            }
             'GroupPolicy' { $objBlock = $script:scriptBlockGroupPolicyUpdate }
             'Restart' {
                 $objBlock = $script:scriptBlockDeviceRestart

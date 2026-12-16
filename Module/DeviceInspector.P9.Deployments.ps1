@@ -125,6 +125,15 @@ $script:scriptBlockReadDeployedProgram = {
         return $objNewest
     }
 
+    # Command lines lose the value of each argument whose name looks like a secret.
+    $scriptBlockMask = {
+        param([string]$strLine)
+        $strName = '[A-Za-z0-9_.-]*(?:pass|pwd|pw|secret|token|apikey|productkey|licensekey|cred)[A-Za-z0-9_.-]*'
+        $strQuoted = '"[^"]*"|''[^'']*'''
+        $strLine = [regex]::Replace($strLine, ('(?i)({0}\s*[=:]\s*)({1}|\S+)' -f $strName, $strQuoted), '$1********')
+        [regex]::Replace($strLine, ('(?i)((?<=\s)(?:/|--?){0}\s+)(?![-/])({1}|\S+)' -f $strName, $strQuoted), '$1********')
+    }
+
     $arrProgram = @()
     try {
         $arrProgram = @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_Program')
@@ -162,8 +171,11 @@ $script:scriptBlockReadDeployedProgram = {
         $strPackageId, $strProgramId = $hashtableRow.Key.Split([char[]]'|', 2)
         $hashtablePolicy = [ordered]@{}
         if ($null -ne $objPolicy) {
-            foreach ($objProperty in @($objPolicy.CimInstanceProperties | Where-Object { $_.Name -match '^(ADV|PKG|PRG|TS)_' } | Sort-Object -Property Name)) {
+            foreach ($objProperty in @($objPolicy.CimInstanceProperties | Where-Object { $_.Name -match '^(ADV|PKG|PRG|TS)_' -and $_.Name -ne 'TS_Sequence' } | Sort-Object -Property Name)) {
                 $hashtablePolicy[$objProperty.Name] = $objProperty.Value
+                if ($objProperty.Name -eq 'PRG_CommandLine') {
+                    $hashtablePolicy[$objProperty.Name] = & $scriptBlockMask ([string]$objProperty.Value)
+                }
             }
         }
         $boolTaskSequence = [bool](& $scriptBlockValue $objProgram 'TaskSequence')
@@ -214,7 +226,7 @@ $script:scriptBlockReadDeployedProgram = {
                 Version           = [string](& $scriptBlockValue $objPolicy 'PKG_version')
                 SourceVersion     = [string](& $scriptBlockValue $objPolicy 'PKG_SourceVersion')
                 Language          = [string](& $scriptBlockValue $objPolicy 'PKG_Language')
-                CommandLine       = [string](& $scriptBlockValue $objPolicy 'PRG_CommandLine')
+                CommandLine       = & $scriptBlockMask ([string](& $scriptBlockValue $objPolicy 'PRG_CommandLine'))
                 IsRequired        = [bool](& $scriptBlockValue $objPolicy 'ADV_MandatoryAssignments')
                 RepeatRunBehavior = [string](& $scriptBlockValue $objPolicy 'ADV_RepeatRunBehavior')
                 Published         = [bool](& $scriptBlockValue $objProgram 'Published')
@@ -546,17 +558,89 @@ $script:scriptBlockChangeProgramRerun = {
         return [pscustomobject]@{ Succeeded = $true; Summary = 'Dry run: the program is on the client. Nothing changed.'; Steps = @($listStep) }
     }
 
+    # The old values are saved on the device before the change, and a task puts them
+    # back after a restart or when this process stops before its own restore.
+    $strRestoreRoot = 'HKLM:\SOFTWARE\DeviceInspector\Restore'
+    $strRecord = ''
+    $strTask = ''
+    $scriptBlockRestore = $null
+    if ($null -ne $objPolicy) {
+        $objHash = [System.Security.Cryptography.SHA256]::Create()
+        $byteHash = $objHash.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(('{0}|{1}|{2}' -f [string]$objPolicy.ADV_AdvertisementID, $PackageId, $ProgramId)))
+        $objHash.Dispose()
+        $strHash = ([System.BitConverter]::ToString($byteHash) -replace '-', '').Substring(0, 32)
+        $strRecord = '{0}\Rerun_{1}' -f $strRestoreRoot, $strHash
+        $strTask = 'DeviceInspector restore {0}' -f $strHash
+        $strRestore = @'
+$ErrorActionPreference = 'Stop'
+$objRecord = Get-ItemProperty -LiteralPath '__RECORD__'
+foreach ($objNow in @(Get-CimInstance -Namespace 'root\ccm\Policy\Machine\ActualConfig' -ClassName 'CCM_SoftwareDistribution' |
+            Where-Object { [string]$_.ADV_AdvertisementID -eq $objRecord.AdvertisementId -and [string]$_.PKG_PackageID -eq $objRecord.PackageId -and [string]$_.PRG_ProgramID -eq $objRecord.ProgramId })) {
+    # A policy that no longer holds both changed values came from the site. It stays.
+    if ([string]$objNow.ADV_RepeatRunBehavior -eq 'RerunAlways' -and [bool]$objNow.ADV_MandatoryAssignments) {
+        Set-CimInstance -InputObject $objNow -Property @{ ADV_RepeatRunBehavior = [string]$objRecord.RepeatRunBehavior; ADV_MandatoryAssignments = [bool]$objRecord.MandatoryAssignments }
+    }
+}
+Remove-Item -LiteralPath '__RECORD__' -Recurse -Force
+Unregister-ScheduledTask -TaskName '__TASK__' -Confirm:$false -ErrorAction SilentlyContinue
+'@
+        $strRestore = $strRestore.Replace('__RECORD__', $strRecord).Replace('__TASK__', $strTask)
+        $scriptBlockRestore = [scriptblock]::Create($strRestore)
+        if (Test-Path -LiteralPath $strRecord) {
+            $datetimeSaved = [datetime]::MinValue
+            $objRecord = Get-ItemProperty -LiteralPath $strRecord -ErrorAction SilentlyContinue
+            if ($null -ne $objRecord -and [datetime]::TryParse([string]$objRecord.SavedAt, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind, [ref]$datetimeSaved) -and ([datetime]::UtcNow - $datetimeSaved.ToUniversalTime()).TotalMinutes -lt 10) {
+                return [pscustomobject]@{ Succeeded = $false; Summary = 'Another rerun of this deployment changed the local policy a short time ago. Wait 10 minutes. Nothing changed.'; Steps = @($listStep) }
+            }
+            try {
+                & $scriptBlockRestore
+                $listStep.Add('Put back the policy values that an earlier rerun left changed.')
+            } catch {
+                $listDetail.Add(('Restore of an earlier rerun: {0}' -f $_.Exception.Message))
+            }
+            return [pscustomobject]@{ Succeeded = $false; Summary = 'An earlier rerun left a saved policy record. Run the action again after the old values are back.'; Steps = @($listStep); Detail = @($listDetail) }
+        }
+    }
+
     $hashtableOld = $null
+    $boolRecord = $false
+    $boolChanged = $false
     $strRefusal = ''
     $boolStarted = $false
     $strResult = ''
     try {
         try {
             if ($null -ne $objPolicy) {
-                $hashtableOld = @{
-                    ADV_RepeatRunBehavior    = [string]$objPolicy.ADV_RepeatRunBehavior
-                    ADV_MandatoryAssignments = [bool]$objPolicy.ADV_MandatoryAssignments
+                if (-not (Test-Path -LiteralPath $strRestoreRoot)) {
+                    $null = New-Item -Path $strRestoreRoot -Force
                 }
+                # Without -Force this fails when another session made the record first.
+                $null = New-Item -Path $strRecord
+                $boolRecord = $true
+                $hashtableOld = @{
+                    AdvertisementId      = [string]$objPolicy.ADV_AdvertisementID
+                    PackageId            = $PackageId
+                    ProgramId            = $ProgramId
+                    RepeatRunBehavior    = [string]$objPolicy.ADV_RepeatRunBehavior
+                    MandatoryAssignments = [string][int][bool]$objPolicy.ADV_MandatoryAssignments
+                    SavedAt              = [datetime]::UtcNow.ToString('o')
+                }
+                foreach ($strName in @($hashtableOld.Keys)) {
+                    $varValue = $hashtableOld[$strName]
+                    $strKind = 'String'
+                    if ($strName -eq 'MandatoryAssignments') {
+                        $varValue = [int]$varValue
+                        $strKind = 'DWord'
+                    }
+                    $null = New-ItemProperty -LiteralPath $strRecord -Name $strName -Value $varValue -PropertyType $strKind -Force
+                }
+                $strEncoded = [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($strRestore))
+                $objAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {0}' -f $strEncoded)
+                $arrTrigger = @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(10)))
+                $objPrincipal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
+                $objSetting = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+                $null = Register-ScheduledTask -TaskName $strTask -Action $objAction -Trigger $arrTrigger -Principal $objPrincipal -Settings $objSetting -Force
+                $boolChanged = $true
                 Set-CimInstance -InputObject $objPolicy -Property @{ ADV_RepeatRunBehavior = 'RerunAlways'; ADV_MandatoryAssignments = $true }
                 $listStep.Add(('Set {0} to RerunAlways and required in the local policy.' -f [string]$objPolicy.ADV_AdvertisementID))
                 $objReturn = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = $strMessageId }
@@ -575,22 +659,42 @@ $script:scriptBlockChangeProgramRerun = {
             $strRefusal = 'The client did not accept the run. The action log has the reason.'
         }
 
-        # The old values go back only after the client had time to read the changed ones.
-        $intLimit = $WaitSecond
-        if ($null -ne $hashtableOld -and $intLimit -lt 30) {
-            $intLimit = 30
+        # The old values go back as soon as the client starts the run, or after 12 polls
+        # of 5 seconds. The long wait for the result runs with the old values in place.
+        if ($null -ne $hashtableOld -and $strRefusal -eq '') {
+            for ($intPoll = 0; $intPoll -lt 12; $intPoll++) {
+                Start-Sleep -Seconds 5
+                try {
+                    $objNow = & $scriptBlockHistory $PackageId $ProgramId
+                } catch {
+                    break
+                }
+                if ($null -ne $objNow -and $objNow.Start -gt $datetimeBefore) {
+                    break
+                }
+            }
         }
-        if ($strRefusal -ne '') {
-            $intLimit = -1
+    } finally {
+        # Only the record that this run made is removed or used.
+        if ($boolRecord) {
+            if (-not $boolChanged) {
+                Remove-Item -LiteralPath $strRecord -Recurse -Force
+                Unregister-ScheduledTask -TaskName $strTask -Confirm:$false -ErrorAction SilentlyContinue
+            } else {
+                try {
+                    & $scriptBlockRestore
+                    $listStep.Add('Put the old values of the local policy back.')
+                } catch {
+                    $listStep.Add('The old values of the local policy could not be put back. A task on the device tries again in 10 minutes and at the next start.')
+                    $listDetail.Add(('Policy restore: {0}' -f $_.Exception.Message))
+                }
+            }
         }
+    }
+
+    if ($strRefusal -eq '') {
         $objWatch = [System.Diagnostics.Stopwatch]::StartNew()
         do {
-            if ($intLimit -lt 0) {
-                break
-            }
-            if ($intLimit -gt 0) {
-                Start-Sleep -Seconds 5
-            }
             try {
                 $objNow = & $scriptBlockHistory $PackageId $ProgramId
             } catch {
@@ -605,17 +709,11 @@ $script:scriptBlockChangeProgramRerun = {
                     break
                 }
             }
-        } while ($objWatch.Elapsed.TotalSeconds -lt $intLimit)
-    } finally {
-        if ($null -ne $hashtableOld) {
-            try {
-                Set-CimInstance -InputObject $objPolicy -Property $hashtableOld
-                $listStep.Add('Put the old values of the local policy back.')
-            } catch {
-                $listStep.Add('The old values of the local policy could not be put back. The next policy change from the site replaces them.')
-                $listDetail.Add(('Policy restore: {0}' -f $_.Exception.Message))
+            if ($WaitSecond -le 0) {
+                break
             }
-        }
+            Start-Sleep -Seconds 5
+        } while ($objWatch.Elapsed.TotalSeconds -lt $WaitSecond)
     }
 
     $boolSucceeded = $true
@@ -1214,7 +1312,8 @@ function Invoke-DeviceInspectorProgramRerun {
     # .DESCRIPTION
     # Runs on the device over WinRM. For a required deployment it sets the local policy
     # to rerun always and required, triggers the schedule of the deployment, and puts
-    # the old values back. For an available deployment it calls
+    # the old values back when the run starts, or after 60 seconds. The old values are
+    # also saved on the device, and a scheduled task puts them back after a restart. For an available deployment it calls
     # CCM_ProgramsManager.ExecutePrograms. With DryRun it changes nothing.
     #
     # .PARAMETER ComputerName
@@ -1298,7 +1397,8 @@ function Set-DeviceInspectorDeploymentPolicyValue {
     #
     # .DESCRIPTION
     # Runs on the device over WinRM. The value is converted to the type of the property
-    # (String, Boolean, UInt32 or DateTime). The key properties cannot be written. The
+    # (String, Boolean, UInt32 or DateTime). No other property can be written, so a
+    # caller cannot change what the client runs. The
     # next policy change from the site replaces the value. With DryRun it changes nothing.
     #
     # .PARAMETER ComputerName
@@ -1314,7 +1414,8 @@ function Set-DeviceInspectorDeploymentPolicyValue {
     # The program ID.
     #
     # .PARAMETER PropertyName
-    # An ADV_, PKG_ or PRG_ property.
+    # ADV_MandatoryAssignments, ADV_RepeatRunBehavior, ADV_RetryCount or
+    # ADV_RetryInterval.
     #
     # .PARAMETER Value
     # The new value as text.
@@ -1361,7 +1462,7 @@ function Set-DeviceInspectorDeploymentPolicyValue {
         [string]$ProgramId,
 
         [Parameter(Mandatory = $true)]
-        [ValidatePattern('^(?!(ADV_AdvertisementID|PKG_PackageID|PRG_ProgramID)\z)(ADV|PKG|PRG)_[A-Za-z0-9_]{1,100}\z')]
+        [ValidateSet('ADV_MandatoryAssignments', 'ADV_RepeatRunBehavior', 'ADV_RetryCount', 'ADV_RetryInterval')]
         [string]$PropertyName,
 
         [Parameter(Mandatory = $true)]
@@ -1456,6 +1557,10 @@ function Invoke-DeviceInspectorApplicationEvaluation {
             ScriptBlock  = $script:scriptBlockChangeApplicationEvaluation
             ArgumentList = @($hashtableCycle[$Cycle])
             DryRun       = $DryRun
+        }
+        # MachinePolicy is the client action ApplicationEvaluation, so both run the same block.
+        if ($Cycle -eq 'MachinePolicy') {
+            $hashtableAction['ScriptBlock'] = $script:scriptBlockMachineSchedule
         }
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableAction['Credential'] = $Credential

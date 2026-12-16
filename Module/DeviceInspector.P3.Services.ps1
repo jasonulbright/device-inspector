@@ -195,10 +195,13 @@ $script:scriptBlockServiceAction = {
         }
         try {
             $objReturn = Invoke-CimMethod -InputObject $hashtableService[$ServiceName] -MethodName $Method
-            if ([int]$objReturn.ReturnValue -ne 0) {
+            # 10 of StartService means that the service already runs.
+            if ([int]$objReturn.ReturnValue -ne 0 -and -not ($Method -eq 'StartService' -and [int]$objReturn.ReturnValue -eq 10)) {
                 $listStep.Add(('Cannot {0} {1}: return value {2} of {3}.' -f $Verb, $ServiceName, $objReturn.ReturnValue, $Method))
                 return $false
             }
+            # The stop is accepted. It can complete after the wait ends.
+            if ($Method -eq 'StopService') { $listStopped.Add($ServiceName) }
             $datetimeEnd = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
             do {
                 $objNow = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.Name -eq $ServiceName })[0]
@@ -219,17 +222,31 @@ $script:scriptBlockServiceAction = {
 
     $boolFailed = $false
     $listStopped = New-Object -TypeName 'System.Collections.Generic.List[string]'
-    foreach ($strName in $listStop) {
-        if (& $scriptBlockChange $strName 'StopService' 'Stopped' 'stop') { $listStopped.Add($strName) } else { $boolFailed = $true; break }
-    }
-    if ($boolFailed -and $Operation -eq 'Restart') {
-        # Put back what this run stopped.
-        for ($intIndex = $listStopped.Count - 1; $intIndex -ge 0; $intIndex--) {
-            $null = & $scriptBlockChange $listStopped[$intIndex] 'StartService' 'Running' 'start'
+    $listStarted = New-Object -TypeName 'System.Collections.Generic.List[string]'
+    try {
+        foreach ($strName in $listStop) {
+            if (-not (& $scriptBlockChange $strName 'StopService' 'Stopped' 'stop')) { $boolFailed = $true; break }
         }
-    } elseif (-not $boolFailed) {
-        foreach ($strName in $listStart) {
-            if (-not (& $scriptBlockChange $strName 'StartService' 'Running' 'start')) { $boolFailed = $true }
+        if (-not $boolFailed) {
+            foreach ($strName in $listStart) {
+                $listStarted.Add($strName)
+                if (-not (& $scriptBlockChange $strName 'StartService' 'Running' 'start')) { $boolFailed = $true }
+            }
+        }
+    } finally {
+        # A restart starts again what it stopped, also a service whose stop completes late.
+        if ($Operation -eq 'Restart' -and -not $DryRun) {
+            for ($intIndex = $listStopped.Count - 1; $intIndex -ge 0; $intIndex--) {
+                $strName = $listStopped[$intIndex]
+                if ($listStarted.Contains($strName)) { continue }
+                $datetimeEnd = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+                do {
+                    $strState = [string]@(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.Name -eq $strName })[0].State
+                    if ($strState -ne 'Stop Pending') { break }
+                    Start-Sleep -Milliseconds 500
+                } while ([datetime]::UtcNow -lt $datetimeEnd)
+                if (-not (& $scriptBlockChange $strName 'StartService' 'Running' 'start')) { $boolFailed = $true }
+            }
         }
     }
 

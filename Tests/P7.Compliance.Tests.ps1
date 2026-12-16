@@ -2,23 +2,15 @@
 [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingComputerNameHardcoded', '', Justification = 'Test inputs are fake device names.')]
 param ()
 
-# Module\DeviceInspector.P7.Compliance.ps1: the compliance baselines. The test
-# dot-sources the file into the module, so it works before and after the module
-# file does the same. No test reaches a device: the remote calls are mocked.
+# Module\DeviceInspector.P7.Compliance.ps1: the compliance baselines.
+# No test reaches a device: the remote calls are mocked.
 
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFeatureFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P7.Compliance.ps1'
-    $objModule = Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force -PassThru
-    . $objModule { . $args[0] } $script:strFeatureFile
-    # The module does not export these names until its manifest lists them. The copies
-    # keep the module as their scope, so the module mocks still apply.
-    foreach ($strName in 'Get-DeviceInspectorBaselineList', 'Select-DeviceInspectorBaseline', 'ConvertFrom-DeviceInspectorComplianceReport', 'ConvertTo-DeviceInspectorBaselineJson', 'Invoke-DeviceInspectorBaselineEvaluation') {
-        $objCommand = & $objModule { Get-Command -Name $args[0] -CommandType Function } $strName
-        Set-Item -Path ('function:script:{0}' -f $strName) -Value $objCommand.ScriptBlock
-    }
+    Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
 
-    # The form of a report that the client of a lab device gave, cut to the parts
+    # The form of a report that a client gives, cut to the parts
     # that the parser reads.
     $script:strReport = @'
 <ConfigurationItemReport Version="2" Type="Baseline" CIComplianceState="NonCompliant" CISeverity="Warning">
@@ -285,6 +277,44 @@ Describe 'The evaluation block on the device' {
             $objResult = & $script:scriptBlockBaselineEvaluation $false ([string[]]@('S/B1')) 1
             $objResult.Succeeded | Should -BeFalse
             $objResult.Steps | Should -Contain 'Baseline A: no result after 1 seconds. The client can still be at work.'
+        }
+    }
+}
+
+Describe 'Baseline evaluation on the device' {
+    BeforeEach {
+        InModuleScope DeviceInspectorCommon {
+            $script:intRead = 0
+            Mock Start-Sleep { }
+            Mock Invoke-CimMethod { [pscustomobject]@{ ReturnValue = 0 } }
+        }
+    }
+
+    It 'does not take an old failure status as the new result' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CimInstance {
+                $script:intRead++
+                $intStatus = 4
+                $intCode = 0
+                $strTime = 'old'
+                if ($script:intRead -gt 3) { $intStatus = 0; $intCode = 1; $strTime = 'new' }
+                [pscustomobject]@{ Name = 'B'; DisplayName = 'B'; Version = '2'; IsMachineTarget = $true; Status = $intStatus; LastComplianceStatus = $intCode; LastEvalTime = $strTime }
+            }
+            $objRaw = & $script:scriptBlockBaselineEvaluation $false @('B') 60
+            $objRaw.Succeeded | Should -BeTrue
+        }
+    }
+
+    It 'takes an unchanged state as the result after 15 polls, per version' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CimInstance {
+                $script:intRead++
+                [pscustomobject]@{ Name = 'B'; DisplayName = 'B'; Version = '1'; IsMachineTarget = $true; Status = 0; LastComplianceStatus = 1; LastEvalTime = 'old' }
+                [pscustomobject]@{ Name = 'B'; DisplayName = 'B'; Version = '2'; IsMachineTarget = $true; Status = 0; LastComplianceStatus = 0; LastEvalTime = 'old' }
+            }
+            $objRaw = & $script:scriptBlockBaselineEvaluation $false @('B') 600
+            $script:intRead | Should -Be 16
+            $objRaw.Summary | Should -Match '1 compliant, 1 non-compliant'
         }
     }
 }

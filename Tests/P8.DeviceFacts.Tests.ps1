@@ -8,15 +8,14 @@ BeforeAll {
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
     . (Join-Path -Path $PSScriptRoot -ChildPath 'CMStubs.ps1')
     function global:Get-CMDeviceCollectionVariable { param($CollectionId) $null = $CollectionId }
-    # The psm1 does not dot-source the file yet, so each call loads it into the module scope.
+    # Runs a block in the module scope.
     function Invoke-InModule {
         param([scriptblock]$ScriptBlock, [hashtable]$Parameters = @{})
         & (Get-Module -Name DeviceInspectorCommon) {
-            param($strPath, $scriptBlockTest, $hashtableParameter)
-            . $strPath
+            param($scriptBlockTest, $hashtableParameter)
             # A new block has no session state of the test file, so it runs in the module.
             . ([scriptblock]::Create($scriptBlockTest.ToString())) @hashtableParameter
-        } $script:strSourceFile $ScriptBlock $Parameters
+        } $ScriptBlock $Parameters
     }
 
     $script:objAst = [System.Management.Automation.Language.Parser]::ParseFile($script:strSourceFile, [ref]$null, [ref]$null)
@@ -189,7 +188,7 @@ Describe 'Agent setting change block' {
         Mock -ModuleName DeviceInspectorCommon Get-CimInstance { [pscustomobject]@{ Location = $script:strP8Location } }
         Mock -ModuleName DeviceInspectorCommon New-Object {
             $objInfo = [pscustomobject]@{}
-            # The client adds its folder to each path, as measured on the lab.
+            # The client adds its folder to each path.
             $objInfo | Add-Member -MemberType ScriptProperty -Name Location -Value { $script:strP8Location } -SecondValue {
                 param($strPath)
                 $script:strP8Given = $strPath
@@ -257,5 +256,53 @@ Describe 'Get-DeviceInspectorCollectionVariable' {
         $objResult = Invoke-InModule -ScriptBlock { Get-DeviceInspectorCollectionVariable -ComputerName 'WS01' -SiteServer 'sms01' -SiteCode 'XYZ' }
         $objResult.Problems -join ' ' | Should -Not -BeLike '*raw site text*'
         $objResult.ProblemDetail -join ' ' | Should -BeLike '*raw site text*'
+    }
+}
+
+Describe 'Client event read' {
+    It 'keeps the client events only' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-WinEvent {
+                [pscustomobject]@{ ProviderName = 'Configuration Manager Agent'; Message = 'a'; TimeCreated = Get-Date; LogName = 'Application'; Id = 1; LevelDisplayName = 'Information' }
+                [pscustomobject]@{ ProviderName = 'MsiInstaller'; Message = 'other product'; TimeCreated = Get-Date; LogName = 'Application'; Id = 2; LevelDisplayName = 'Information' }
+            }
+            $objRaw = & $script:scriptBlockClientEvent 1 10
+            $objRaw.MatchCount | Should -Be 2
+            @($objRaw.Events.EventId | Sort-Object -Unique) | Should -Be 1
+        }
+    }
+}
+
+Describe 'Collection variables of one device record' {
+    BeforeEach {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { }
+        Mock -ModuleName DeviceInspectorCommon Connect-InspectorSite { [pscustomobject]@{} }
+        Mock -ModuleName DeviceInspectorCommon Disconnect-InspectorSite { }
+        Mock -ModuleName DeviceInspectorCommon Invoke-SiteQuery { [pscustomobject]@{ CollectionID = 'XYZ00001' }; [pscustomobject]@{ CollectionID = 'XYZ00002' } }
+        Mock -ModuleName DeviceInspectorCommon Get-CMDeviceCollectionVariable {
+            if ($CollectionId -eq 'XYZ00001') { throw 'access denied' }
+            [pscustomobject]@{ Name = 'OSDJoinPass'; Value = 'clear-pass'; IsMasked = $false }
+            [pscustomobject]@{ Name = 'AdminPW'; Value = 'clear-pw'; IsMasked = $false }
+        }
+    }
+
+    It 'takes the active record, hides the values with a secret name and goes on after one failure' {
+        Mock -ModuleName DeviceInspectorCommon Get-CMDevice {
+            [pscustomobject]@{ ResourceID = 1; IsObsolete = $true; IsActive = $false }
+            [pscustomobject]@{ ResourceID = 2; IsObsolete = $false; IsActive = $true }
+        }
+        $objResult = Invoke-InModule -ScriptBlock { Get-DeviceInspectorCollectionVariable -ComputerName 'ws01.contoso.com' -SiteServer 'sms01' -SiteCode 'XYZ' }
+        Should -Invoke -ModuleName DeviceInspectorCommon Get-CMDevice -ParameterFilter { $Name -eq 'ws01' }
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-SiteQuery -ParameterFilter { $Query -like '*ResourceID = 2' }
+        @($objResult.Variables | Where-Object { $null -ne $_.Value }) | Should -BeNullOrEmpty
+        @($objResult.Variables).Count | Should -Be 2
+        $objResult.Problems -join ' ' | Should -BeLike '*XYZ00001*'
+    }
+
+    It 'reads no collection when two records stay' {
+        Mock -ModuleName DeviceInspectorCommon Get-CMDevice { [pscustomobject]@{ ResourceID = 1 }; [pscustomobject]@{ ResourceID = 2 } }
+        $objResult = Invoke-InModule -ScriptBlock { Get-DeviceInspectorCollectionVariable -ComputerName 'ws01' -SiteServer 'sms01' -SiteCode 'XYZ' }
+        $objResult.Problems -join ' ' | Should -BeLike '*2 device records*'
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-SiteQuery -Times 0 -Exactly
     }
 }

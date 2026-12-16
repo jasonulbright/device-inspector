@@ -8,8 +8,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P5.ClientActions.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    # The module does not load the file yet, so load it into the module scope.
-    . (Get-Module -Name DeviceInspectorCommon) { param($strPath) . $strPath } $script:strFile
 
     function Invoke-Block {
         param([string]$BlockName, [object[]]$ArgumentList)
@@ -77,7 +75,7 @@ Describe 'Invoke-DeviceInspectorClientAction' {
         @{ Name = 'FullSoftwareInventory'; DryRun = $false; Count = 4 }
         @{ Name = 'RequestUserPolicy'; DryRun = $false; Count = 3 }
         @{ Name = 'ResetPolicy'; DryRun = $true; Count = 1 }
-        @{ Name = 'RestartClientService'; DryRun = $false; Count = 1 }
+        @{ Name = 'RestartClientService'; DryRun = $false; Count = 5 }
         @{ Name = 'GroupPolicyUpdate'; DryRun = $false; Count = 1 }
         @{ Name = 'RestartDevice'; DryRun = $true; Count = 2 }
         @{ Name = 'RepairClient'; DryRun = $true; Count = 1 }
@@ -100,6 +98,16 @@ Describe 'Invoke-DeviceInspectorClientAction' {
             $objResult.Succeeded | Should -BeFalse
             $objResult.Summary | Should -Not -Match 'WinRM cannot complete'
             @($objResult.Detail) | Should -Be @('WinRM cannot complete the operation.')
+        }
+    }
+
+    It 'restarts CcmExec with the service script of the services file' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @('s') } }
+        InModuleScope DeviceInspectorCommon {
+            $null = Invoke-DeviceInspectorClientAction -ComputerName 'WS01' -Name RestartClientService
+            Should -Invoke Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter {
+                $ScriptBlock -eq $script:scriptBlockServiceAction -and $ArgumentList[1] -eq 'Restart' -and $ArgumentList[2] -eq 'CcmExec' -and $ArgumentList[3] -eq $true
+            }
         }
     }
 
@@ -169,6 +177,35 @@ Describe 'User schedule script on the device' {
         Mock -ModuleName DeviceInspectorCommon Invoke-CimMethod { [pscustomobject]@{ Sid = 'S-1-5-21-1' } }
         Mock -ModuleName DeviceInspectorCommon Set-CimInstance { }
         Mock -ModuleName DeviceInspectorCommon Start-Sleep { }
+        # The saved values of the schedule, in place of the registry.
+        Mock -ModuleName DeviceInspectorCommon Test-Path { $false }
+        Mock -ModuleName DeviceInspectorCommon New-Item { }
+        Mock -ModuleName DeviceInspectorCommon New-ItemProperty { }
+        Mock -ModuleName DeviceInspectorCommon Remove-Item { }
+    }
+
+    It 'saves the old values before the change and removes them after the restore' {
+        (Invoke-Block scriptBlockUserSchedule @($false, '{id}', 'Title', 1)).Succeeded | Should -BeTrue
+        Should -Invoke -ModuleName DeviceInspectorCommon New-ItemProperty -Times 1 -Exactly -ParameterFilter { $Name -eq 'Triggers' -and $Value[0] -eq 'SimpleInterval;Minutes=15' }
+        Should -Invoke -ModuleName DeviceInspectorCommon New-ItemProperty -Times 1 -Exactly -ParameterFilter { $Name -eq 'LaunchConditions' -and $Value -eq 10 }
+        Should -Invoke -ModuleName DeviceInspectorCommon Remove-Item -Times 1 -Exactly
+    }
+
+    It 'puts back the saved values when it finds the temporary trigger of an ended run' {
+        Mock -ModuleName DeviceInspectorCommon Get-CimInstance { New-CimInstance -ClientOnly -ClassName 'CCM_Scheduler_ScheduledMessage' -Property @{ Triggers = [string[]]@('SimpleInterval;Minutes=1;MaxRandomDelayMinutes=0'); LaunchConditions = [uint32]0 } } -ParameterFilter { $ClassName -eq 'CCM_Scheduler_ScheduledMessage' }
+        Mock -ModuleName DeviceInspectorCommon Test-Path { $true }
+        Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ Triggers = [string[]]@('SimpleInterval;Minutes=15'); LaunchConditions = 10; SavedAt = '2000-01-01T00:00:00.0000000Z' } }
+        $null = Invoke-Block scriptBlockUserSchedule @($false, '{id}', 'Title', 0)
+        Should -Invoke -ModuleName DeviceInspectorCommon Set-CimInstance -ParameterFilter { $Property.Triggers[0] -eq 'SimpleInterval;Minutes=15' -and $Property.LaunchConditions -eq 10 }
+    }
+
+    It 'changes nothing while another run of the schedule is new' {
+        Mock -ModuleName DeviceInspectorCommon Get-CimInstance { New-CimInstance -ClientOnly -ClassName 'CCM_Scheduler_ScheduledMessage' -Property @{ Triggers = [string[]]@('SimpleInterval;Minutes=1;MaxRandomDelayMinutes=0'); LaunchConditions = [uint32]0 } } -ParameterFilter { $ClassName -eq 'CCM_Scheduler_ScheduledMessage' }
+        Mock -ModuleName DeviceInspectorCommon Test-Path { $true }
+        Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ Triggers = [string[]]@('a'); LaunchConditions = 1; SavedAt = [datetime]::UtcNow.ToString('o') } }
+        $objResult = Invoke-Block scriptBlockUserSchedule @($false, '{id}', 'Title', 90)
+        $objResult.Succeeded | Should -BeFalse
+        Should -Invoke -ModuleName DeviceInspectorCommon Set-CimInstance -Times 0 -Exactly
     }
 
     It 'changes nothing in a dry run' {
@@ -211,7 +248,7 @@ Describe 'Other device scripts' {
     }
 
     It 'changes nothing in a dry run of <Block>' -ForEach @(
-        @{ Block = 'scriptBlockPolicyReset' }, @{ Block = 'scriptBlockClientServiceRestart' }, @{ Block = 'scriptBlockGroupPolicyUpdate' }
+        @{ Block = 'scriptBlockPolicyReset' }, @{ Block = 'scriptBlockGroupPolicyUpdate' }
         @{ Block = 'scriptBlockDeviceRestart' }, @{ Block = 'scriptBlockClientRepair' }
     ) {
         (Invoke-Block $Block @($true)).Succeeded | Should -BeTrue
@@ -223,11 +260,6 @@ Describe 'Other device scripts' {
     It 'resets the policy with flag 1' {
         (Invoke-Block scriptBlockPolicyReset @($false)).Succeeded | Should -BeTrue
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 1 -Exactly -ParameterFilter { $MethodName -eq 'ResetPolicy' -and $Arguments.uFlags -eq 1 }
-    }
-
-    It 'restarts CcmExec' {
-        (Invoke-Block scriptBlockClientServiceRestart @($false)).Succeeded | Should -BeTrue
-        Should -Invoke -ModuleName DeviceInspectorCommon Restart-Service -Times 1 -Exactly -ParameterFilter { $Name -eq 'CcmExec' }
     }
 
     It 'asks for a forced restart with the delay' {

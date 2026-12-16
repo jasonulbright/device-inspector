@@ -6,8 +6,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strServiceFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P3.Services.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    # The module does not dot-source the file yet. Load it into the module scope.
-    . (Get-Module -Name DeviceInspectorCommon) { . $args[0] } $script:strServiceFile
 
     InModuleScope DeviceInspectorCommon {
         function script:New-TestService {
@@ -229,6 +227,38 @@ Describe 'Service action on the device' {
             $objRaw = & $script:scriptBlockServiceAction $false 'Restart' @('Base') $true 1
             $objRaw.Succeeded | Should -BeFalse
             @($script:listCall) | Should -Be @('StopService Child', 'StopService Base', 'StartService Child')
+        }
+    }
+
+    It 'starts again a service whose stop completes after the wait' {
+        InModuleScope DeviceInspectorCommon {
+            $script:boolStopped = $false
+            $script:listMethod = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            Mock Start-Sleep { }
+            Mock Invoke-CimMethod { $script:listMethod.Add($MethodName); [pscustomobject]@{ ReturnValue = 0 } }
+            Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_DependentService' } { }
+            Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_Service' } {
+                # The first wait sees a stop that does not end. After it, the stop has ended.
+                if ($script:listMethod.Count -eq 0) { New-TestService 'Slow' }
+                elseif (-not $script:boolStopped) { $script:boolStopped = $true; New-TestService 'Slow' -State 'Stop Pending' }
+                elseif ($script:listMethod -contains 'StartService') { New-TestService 'Slow' }
+                else { New-TestService 'Slow' -State 'Stopped' }
+            }
+            $objRaw = & $script:scriptBlockServiceAction $false 'Restart' @('Slow') $false 0
+            $objRaw.Succeeded | Should -BeFalse
+            @($script:listMethod) | Should -Be @('StopService', 'StartService')
+        }
+    }
+
+    It 'counts return value 10 of a start as success when the service runs' {
+        InModuleScope DeviceInspectorCommon {
+            $script:boolAsked = $false
+            Mock Invoke-CimMethod { $script:boolAsked = $true; [pscustomobject]@{ ReturnValue = 10 } }
+            Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_DependentService' } { }
+            Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_Service' } {
+                if ($script:boolAsked) { New-TestService 'Late' } else { New-TestService 'Late' -State 'Stopped' }
+            }
+            (& $script:scriptBlockServiceAction $false 'Start' @('Late') $false 1).Succeeded | Should -BeTrue
         }
     }
 

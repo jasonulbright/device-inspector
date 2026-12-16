@@ -5,13 +5,7 @@ param ()
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P6.Processes.ps1'
-    $objModule = Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force -PassThru
-    # The root module does not load the file yet, so load it into the module scope.
-    . $objModule { . $args[0] } $script:strFile
-    foreach ($strName in 'Get-DeviceInspectorProcessList', 'Select-DeviceInspectorProcess', 'ConvertTo-DeviceInspectorProcessJson', 'Invoke-DeviceInspectorProcessStop', 'Invoke-DeviceInspectorProcessStart') {
-        # The file is not in the export list yet. The script block stays bound to the module, so module mocks apply.
-        Set-Item -Path ('function:script:{0}' -f $strName) -Value (& $objModule { param($n) (Get-Command -Name $n).ScriptBlock } $strName)
-    }
+    Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
     $script:objAst = [System.Management.Automation.Language.Parser]::ParseFile($script:strFile, [ref]$null, [ref]$null)
     # Processes that this test file starts. Only these are ever stopped.
     $script:listOwn = New-Object -TypeName 'System.Collections.Generic.List[object]'
@@ -261,6 +255,20 @@ Describe 'Start a process' {
             $objRaw = & $script:scriptBlockProcessStart $false 'x.exe'
             $objRaw.Succeeded | Should -BeFalse
             $objRaw.Summary | Should -Match 'return value 9'
+        }
+    }
+
+    It 'logs the program path only for <CommandLine>' -ForEach @(
+        @{ CommandLine = '"C:\Program Files\a b\tool.exe" /password=hidden'; Program = 'C:\Program Files\a b\tool.exe' }
+        @{ CommandLine = 'C:\Program Files\a b\tool.exe -p hidden'; Program = 'C:\Program Files\a b\tool.exe' }
+        @{ CommandLine = 'tool.exe hidden'; Program = 'tool.exe' }
+    ) {
+        InModuleScope DeviceInspectorCommon -Parameters @{ CommandLine = $CommandLine; Program = $Program } {
+            param($CommandLine, $Program)
+            Mock Get-CimClass { }
+            $objRaw = & $script:scriptBlockProcessStart $true $CommandLine
+            $objRaw.Steps[0] | Should -BeExactly ('Program: {0}' -f $Program)
+            $objRaw.Steps -join ' ' | Should -Not -Match 'hidden'
         }
     }
 

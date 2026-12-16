@@ -1,7 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
 # Packages, programs and application deployments (Module\DeviceInspector.P9.Deployments.ps1).
-# The file is dot-sourced into the module. No test reaches a device: the connection
-# function and the CIM cmdlets are mocked.
+# No test reaches a device: the connection function and the CIM cmdlets are mocked.
 [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingComputerNameHardcoded', '', Justification = 'Test inputs are fake device names.')]
 param ()
 
@@ -9,8 +8,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P9.Deployments.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    $objModule = Get-Module -Name DeviceInspectorCommon
-    . $objModule { . $args[0] } $script:strFile
 
     InModuleScope DeviceInspectorCommon {
         function script:New-TestApplication {
@@ -217,6 +214,69 @@ Describe 'Program rerun on the device' {
             Mock Set-CimInstance { $script:listWrite.Add($Property.Clone()) }
             Mock Get-ChildItem { }
             Mock Invoke-CimMethod { [pscustomobject]@{ ReturnValue = 0 } }
+            # The policy shows what the block wrote last.
+            Mock Get-CimInstance {
+                $objPolicy = New-TestPolicy
+                if ($script:listWrite.Count -gt 0) {
+                    $objPolicy.ADV_RepeatRunBehavior = $script:listWrite[$script:listWrite.Count - 1].ADV_RepeatRunBehavior
+                }
+                $objPolicy
+            } -ParameterFilter { $ClassName -eq 'CCM_SoftwareDistribution' }
+            # The saved record of the old values, in place of the registry.
+            Mock Test-Path { $script:hashtableRecord.Count -gt 0 } -ParameterFilter { $LiteralPath -like '*DeviceInspector*' }
+            Mock New-Item { }
+            Mock New-ItemProperty { $script:hashtableRecord[$Name] = $Value }
+            Mock Get-ItemProperty { [pscustomobject]$script:hashtableRecord } -ParameterFilter { $LiteralPath -like '*DeviceInspector*' }
+            Mock Remove-Item { $script:hashtableRecord = @{} } -ParameterFilter { $LiteralPath -like '*DeviceInspector*' }
+            Mock Register-ScheduledTask { }
+            Mock Unregister-ScheduledTask { }
+        }
+    }
+
+    BeforeEach {
+        InModuleScope DeviceInspectorCommon {
+            $script:hashtableRecord = @{}
+        }
+    }
+
+    It 'saves the old values and registers a restore task before the change' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CimInstance { [pscustomobject]@{ ScheduledMessageID = 'XYZ20000-XYZ00001-AAAAAAAA' } } -ParameterFilter { $ClassName -eq 'CCM_Scheduler_ScheduledMessage' }
+            $script:listWrite = New-Object -TypeName 'System.Collections.Generic.List[object]'
+            $script:strSaved = ''
+            Mock Set-CimInstance {
+                if ($script:listWrite.Count -eq 0) { $script:strSaved = [string]$script:hashtableRecord.RepeatRunBehavior }
+                $script:listWrite.Add($Property.Clone())
+            }
+            $null = & $script:scriptBlockChangeProgramRerun $false 'XYZ00001' 'Run' 0
+            $script:strSaved | Should -Be 'RerunNever'
+            $script:hashtableRecord.Count | Should -Be 0
+            Should -Invoke Register-ScheduledTask -Times 1 -Exactly
+            Should -Invoke Unregister-ScheduledTask -Times 1 -Exactly
+        }
+    }
+
+    It 'keeps the record of another session and changes nothing when it cannot make its own' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CimInstance { [pscustomobject]@{ ScheduledMessageID = 'XYZ20000-XYZ00001-AAAAAAAA' } } -ParameterFilter { $ClassName -eq 'CCM_Scheduler_ScheduledMessage' }
+            Mock New-Item { throw 'A key in this path already exists.' }
+            $script:listWrite = New-Object -TypeName 'System.Collections.Generic.List[object]'
+            $objRaw = & $script:scriptBlockChangeProgramRerun $false 'XYZ00001' 'Run' 0
+            $objRaw.Succeeded | Should -BeFalse
+            Should -Invoke Set-CimInstance -Times 0 -Exactly
+            Should -Invoke Remove-Item -Times 0 -Exactly
+        }
+    }
+
+    It 'refuses while a new saved record exists' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CimInstance { [pscustomobject]@{ ScheduledMessageID = 'XYZ20000-XYZ00001-AAAAAAAA' } } -ParameterFilter { $ClassName -eq 'CCM_Scheduler_ScheduledMessage' }
+            $script:listWrite = New-Object -TypeName 'System.Collections.Generic.List[object]'
+            $script:hashtableRecord = @{ SavedAt = [datetime]::UtcNow.ToString('o') }
+            $objRaw = & $script:scriptBlockChangeProgramRerun $false 'XYZ00001' 'Run' 0
+            $objRaw.Succeeded | Should -BeFalse
+            $objRaw.Summary | Should -Match 'Nothing changed'
+            Should -Invoke Set-CimInstance -Times 0 -Exactly
         }
     }
 
@@ -284,6 +344,12 @@ Describe 'Program rerun on the device' {
 }
 
 Describe 'Deployment policy value' {
+    It 'refuses the command line' {
+        InModuleScope DeviceInspectorCommon {
+            { Set-DeviceInspectorDeploymentPolicyValue -ComputerName 'WS01' -AdvertisementId 'XYZ20000' -PackageId 'XYZ00001' -ProgramId 'Run' -PropertyName 'PRG_CommandLine' -Value 'cmd /c exit 0' } | Should -Throw
+        }
+    }
+
     It 'writes nothing in a dry run and refuses a value of the wrong type' {
         InModuleScope DeviceInspectorCommon {
             Mock Get-CimInstance { New-TestPolicy }
@@ -329,6 +395,25 @@ Describe 'Public change functions' {
         InModuleScope DeviceInspectorCommon {
             Get-DeviceInspectorDeploymentLogName -Kind Application | Should -Contain 'AppEnforce.log'
             Get-DeviceInspectorDeploymentLogName -Kind Program | Should -Contain 'execmgr.log'
+        }
+    }
+}
+
+Describe 'Secrets in the program rows' {
+    It 'masks password arguments and leaves out the task sequence' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-ChildItem { }
+            Mock Get-CimInstance { } -ParameterFilter { $ClassName -eq 'CCM_Program' }
+            Mock Get-CimInstance {
+                New-CimInstance -ClientOnly -ClassName 'CCM_TaskSequence' -Property @{
+                    PKG_PackageID = 'XYZ00001'; PRG_ProgramID = '*'; TS_Sequence = '<step>secret-one</step>'
+                    PRG_CommandLine = 'setup.exe /password=secret-two /q PWD="secret three" -token secret-four'
+                }
+            } -ParameterFilter { $ClassName -eq 'CCM_SoftwareDistribution' }
+            $objRaw = & $script:scriptBlockReadDeployedProgram
+            ($objRaw.Items | ConvertTo-Json -Depth 4) | Should -Not -Match 'secret-one|secret-two|secret three|secret-four'
+            $objRaw.Items[0].CommandLine | Should -Be 'setup.exe /password=******** /q PWD=******** -token ********'
+            $objRaw.Items[0].Policy.PRG_CommandLine | Should -Be $objRaw.Items[0].CommandLine
         }
     }
 }
