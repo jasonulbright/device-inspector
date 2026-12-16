@@ -682,6 +682,7 @@ function Invoke-CacheList {
         finally { $State.Done = $true }
     } -OnDone {
         param($State)
+        Update-StatusBarSummary
         if ($State.ErrorMsg) {
             Write-ErrorLog ('Cache: the read failed: {0}' -f $State.ErrorMsg)
             Add-LogLine 'Cache: the read failed. The log file has the reason.'
