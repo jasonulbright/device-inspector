@@ -116,6 +116,23 @@ Describe 'Deployed program read' {
             $objRaw.Items[2].Source | Should -Be 'Client SDK'
         }
     }
+
+    It 'gives no date for the 1970 epoch of a program with no expiry or last run' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CimInstance {
+                # The device writes the epoch as its local clock time with +000, and Get-CimInstance reads that as UTC.
+                $datetimeClock = [datetime]::new(1970, 1, 1, 0, 0, 0, [System.DateTimeKind]::Utc).ToLocalTime()
+                $datetimeEpoch = [datetime]::SpecifyKind($datetimeClock, [System.DateTimeKind]::Utc).ToLocalTime()
+                [pscustomobject]@{ PackageID = 'XYZ00002'; ProgramID = 'Only'; LastRunTime = $datetimeEpoch; ActivationTime = $datetimeEpoch; ExpirationTime = $datetimeEpoch }
+            } -ParameterFilter { $ClassName -eq 'CCM_Program' }
+            Mock Get-CimInstance { } -ParameterFilter { $ClassName -ne 'CCM_Program' }
+            Mock Get-ChildItem { }
+            $objRow = @((& $script:scriptBlockReadDeployedProgram).Items)[0]
+            $objRow.LastRunTime | Should -Be ''
+            $objRow.Available | Should -Be ''
+            $objRow.Expires | Should -Be ''
+        }
+    }
 }
 
 Describe 'Select-DeviceInspectorDeployment' {

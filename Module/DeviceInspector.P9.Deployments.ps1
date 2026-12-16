@@ -108,7 +108,12 @@ $script:scriptBlockReadDeployedProgram = {
         if ($null -eq $objValue) {
             return ''
         }
-        return [datetime]::SpecifyKind(([datetime]$objValue).ToUniversalTime(), [System.DateTimeKind]::Local).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+        $datetimeValue = [datetime]::SpecifyKind(([datetime]$objValue).ToUniversalTime(), [System.DateTimeKind]::Local).ToUniversalTime()
+        # CCM_Program gives the 1970 epoch for a program with no expiry or no last run.
+        if ($datetimeValue.Year -le 1970) {
+            return ''
+        }
+        return $datetimeValue.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
     }
 
     # The newest run of one program in the execution history of the computer, or $null.
