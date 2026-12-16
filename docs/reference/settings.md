@@ -25,6 +25,8 @@ Write access for your account to the folder of the script.
 | Site code | **Options** (read-only when the launcher chose a site) | `SiteCode` | Empty, or `SUITE_CM_SITECODE`. Required when an SMS Provider is set. | **OK** in Options | The site, or `DeviceInspector.prefs.json` with no site |
 | Last device | The device box | `LastDevice` | Empty | **Inspect** | The site, or `DeviceInspector.prefs.json` with no site |
 | Site Only | **Site Only** | `SiteOnly` | `false` | **Inspect** | `DeviceInspector.prefs.json` |
+| Service filter | The filter box of the **Services** page | `ServiceFilter` | Empty | When the box loses the focus | `DeviceInspector.prefs.json` |
+| Hide Task Sequences | The check box of the **Deployments** page | `HideTaskSequence` | `false` | At once | `DeviceInspector.prefs.json` |
 
 ### Window state
 
@@ -32,7 +34,7 @@ Write access for your account to the folder of the script.
 |---|---|
 | `Width`, `Height`, `Left`, `Top` | The size and the position of the window. |
 | `Maximized` | `true` when the window was maximized. |
-| `ActiveView` | `Device`, `Applications`, `Updates`, `Collections` or `Problems`. The window opens on this panel. |
+| `ActiveView` | The name of a view in the sidebar, for example `Device` or `Services`. The window opens on this view. |
 
 ### Environment variables
 
@@ -53,7 +55,7 @@ With no site chosen, a value that is saved in `DeviceInspector.prefs.json` and i
 
 ## Limits
 
-The status of the filter boxes of the Applications panel is not saved.
+The tool does not save the filter boxes of the Applications, Baselines, Processes and Deployments views.
 
 ## Troubleshooting
 
