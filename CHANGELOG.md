@@ -9,6 +9,27 @@ All notable changes to Device Inspector are documented in this file.
 - Logs panel: list the client logs of the inspected device and read the last lines of one log, with the type, the component and the text of each error code. It reads only.
 - Cache panel: list the content in the client cache of the inspected device, with the cache location and size.
 - Delete from Cache, behind Enable Actions: delete one cache item through the client, never forced. Content that persists in the cache or is in use is not deleted.
+- Module functions without pages for Windows services: list them, start, stop, restart and set the start type, with a dry run.
+- Module functions for client actions: policy, inventory, software update cycles, policy reset, restarts, gpupdate for the computer and client repair, with a dry run and the action history of a device.
+- Module functions for processes: list, stop and start, with a dry run. A critical Windows process is not stopped.
+- Module functions for compliance baselines: list, read the report and start an evaluation.
+- Module functions for device data: the hardware of the device, client events, power settings, collection variable names, and read and change of client agent settings.
+- Module functions for deployments: list the deployed applications and programs, install, uninstall, repair or cancel an application, run a program again and start an application evaluation.
+- Module functions for client health: the report of the client health check, the installed components and read-only client checks.
+- Module functions for WinRM: test it, turn it on over DCOM on a device that has none, and put the earlier state back.
+- Module functions for applications of a user: list them, install or uninstall as the signed-in user, and send or take back an application request.
+- Module functions for remote control: find the viewer, read the policy of the device and start the viewer, with a dry run.
+- Module functions for the execution history: list the entries, delete entries and put deleted entries back.
+- Module function for the group policy result of a device as an HTML report.
+- Module function for the resource record that the site holds for a device.
+- Module functions for the status messages of a device.
+- Module functions for WMI: browse namespaces, classes and instances, and run named queries. A class of the Windows Installer provider, such as Win32_Product, is not read, because a read of it can repair installed products.
+- Module functions for software updates: list, install the selected, required or mandatory updates, wait, read the update status and open a remote console.
+- Module functions for maintenance windows: list them with a calendar, create and delete a local window and put a deleted window back. A delete that leaves no window, and a restore of a window that is open, give a warning.
+
+### Changed
+
+- The agent setting change restarts the SMS Agent Host service with the same code as the service restart.
 
 ### Fixed
 
