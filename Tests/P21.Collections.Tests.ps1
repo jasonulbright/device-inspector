@@ -137,7 +137,7 @@ Describe 'P21 site functions' {
 Describe 'P20 and P21 guard' {
     It 'changes a device only in a device script block' {
         $arrChange = @('Invoke-CimMethod', 'Remove-CimInstance', 'Set-CimInstance', 'Restart-Service', 'Stop-Service', 'Start-Process', 'Set-ItemProperty', 'Remove-ItemProperty', 'Remove-Item', 'Invoke-Command')
-        $arrFile = @(Get-ChildItem -LiteralPath $script:strModuleFolder -Filter 'DeviceInspector.P2[01].*.ps1' | ForEach-Object { $_.Name })
+        $arrFile = @(Get-ChildItem -LiteralPath $script:strModuleFolder -Filter '*.ps1' | Where-Object { $_.Name -like 'DeviceInspector.P2[01].*' } | ForEach-Object { $_.Name })
         $arrFile.Count | Should -BeGreaterThan 3
         foreach ($strFile in $arrFile) {
             $objAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path -Path $script:strModuleFolder -ChildPath $strFile), [ref]$null, [ref]$null)
