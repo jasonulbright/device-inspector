@@ -132,7 +132,7 @@ Describe 'Agent setting with a restart' {
         $objResult = Invoke-InModule -ScriptBlock { Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' -RestartAgent }
         $objResult.Succeeded | Should -BeTrue
         $objResult.Steps | Should -Be @('False|HttpsPort|8443', 'False|Restart|CcmExec|True|60')
-        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter { $ScriptBlock -eq $script:scriptBlockServiceAction }
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter { $ScriptBlock.ToString() -match 'Win32_DependentService' }
     }
 
     It 'does not restart when the write failed' {
