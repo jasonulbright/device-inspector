@@ -118,11 +118,35 @@ Describe 'Set-DeviceInspectorAgentSetting' {
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 0 -Exactly
     }
 
-    It 'sends the dry run flag <DryRun> first, then name, value and restart' -ForEach @(@{ DryRun = $true }, @{ DryRun = $false }) {
+    It 'sends the dry run flag <DryRun> first, then name and value' -ForEach @(@{ DryRun = $true }, @{ DryRun = $false }) {
         Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @(($ArgumentList -join '|')) } }
         $objResult = Invoke-InModule -ScriptBlock { param($d) Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' -DryRun:$d } -Parameters @{ d = $DryRun }
-        $objResult.Steps[0] | Should -Be ('{0}|HttpsPort|8443|False' -f $DryRun)
+        $objResult.Steps[0] | Should -Be ('{0}|HttpsPort|8443' -f $DryRun)
         $objResult.Action | Should -Be 'Agent setting HttpsPort'
+    }
+}
+
+Describe 'Agent setting with a restart' {
+    It 'restarts CcmExec with the block of the services file after the write' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @((@($ArgumentList | ForEach-Object { @($_) -join ',' }) -join '|')) } }
+        $objResult = Invoke-InModule -ScriptBlock { Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' -RestartAgent }
+        $objResult.Succeeded | Should -BeTrue
+        $objResult.Steps | Should -Be @('False|HttpsPort|8443', 'False|Restart|CcmExec|True|60')
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter { $ScriptBlock.ToString() -match 'Win32_DependentService' }
+    }
+
+    It 'does not restart when the write failed' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $false; Summary = 'no'; Steps = @() } }
+        $objResult = Invoke-InModule -ScriptBlock { Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' -RestartAgent }
+        $objResult.Succeeded | Should -BeFalse
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly
+    }
+
+    It 'fails when the service does not restart' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = ($ArgumentList[1] -ne 'Restart'); Summary = 'ok'; Steps = @() } }
+        $objResult = Invoke-InModule -ScriptBlock { Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' -RestartAgent }
+        $objResult.Succeeded | Should -BeFalse
+        $objResult.Summary | Should -Be 'ok The SMS Agent Host service did not restart. Check the service.'
     }
 }
 
@@ -130,11 +154,11 @@ Describe 'Agent setting change block' {
     BeforeAll {
         # The block runs here against mocks. Nothing on this computer is read or written.
         function Invoke-ChangeBlock {
-            param([bool]$DryRun, [string]$Name, [string]$Value, [bool]$Restart)
+            param([bool]$DryRun, [string]$Name, [string]$Value)
             Invoke-InModule -ScriptBlock {
-                param($d, $n, $v, $r)
-                & $script:scriptBlockAgentSettingChange $d $n $v $r
-            } -Parameters @{ d = $DryRun; n = $Name; v = $Value; r = $Restart }
+                param($d, $n, $v)
+                & $script:scriptBlockAgentSettingChange $d $n $v
+            } -Parameters @{ d = $DryRun; n = $Name; v = $Value }
         }
     }
 
@@ -142,39 +166,31 @@ Describe 'Agent setting change block' {
         $script:intP8Port = 443
         Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ HttpsPort = $script:intP8Port } }
         Mock -ModuleName DeviceInspectorCommon Set-ItemProperty { $script:intP8Port = $Value }
-        Mock -ModuleName DeviceInspectorCommon Restart-Service { }
-        Mock -ModuleName DeviceInspectorCommon Get-Service {
-            $objService = [pscustomobject]@{}
-            $objService | Add-Member -MemberType ScriptMethod -Name WaitForStatus -Value { param($a, $b) $null = $a, $b }
-            $objService
-        }
     }
 
     It 'writes nothing in a dry run' {
-        $objResult = Invoke-ChangeBlock -DryRun $true -Name HttpsPort -Value '8443' -Restart $true
+        $objResult = Invoke-ChangeBlock -DryRun $true -Name HttpsPort -Value '8443'
         $objResult.Succeeded | Should -BeTrue
-        $objResult.Steps -join ' ' | Should -BeLike '*would set HttpsPort from "443" to "8443"*would restart*'
+        $objResult.Steps -join ' ' | Should -BeLike '*would set HttpsPort from "443" to "8443"*'
         Should -Invoke -ModuleName DeviceInspectorCommon Set-ItemProperty -Times 0 -Exactly
-        Should -Invoke -ModuleName DeviceInspectorCommon Restart-Service -Times 0 -Exactly
     }
 
-    It 'writes, reads again and restarts when asked' {
-        $objResult = Invoke-ChangeBlock -DryRun $false -Name HttpsPort -Value '8443' -Restart $true
+    It 'writes and reads again' {
+        $objResult = Invoke-ChangeBlock -DryRun $false -Name HttpsPort -Value '8443'
         $objResult.Succeeded | Should -BeTrue
         $objResult.Summary | Should -Be 'HttpsPort is "8443".'
         Should -Invoke -ModuleName DeviceInspectorCommon Set-ItemProperty -Times 1 -Exactly
-        Should -Invoke -ModuleName DeviceInspectorCommon Restart-Service -Times 1 -Exactly
     }
 
     It 'skips the write when the value is already set' {
-        $objResult = Invoke-ChangeBlock -DryRun $false -Name HttpsPort -Value '443' -Restart $false
+        $objResult = Invoke-ChangeBlock -DryRun $false -Name HttpsPort -Value '443'
         $objResult.Succeeded | Should -BeTrue
         Should -Invoke -ModuleName DeviceInspectorCommon Set-ItemProperty -Times 0 -Exactly
     }
 
     It 'fails when the client does not keep the value' {
         Mock -ModuleName DeviceInspectorCommon Set-ItemProperty { }
-        $objResult = Invoke-ChangeBlock -DryRun $false -Name HttpsPort -Value '8443' -Restart $false
+        $objResult = Invoke-ChangeBlock -DryRun $false -Name HttpsPort -Value '8443'
         $objResult.Succeeded | Should -BeFalse
         $objResult.Summary | Should -BeLike '*did not keep*'
     }
@@ -197,20 +213,20 @@ Describe 'Agent setting change block' {
             $objManager = [pscustomobject]@{ Info = $objInfo }
             $objManager | Add-Member -MemberType ScriptMethod -Name GetCacheInfo -Value { $this.Info } -PassThru
         } -ParameterFilter { $ComObject -eq 'UIResource.UIResourceMgr' }
-        $objResult = Invoke-ChangeBlock -DryRun $false -Name CachePath -Value $Value -Restart $false
+        $objResult = Invoke-ChangeBlock -DryRun $false -Name CachePath -Value $Value
         $objResult.Succeeded | Should -BeTrue
         $script:strP8Given | Should -Be $Given
     }
 
     It 'does not accept a doubled cache folder as the wanted path' {
         Mock -ModuleName DeviceInspectorCommon Get-CimInstance { [pscustomobject]@{ Location = 'C:\Windows\ccmcache\ccmcache' } }
-        $objResult = Invoke-ChangeBlock -DryRun $true -Name CachePath -Value 'C:\Windows\ccmcache' -Restart $false
+        $objResult = Invoke-ChangeBlock -DryRun $true -Name CachePath -Value 'C:\Windows\ccmcache'
         $objResult.Steps -join ' ' | Should -BeLike '*would set CachePath*'
     }
 
     It 'puts the raw reason in Detail when the write fails' {
         Mock -ModuleName DeviceInspectorCommon Set-ItemProperty { throw 'raw reason' }
-        $objResult = Invoke-ChangeBlock -DryRun $false -Name HttpsPort -Value '8443' -Restart $false
+        $objResult = Invoke-ChangeBlock -DryRun $false -Name HttpsPort -Value '8443'
         $objResult.Succeeded | Should -BeFalse
         $objResult.Summary | Should -Not -BeLike '*raw reason*'
         $objResult.Detail -join ' ' | Should -BeLike '*raw reason*'

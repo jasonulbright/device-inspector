@@ -659,6 +659,93 @@ function Invoke-ActionDeviceScript {
     }
 }
 
+function Invoke-ActionDeviceRead {
+    # .SYNOPSIS
+    # Runs one read script block on the device and shapes its output.
+    #
+    # .DESCRIPTION
+    # A connection failure becomes a result with no items and a text in Problems.
+    # The exception text goes to ProblemDetail only.
+    #
+    # .PARAMETER ComputerName
+    # The device name.
+    #
+    # .PARAMETER ScriptBlock
+    # A read script block that returns Items, Problems and ProblemDetail.
+    #
+    # .PARAMETER ArgumentList
+    # The arguments of the script block.
+    #
+    # .PARAMETER Credential
+    # An optional credential for the WinRM connection.
+    #
+    # .EXAMPLE
+    # Invoke-ActionDeviceRead -ComputerName 'WS01' -ScriptBlock $script:scriptBlockReadDeployedProgram
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [pscustomobject] Properties: ComputerName, ReadAt, Items, Problems, ProblemDetail.
+    #
+    # .NOTES
+    # PRIVATE/INTERNAL HELPER. Not part of the public API surface. Parameters,
+    # return shape, and positional contract may change without notice.
+    #
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261215.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([pscustomobject])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [string]$ComputerName,
+
+        [Parameter(Mandatory = $true)]
+        [scriptblock]$ScriptBlock,
+
+        [Parameter(Mandatory = $false)]
+        [object[]]$ArgumentList = @(),
+
+        [Parameter(Mandatory = $false)]
+        [System.Management.Automation.PSCredential]$Credential
+    )
+
+    process {
+        $hashtableInvoke = @{
+            ComputerName = $ComputerName
+            ScriptBlock  = $ScriptBlock
+            ArgumentList = $ArgumentList
+        }
+        if ($PSBoundParameters.ContainsKey('Credential')) {
+            $hashtableInvoke['Credential'] = $Credential
+        }
+        $arrItem = @()
+        $arrProblem = @()
+        $arrDetail = @()
+        try {
+            $objRaw = @(Invoke-ActionDeviceScript @hashtableInvoke) | Select-Object -Last 1
+            if ($null -eq $objRaw) {
+                $arrProblem = @('The device returned no result.')
+            } else {
+                $arrItem = @($objRaw.Items | Where-Object { $null -ne $_ })
+                $arrProblem = @($objRaw.Problems | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+                $arrDetail = @($objRaw.ProblemDetail | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+            }
+        } catch {
+            $arrProblem = @('Cannot read {0}. The log file has the reason.' -f $ComputerName)
+            $arrDetail = @([string]$_.Exception.Message)
+        }
+        [pscustomobject]@{
+            ComputerName  = $ComputerName
+            ReadAt        = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+            Items         = [object[]]$arrItem
+            Problems      = [string[]]$arrProblem
+            ProblemDetail = [string[]]$arrDetail
+        }
+    }
+}
+
 function New-DeviceInspectorActionRecord {
     # .SYNOPSIS
     # Builds the result object that every action returns, or a start record.

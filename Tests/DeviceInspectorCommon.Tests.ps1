@@ -1151,7 +1151,25 @@ Describe 'Module surface' {
                 'Get-DeviceInspectorClientEvent', 'Get-DeviceInspectorAgentSetting', 'Set-DeviceInspectorAgentSetting', 'Get-DeviceInspectorPowerSetting',
                 'Get-DeviceInspectorCollectionVariable', 'Get-DeviceInspectorDeployedApplication', 'Get-DeviceInspectorDeployedProgram', 'Get-DeviceInspectorInstalledProductDetail',
                 'Select-DeviceInspectorDeployment', 'Get-DeviceInspectorDeploymentLogName', 'Invoke-DeviceInspectorDeploymentAction', 'Invoke-DeviceInspectorProgramRerun',
-                'Set-DeviceInspectorDeploymentPolicyValue', 'Invoke-DeviceInspectorApplicationEvaluation'
+                'Set-DeviceInspectorDeploymentPolicyValue', 'Invoke-DeviceInspectorApplicationEvaluation',
+                'ConvertTo-DeviceInspectorClientCheckRow', 'Get-DeviceInspectorClientCheck', 'ConvertTo-DeviceInspectorHealthStatus', 'ConvertFrom-DeviceInspectorCcmEvalReport',
+                'ConvertTo-DeviceInspectorComponentRow', 'Get-DeviceInspectorHealth', 'ConvertTo-DeviceInspectorHealthJson',
+                'Test-DeviceInspectorWinRm', 'Get-DeviceInspectorWinRmState', 'Enable-DeviceInspectorWinRm', 'Restore-DeviceInspectorWinRm',
+                'Get-DeviceInspectorSignedInUser', 'Get-DeviceInspectorUserApplication', 'Invoke-DeviceInspectorUserApplicationAction', 'Invoke-DeviceInspectorUserApplicationRequest',
+                'Get-DeviceInspectorRemoteViewer', 'Get-DeviceInspectorRemoteControlStatus', 'Start-DeviceInspectorRemoteControl', 'Get-DeviceInspectorRemoteControlLastLaunch',
+                'Get-DeviceInspectorExecutionHistory', 'Select-DeviceInspectorExecutionHistory', 'ConvertTo-DeviceInspectorExecutionHistoryJson', 'Resolve-DeviceInspectorExecutionHistoryUser',
+                'Get-DeviceInspectorExecutionHistoryBackup', 'Remove-DeviceInspectorExecutionHistory', 'Restore-DeviceInspectorExecutionHistory',
+                'Get-DeviceInspectorGpResult',
+                'Get-DeviceInspectorResourceRecord',
+                'Get-DeviceInspectorStatusMessage', 'Get-DeviceInspectorStatusMessageDetail',
+                'Get-DeviceInspectorAdhocQuery', 'Invoke-DeviceInspectorAdhocQuery', 'Get-DeviceInspectorWmiNamespace', 'Get-DeviceInspectorWmiClass',
+                'Get-DeviceInspectorWmiInstance', 'Get-DeviceInspectorWmiInstanceDetail', 'Get-DeviceInspectorWmiSnippet', 'ConvertTo-DeviceInspectorWmiJson',
+                'Get-DeviceInspectorSoftwareUpdate', 'Select-DeviceInspectorSoftwareUpdate', 'ConvertTo-DeviceInspectorSoftwareUpdateJson', 'Install-DeviceInspectorSoftwareUpdate',
+                'Wait-DeviceInspectorSoftwareUpdate', 'Get-DeviceInspectorUpdateStatus', 'Select-DeviceInspectorUpdateStatus', 'Get-DeviceInspectorSoftwareUpdateLogName',
+                'Open-DeviceInspectorRemoteConsole',
+                'ConvertFrom-DeviceInspectorSchedule', 'ConvertTo-DeviceInspectorScheduleToken', 'Get-DeviceInspectorScheduleOccurrence', 'Get-DeviceInspectorServiceWindow',
+                'Get-DeviceInspectorServiceWindowCalendar', 'New-DeviceInspectorServiceWindow', 'Remove-DeviceInspectorServiceWindow', 'Get-DeviceInspectorServiceWindowBackup',
+                'Restore-DeviceInspectorServiceWindow'
             ) | Sort-Object)
     }
 

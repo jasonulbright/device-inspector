@@ -114,6 +114,84 @@
         'Invoke-DeviceInspectorProgramRerun'
         'Set-DeviceInspectorDeploymentPolicyValue'
         'Invoke-DeviceInspectorApplicationEvaluation'
+
+        # Client health
+        'ConvertTo-DeviceInspectorClientCheckRow'
+        'Get-DeviceInspectorClientCheck'
+        'ConvertTo-DeviceInspectorHealthStatus'
+        'ConvertFrom-DeviceInspectorCcmEvalReport'
+        'ConvertTo-DeviceInspectorComponentRow'
+        'Get-DeviceInspectorHealth'
+        'ConvertTo-DeviceInspectorHealthJson'
+
+        # WinRM
+        'Test-DeviceInspectorWinRm'
+        'Get-DeviceInspectorWinRmState'
+        'Enable-DeviceInspectorWinRm'
+        'Restore-DeviceInspectorWinRm'
+
+        # Applications of a user
+        'Get-DeviceInspectorSignedInUser'
+        'Get-DeviceInspectorUserApplication'
+        'Invoke-DeviceInspectorUserApplicationAction'
+        'Invoke-DeviceInspectorUserApplicationRequest'
+
+        # Remote control
+        'Get-DeviceInspectorRemoteViewer'
+        'Get-DeviceInspectorRemoteControlStatus'
+        'Start-DeviceInspectorRemoteControl'
+        'Get-DeviceInspectorRemoteControlLastLaunch'
+
+        # Execution history
+        'Get-DeviceInspectorExecutionHistory'
+        'Select-DeviceInspectorExecutionHistory'
+        'ConvertTo-DeviceInspectorExecutionHistoryJson'
+        'Resolve-DeviceInspectorExecutionHistoryUser'
+        'Get-DeviceInspectorExecutionHistoryBackup'
+        'Remove-DeviceInspectorExecutionHistory'
+        'Restore-DeviceInspectorExecutionHistory'
+
+        # GP result
+        'Get-DeviceInspectorGpResult'
+
+        # Resource record
+        'Get-DeviceInspectorResourceRecord'
+
+        # Status messages
+        'Get-DeviceInspectorStatusMessage'
+        'Get-DeviceInspectorStatusMessageDetail'
+
+        # WMI browser and named queries
+        'Get-DeviceInspectorAdhocQuery'
+        'Invoke-DeviceInspectorAdhocQuery'
+        'Get-DeviceInspectorWmiNamespace'
+        'Get-DeviceInspectorWmiClass'
+        'Get-DeviceInspectorWmiInstance'
+        'Get-DeviceInspectorWmiInstanceDetail'
+        'Get-DeviceInspectorWmiSnippet'
+        'ConvertTo-DeviceInspectorWmiJson'
+
+        # Software updates
+        'Get-DeviceInspectorSoftwareUpdate'
+        'Select-DeviceInspectorSoftwareUpdate'
+        'ConvertTo-DeviceInspectorSoftwareUpdateJson'
+        'Install-DeviceInspectorSoftwareUpdate'
+        'Wait-DeviceInspectorSoftwareUpdate'
+        'Get-DeviceInspectorUpdateStatus'
+        'Select-DeviceInspectorUpdateStatus'
+        'Get-DeviceInspectorSoftwareUpdateLogName'
+        'Open-DeviceInspectorRemoteConsole'
+
+        # Maintenance windows
+        'ConvertFrom-DeviceInspectorSchedule'
+        'ConvertTo-DeviceInspectorScheduleToken'
+        'Get-DeviceInspectorScheduleOccurrence'
+        'Get-DeviceInspectorServiceWindow'
+        'Get-DeviceInspectorServiceWindowCalendar'
+        'New-DeviceInspectorServiceWindow'
+        'Remove-DeviceInspectorServiceWindow'
+        'Get-DeviceInspectorServiceWindowBackup'
+        'Restore-DeviceInspectorServiceWindow'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()

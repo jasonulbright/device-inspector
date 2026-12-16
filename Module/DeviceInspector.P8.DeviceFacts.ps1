@@ -363,8 +363,7 @@ $script:scriptBlockAgentSettingChange = {
     param (
         [Parameter(Mandatory = $true)][bool]$DryRun,
         [Parameter(Mandatory = $true)][string]$Name,
-        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value,
-        [Parameter(Mandatory = $true)][bool]$RestartAgent
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value
     )
 
     $ErrorActionPreference = 'Stop'
@@ -423,9 +422,6 @@ $script:scriptBlockAgentSettingChange = {
         if ($boolChange) {
             $listStep.Add(('Dry run: would set {0} from "{1}" to "{2}".' -f $Name, $strBefore, $Value))
         }
-        if ($RestartAgent) {
-            $listStep.Add('Dry run: would restart the SMS Agent Host service (CcmExec).')
-        }
         return & $scriptBlockResult $true ('Dry run: {0} is "{1}". Nothing changed.' -f $Name, $strBefore)
     }
 
@@ -457,17 +453,6 @@ $script:scriptBlockAgentSettingChange = {
         $listStep.Add(('{0} now reads "{1}".' -f $Name, $strAfter))
         if (-not (& $scriptBlockSame $strAfter)) {
             return & $scriptBlockResult $false ('The client did not keep the new value of {0}.' -f $Name)
-        }
-    }
-
-    if ($RestartAgent) {
-        try {
-            Restart-Service -Name CcmExec -Force -WarningAction SilentlyContinue
-            (Get-Service -Name CcmExec).WaitForStatus('Running', [timespan]::FromSeconds(120))
-            $listStep.Add('Restarted the SMS Agent Host service (CcmExec).')
-        } catch {
-            $listDetail.Add(('Restart: {0}' -f $_.Exception.Message))
-            return & $scriptBlockResult $false ('{0} is "{1}", but the SMS Agent Host service did not restart. Check the service.' -f $Name, $strAfter)
         }
     }
     & $scriptBlockResult $true ('{0} is "{1}".' -f $Name, $strAfter)
@@ -825,13 +810,26 @@ function Set-DeviceInspectorAgentSetting {
             Action       = 'Agent setting {0}' -f $Name
             ComputerName = $ComputerName
             ScriptBlock  = $script:scriptBlockAgentSettingChange
-            ArgumentList = @($Name, $Value, $RestartAgent.IsPresent)
+            ArgumentList = @($Name, $Value)
             DryRun       = $DryRun
         }
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableAction['Credential'] = $Credential
         }
-        Invoke-ActionOnDevice @hashtableAction
+        $objRecord = Invoke-ActionOnDevice @hashtableAction
+        if ($RestartAgent -and $objRecord.Succeeded) {
+            # The restart of the services file, so each way to restart CcmExec does the same.
+            $hashtableAction['ScriptBlock'] = $script:scriptBlockServiceAction
+            $hashtableAction['ArgumentList'] = @('Restart', [string[]]@('CcmExec'), $true, 60)
+            $objRestart = Invoke-ActionOnDevice @hashtableAction
+            $objRecord.Steps = [string[]](@($objRecord.Steps) + @($objRestart.Steps))
+            $objRecord.Detail = [string[]](@($objRecord.Detail) + @($objRestart.Detail))
+            if (-not $objRestart.Succeeded) {
+                $objRecord.Succeeded = $false
+                $objRecord.Summary = '{0} The SMS Agent Host service did not restart. Check the service.' -f $objRecord.Summary
+            }
+        }
+        $objRecord
     }
 }
 
