@@ -468,27 +468,6 @@
       "description": "Shows the software update source and content version of the client.",
       "changes": false,
       "disruptive": false
-    },
-    {
-      "path": "SCCM-DP/Check and enable LEDBAT.ps1",
-      "category": "SCCM-DP",
-      "description": "Sets the LEDBAT congestion provider for HTTP and HTTPS on a distribution point.",
-      "changes": true,
-      "disruptive": false
-    },
-    {
-      "path": "SCCM-DP/Validate distribution point content now.ps1",
-      "category": "SCCM-DP",
-      "description": "Starts the content validation task of a distribution point.",
-      "changes": true,
-      "disruptive": false
-    },
-    {
-      "path": "SCCM-DP/Check WSUS services.ps1",
-      "category": "SCCM-DP",
-      "description": "Starts the stopped services of a software update point and requests a start of the WSUS Control Manager.",
-      "changes": true,
-      "disruptive": false
     }
   ]
 }
