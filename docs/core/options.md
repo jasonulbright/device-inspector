@@ -56,8 +56,8 @@ The first start after an update copies the old data of the site into the site fo
 ### Set the client reinstall values
 
 1. Select **Client Reinstall**.
-2. Select **Use PKI Certificate (/UsePKICert)** or **Skip the CRL Check (/NoCRLCheck)** to add the switch.
-3. Enter a value in **Management Point (/mp)**, **Source Folder (/source)** or **Site Code (SMSSITECODE)** to replace the value of the device.
+2. Select **Use PKI Certificate** to add the /UsePKICert switch, or **Skip the CRL Check** to add the /NoCRLCheck switch.
+3. Enter a value in **Management Point** (/mp), **Source Folder** (/source) or **Site Code (SMSSITECODE)** to replace the value of the device.
 4. In **Further Switches and Properties**, enter other ccmsetup switches and client.msi properties on one line, for example `/logon FSP=fsp01.example.com`. A switch starts with `/`. A property is `NAME=value`.
 5. Select **OK**.
 

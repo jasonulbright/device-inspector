@@ -583,14 +583,14 @@ function Show-OptionsDialog {
                 <StackPanel x:Name="paneReinstall" Visibility="Collapsed">
                     <TextBlock Text="Client Reinstall" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
                     <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" Text="These values apply when the tool installs or reinstalls the client. An empty box or a clear check box keeps what the device already uses. Do not enter a token, a password or another secret."/>
-                    <CheckBox x:Name="chkReinstallPki" Content="Use PKI Certificate (/UsePKICert)" FontSize="12" ToolTip="Add the /UsePKICert switch of ccmsetup."/>
-                    <CheckBox x:Name="chkReinstallNoCrl" Content="Skip the CRL Check (/NoCRLCheck)" FontSize="12" Margin="0,4,0,0" ToolTip="Add the /NoCRLCheck switch of ccmsetup."/>
-                    <TextBlock Text="Management Point (/mp)" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
+                    <CheckBox x:Name="chkReinstallPki" Content="Use PKI Certificate" FontSize="12" ToolTip="Add the /UsePKICert switch of ccmsetup."/>
+                    <CheckBox x:Name="chkReinstallNoCrl" Content="Skip the CRL Check" FontSize="12" Margin="0,4,0,0" ToolTip="Add the /NoCRLCheck switch of ccmsetup."/>
+                    <TextBlock Text="Management Point" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
                     <TextBox x:Name="txtReinstallMp" FontSize="12" Padding="6,4,6,4" AutomationProperties.Name="Management Point"
-                             Controls:TextBoxHelper.Watermark="As on the device" ToolTip="The management point that ccmsetup downloads from."/>
-                    <TextBlock Text="Source Folder (/source)" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
+                             Controls:TextBoxHelper.Watermark="As on the device" ToolTip="The management point that ccmsetup downloads from (/mp)."/>
+                    <TextBlock Text="Source Folder" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
                     <TextBox x:Name="txtReinstallSource" FontSize="12" Padding="6,4,6,4" AutomationProperties.Name="Source Folder"
-                             Controls:TextBoxHelper.Watermark="As on the device" ToolTip="A folder with the client installation files, as the device sees it."/>
+                             Controls:TextBoxHelper.Watermark="As on the device" ToolTip="A folder with the client installation files, as the device sees it (/source)."/>
                     <TextBlock Text="Site Code (SMSSITECODE)" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
                     <TextBox x:Name="txtReinstallSiteCode" FontSize="12" Padding="6,4,6,4" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="Reinstall Site Code"
                              Controls:TextBoxHelper.Watermark="As on the device" ToolTip="The site code that the installed client is assigned to."/>
