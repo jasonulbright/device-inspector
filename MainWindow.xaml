@@ -1506,9 +1506,9 @@
                                     </ContextMenu>
                                 </DataGrid.ContextMenu>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Device" Width="Auto" MinWidth="110" MaxWidth="200" Binding="{Binding Hostname}"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Status" Width="Auto" MinWidth="90" MaxWidth="140" Binding="{Binding Status}"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Detail" Width="*" MinWidth="160" Binding="{Binding Detail}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Device" Width="Auto" MinWidth="80" MaxWidth="200" Binding="{Binding Hostname}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Status" Width="Auto" MinWidth="70" MaxWidth="140" Binding="{Binding Status}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Detail" Width="*" MinWidth="120" Binding="{Binding Detail}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>

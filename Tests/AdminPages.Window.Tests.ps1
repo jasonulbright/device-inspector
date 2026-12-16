@@ -285,7 +285,8 @@ BeforeAll {
         finally { $window.Close() }
     }
 
-    $wrapped = [scriptblock]::Create(("try {{`n{0}`n}} catch {{ throw ('{{0}} | {{1}}' -f `$_, `$_.ScriptStackTrace) }}" -f $script:Scenario.ToString()))
+    # The test files share one STA session. Functions that the scenario defines (stubs and page code) must not stay in it for the next file.
+    $wrapped = [scriptblock]::Create(("`$diBefore = @{{}}; Get-ChildItem function: | ForEach-Object {{ `$diBefore[`$_.Name] = [string]`$_.ScriptBlock }}`ntry {{`n{0}`n}} catch {{ throw ('{{0}} | {{1}}' -f `$_, `$_.ScriptStackTrace) }}`nfinally {{ Get-ChildItem function: | Where-Object {{ -not `$_.ModuleName -and `$diBefore[`$_.Name] -ne [string]`$_.ScriptBlock }} | ForEach-Object {{ Remove-Item -LiteralPath ('function:\{{0}}' -f `$_.Name) -Force }} }}" -f $script:Scenario.ToString()))
     $script:Result = @(Invoke-WpfSta -Arguments @{} -Script $wrapped)[-1]
 
     # Every grid of every page, in both themes, at the minimum size and at the design size.
@@ -391,7 +392,7 @@ Describe 'Scripts page' -Skip:(-not $script:WindowGuard.Allowed) {
         $script:Result.ScriptCount | Should -Be 2
         $script:Result.Preview | Should -Match 'Win32_OperatingSystem'
         $script:Result.ScriptCall.Function | Should -Be 'Invoke-DeviceInspectorPageScript'
-        @($script:Result.ScriptCall.TargetName).Count | Should -Be 0
+        $script:Result.ScriptCall.TargetName | Should -BeNullOrEmpty
         $script:Result.ListedContent | Should -Be 'Run on Listed Devices (2)...'
         @($script:Result.ListedCall.TargetName) | Should -Be @('WS01', 'WS02')
     }
