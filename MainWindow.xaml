@@ -133,7 +133,7 @@
             </Style>
 
             <Style x:Key="OptionsButtonStyle" TargetType="Button" BasedOn="{StaticResource ViewButtonStyle}">
-                <Setter Property="Margin" Value="8,24,8,2"/>
+                <Setter Property="Margin" Value="8,8,8,2"/>
             </Style>
 
             <Style x:Key="SquareInlineButtonStyle" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
@@ -292,18 +292,38 @@
                     </DockPanel>
                 </StackPanel>
 
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Button x:Name="btnOptions" Content="Options"
+                            Style="{StaticResource OptionsButtonStyle}"
+                            ToolTip="Set the SMS Provider and the site code."/>
+                </StackPanel>
+
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <Button x:Name="btnViewDeviceList"  Content="Device List"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Search the devices of the site by name or collection."/>
                         <Button x:Name="btnViewDevice"      Content="Device"       Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the operating system, client health, discovery data and hardware inventory of the device."/>
+                        <Button x:Name="btnViewFacts" Content="Device Details" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Hardware, client events, agent settings, power settings and collection variables of the device."/>
                         <Button x:Name="btnViewApps"        Content="Applications" Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the applications that the device lists in its uninstall registry keys."/>
+                        <Button x:Name="btnViewDeployments" Content="Deployments" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Application and package deployments of the client, and details of the installed software."/>
                         <Button x:Name="btnViewUpdates"     Content="Updates"      Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the software updates that the site requires and the updates pending on the device."/>
                         <Button x:Name="btnViewCollections" Content="Collections"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the collections of the device and the deployments that target them."/>
+                        <Button x:Name="btnViewBaselines" Content="Baselines" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="The compliance baselines of the client and their configuration items."/>
+                        <Button x:Name="btnViewServices" Content="Services" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="The Windows services of the device, with their role for the client."/>
+                        <Button x:Name="btnViewProcesses" Content="Processes" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="The processes of the device with their owner."/>
+                        <Button x:Name="btnViewHealth" Content="Health" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="The client health report, the client components and read-only checks."/>
+                        <Button x:Name="btnViewActions" Content="Client Actions" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Start a client action on the device and see the history of this device."/>
                         <Button x:Name="btnViewLogs"        Content="Logs"         Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="View the client logs of the inspected device, with error text for each error code."/>
                         <Button x:Name="btnViewCache"       Content="Cache"        Style="{StaticResource ViewButtonStyle}"
@@ -311,9 +331,6 @@
                         <Button x:Name="btnViewProblems"    Content="Problems"     Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the parts of the inspection that failed."/>
 
-                        <Button x:Name="btnOptions" Content="Options"
-                                Style="{StaticResource OptionsButtonStyle}"
-                                ToolTip="Set the SMS Provider and the site code."/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
@@ -725,6 +742,502 @@
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Services                                             -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewServices" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="3*" MinHeight="120"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="*" MinHeight="72"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnServicesRefresh" Content="List Services" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the services of the inspected device."/>
+                        <TextBox x:Name="txtServiceFilter" Height="26" Width="280" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter, for example ccm*, bits" ToolTip="Terms with commas. A term with * or ? is a pattern. The tool saves the filter."/>
+                        <CheckBox x:Name="chkServiceClientOnly" Content="Client-Related Only" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Show only the services of the client and its dependencies."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtServiceSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select List Services."/>
+                    <DataGrid x:Name="gridServices" ToolTip="The services of the device. Right-click a row for the actions. Double-click a row to read it again." Grid.Row="2" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuServiceStart" Header="Start..." ToolTip="Start the selected services on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuServiceStop" Header="Stop..." ToolTip="Stop the selected services on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuServiceStopDependent" Header="Stop with Dependent Services..." ToolTip="Stop the selected services and the running services that need them." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuServiceRestart" Header="Restart..." ToolTip="Stop and start the selected services on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuServiceRestartDependent" Header="Restart with Dependent Services..." ToolTip="Restart the selected services and the running services that need them." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuServiceStartType" Header="Startup Type" ToolTip="Change the startup type of the selected services." IsEnabled="False" ToolTipService.ShowOnDisabled="True">
+                                    <MenuItem x:Name="menuStartAutomatic" Header="Automatic..." ToolTip="Set the startup type Automatic." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuStartDelayed" Header="Automatic (Delayed Start)..." ToolTip="Set the startup type Automatic (Delayed Start)." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuStartManual" Header="Manual..." ToolTip="Set the startup type Manual." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuStartDisabled" Header="Disabled..." ToolTip="Set the startup type Disabled." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                </MenuItem>
+                                <Separator/>
+                                <MenuItem x:Name="menuServiceCopyPath" Header="Copy Binary Path" ToolTip="Copy the binary path of the selected service." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuServiceCopyJson" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="100" MaxWidth="260" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Display Name" Width="Auto" MinWidth="140" MaxWidth="230" Binding="{Binding DisplayName}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="State" Width="Auto" MinWidth="80" MaxWidth="120" Binding="{Binding State}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Startup Type" Width="Auto" MinWidth="100" MaxWidth="200" Binding="{Binding StartType}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Client Role" Width="Auto" MinWidth="90" MaxWidth="120" Binding="{Binding Role}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="Client, Prerequisite or Dependency of the Configuration Manager client."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Outcome" Width="Auto" MinWidth="80" MaxWidth="400" Binding="{Binding Outcome}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitServices" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the list and the details." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <TextBox x:Name="txtServiceDetail" Grid.Row="4" Margin="8,4,8,4" FontSize="12" Padding="6,4,6,4" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select a service to see its path and dependencies." ToolTip="The binary path and the service dependencies of the selected row."/>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Health                                               -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewHealth" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnHealthRefresh" Content="Read Health" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Show the health report, the components and the client checks of the device."/>
+                        <ComboBox x:Name="cboHealthShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the part to show.">
+                            <ComboBoxItem Content="Evaluation Report" Tag="Report" IsSelected="True"/>
+                            <ComboBoxItem Content="Client Checks" Tag="Checks"/>
+                            <ComboBoxItem Content="Components" Tag="Components"/>
+                        </ComboBox>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtHealthSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select Read Health. The tool repairs nothing."/>
+                    <DataGrid x:Name="gridHealthChecks" ToolTip="The results of the last client health evaluation of the device." Grid.Row="2" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuHealthCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuHealthLog" Header="Open CcmEval Log" ToolTip="Show the client health evaluation log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Status" Width="Auto" MinWidth="90" MaxWidth="160" Binding="{Binding Status}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Check" Width="Auto" MinWidth="180" MaxWidth="520" Binding="{Binding Description}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Result Type" Width="Auto" MinWidth="90" MaxWidth="200" Binding="{Binding ResultType}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Result Code" Width="Auto" MinWidth="90" MaxWidth="120" Binding="{Binding ResultCode}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Detail" Width="Auto" MinWidth="120" MaxWidth="600" Binding="{Binding ResultDetail}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridClientChecks" ToolTip="The read-only checks of the client that the tool runs now." Grid.Row="2" SelectionMode="Extended" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuCheckCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Status" Width="Auto" MinWidth="90" MaxWidth="160" Binding="{Binding Status}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Check" Width="Auto" MinWidth="180" MaxWidth="520" Binding="{Binding Description}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Detail" Width="Auto" MinWidth="160" MaxWidth="600" Binding="{Binding Detail}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridComponents" ToolTip="The components that are installed in the client." Grid.Row="2" SelectionMode="Extended" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuComponentCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Component" Width="Auto" MinWidth="140" MaxWidth="320" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Display Name" Width="Auto" MinWidth="140" MaxWidth="360" Binding="{Binding DisplayName}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="100" MaxWidth="200" Binding="{Binding Version}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Enabled" Width="Auto" MinWidth="80" MaxWidth="120" Binding="{Binding EnabledText}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Client Actions                                       -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewActions" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="3*" MinHeight="120"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="2*" MinHeight="90"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnRunClientAction" Content="Run Action..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the selected action on the device (needs Enable Actions)."/>
+                        <Button x:Name="btnActionLog" Content="Open Log" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Show the client log of the selected action."/>
+                        <Button x:Name="btnHistoryRefresh" Content="Refresh History" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Refresh the action history from the action log of this computer."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtActionsSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select an action and select Run Action."/>
+                    <DataGrid x:Name="gridClientActions" ToolTip="The client actions that the tool can start. Right-click a row to run it." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuRunClientAction" Header="Run Action..." ToolTip="Run the selected action on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuActionLog" Header="Open Log" ToolTip="Show the client log of the selected action." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Action" Width="Auto" MinWidth="220" MaxWidth="520" Binding="{Binding Title}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Client Log" Width="Auto" MinWidth="120" MaxWidth="400" Binding="{Binding LogText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Warning" Width="Auto" MinWidth="140" MaxWidth="700" Binding="{Binding Warning}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitActions" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the actions and the history." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <TextBlock x:Name="lblHistory" Grid.Row="4" Text="Action History of This Device" FontSize="12" FontWeight="SemiBold" Margin="8,4,8,4"/>
+                    <DataGrid x:Name="gridActionHistory" ToolTip="The last action runs of this device, from the action log of this computer." Grid.Row="5" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Started (UTC)" Width="Auto" MinWidth="140" MaxWidth="200" Binding="{Binding StartedAt}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Action" Width="Auto" MinWidth="140" MaxWidth="240" Binding="{Binding Action}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Mode" Width="Auto" MinWidth="60" MaxWidth="120" Binding="{Binding Mode}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Outcome" Width="Auto" MinWidth="80" MaxWidth="140" Binding="{Binding Outcome}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Account" Width="Auto" MinWidth="90" MaxWidth="150" Binding="{Binding Account}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Summary" Width="*" MinWidth="120" Binding="{Binding Summary}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Processes                                            -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewProcesses" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="72" MinHeight="40"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnProcessRefresh" Content="List Processes" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the processes of the inspected device."/>
+                        <TextBox x:Name="txtProcessFilter" Height="26" Width="320" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name, ID, path or command line" ToolTip="Show only the processes that hold the text."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtProcessSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select List Processes."/>
+                    <DataGrid x:Name="gridProcesses" ToolTip="The processes of the device with their owner. Right-click a row to stop one process." Grid.Row="2" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuProcessStop" Header="Stop Process..." ToolTip="Stop the selected process on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <Separator/>
+                                <MenuItem x:Name="menuProcessCopyCommand" Header="Copy Command Line" ToolTip="Copy the command line of the selected process." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuProcessCopyPath" Header="Copy Executable Path" ToolTip="Copy the path of the selected process." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuProcessCopyJson" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="100" MaxWidth="300" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Process ID" Width="Auto" MinWidth="80" MaxWidth="110" Binding="{Binding ProcessId}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Owner" Width="Auto" MinWidth="100" MaxWidth="160" Binding="{Binding Owner}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Session" Width="Auto" MinWidth="60" MaxWidth="90" Binding="{Binding SessionId}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Memory" Width="Auto" MinWidth="80" MaxWidth="120" SortMemberPath="WorkingSetBytes" Binding="{Binding MemoryText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Started (UTC)" Width="Auto" MinWidth="140" MaxWidth="200" SortMemberPath="StartedAt" Binding="{Binding StartedText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Recent" Width="Auto" MinWidth="70" MaxWidth="90" Binding="{Binding RecentText}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="Yes when the process started a short time ago."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitProcesses" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the list and the details." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <TextBox x:Name="txtProcessDetail" Grid.Row="4" Margin="8,4,8,4" FontSize="12" Padding="6,4,6,4" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select a process to see its path and command line." ToolTip="The path and the command line of the selected process."/>
+                    <Grid Grid.Row="5" Margin="8,8,8,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="txtRunCommand" Height="26" Grid.Column="0" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Command line to start on the device" ToolTip="Enter the command line of a program to start on the device."/>
+                        <Button x:Name="btnStartProcess" Grid.Column="1" Content="Start Process..." Margin="0,0,0,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Start the command line on the device (needs Enable Actions)."/>
+                    </Grid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Compliance baselines                                 -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewBaselines" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="120"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="*" MinHeight="90"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnBaselineRefresh" Content="List Baselines" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the compliance baselines of the inspected device."/>
+                        <TextBox x:Name="txtBaselineFilter" Height="26" Width="280" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name..." ToolTip="Show only the baselines whose name holds the text."/>
+                        <Button x:Name="btnBaselineEvaluate" Content="Evaluate..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Evaluate the selected baselines (needs Enable Actions)."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtBaselineSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select List Baselines."/>
+                    <DataGrid x:Name="gridBaselines" ToolTip="The compliance baselines of the client. Select one to see its configuration items." Grid.Row="2" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuBaselineEvaluate" Header="Evaluate..." ToolTip="Evaluate the selected baselines on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuBaselineCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Display Name" Width="Auto" MinWidth="160" MaxWidth="360" Binding="{Binding DisplayName}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="70" MaxWidth="110" Binding="{Binding Version}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Compliance" Width="Auto" MinWidth="100" MaxWidth="160" Binding="{Binding Compliance}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Device Target" Width="Auto" MinWidth="110" MaxWidth="140" Binding="{Binding MachineText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Evaluation (UTC)" Width="Auto" MinWidth="150" MaxWidth="200" Binding="{Binding LastEvaluation}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Status" Width="Auto" MinWidth="80" MaxWidth="180" Binding="{Binding Status}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitBaselines" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the baselines and the items." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <DataGrid x:Name="gridBaselineItems" ToolTip="The configuration items of the selected baseline, with each broken rule." Grid.Row="4" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Configuration Item" Width="Auto" MinWidth="150" MaxWidth="360" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Type" Width="Auto" MinWidth="90" MaxWidth="200" Binding="{Binding Type}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="70" MaxWidth="110" Binding="{Binding Version}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Compliance" Width="Auto" MinWidth="100" MaxWidth="160" Binding="{Binding Compliance}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Severity" Width="Auto" MinWidth="80" MaxWidth="140" Binding="{Binding Severity}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Broken Rules" Width="*" MinWidth="150" Binding="{Binding Violations}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Device facts                                         -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewFacts" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <ComboBox x:Name="cboFactsShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the details to read.">
+                            <ComboBoxItem Content="Hardware" Tag="Hardware" IsSelected="True"/>
+                            <ComboBoxItem Content="Client Events" Tag="Events"/>
+                            <ComboBoxItem Content="Client Agent Settings" Tag="Agent"/>
+                            <ComboBoxItem Content="Power Settings" Tag="Power"/>
+                            <ComboBoxItem Content="Collection Variables" Tag="Variables"/>
+                        </ComboBox>
+                        <Button x:Name="btnFactsRefresh" Content="Read Details" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Show the chosen details of the inspected device."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtFactsSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select Read Details."/>
+                    <DataGrid x:Name="gridHardware" ToolTip="The computer, BIOS, disks, BitLocker state and network adapters of the device." Grid.Row="2" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuHardwareCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Group" Width="Auto" MinWidth="140" MaxWidth="420" Binding="{Binding Group}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Property" Width="Auto" MinWidth="140" MaxWidth="300" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Value" Width="Auto" MinWidth="160" MaxWidth="700" Binding="{Binding Value}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridEvents" ToolTip="Recent Windows events about the client. Point at a message to see all of it." Grid.Row="2" SelectionMode="Extended" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuEventCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Time (UTC)" Width="Auto" MinWidth="150" MaxWidth="200" Binding="{Binding Time}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Level" Width="Auto" MinWidth="80" MaxWidth="130" Binding="{Binding Level}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Log" Width="Auto" MinWidth="90" MaxWidth="200" Binding="{Binding Log}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Provider" Width="Auto" MinWidth="140" MaxWidth="320" Binding="{Binding Provider}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Event ID" Width="Auto" MinWidth="80" MaxWidth="100" Binding="{Binding EventId}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Message" Width="*" MinWidth="200" Binding="{Binding Message}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridAgentSettings" ToolTip="The settings of the client agent. Right-click a row to change it or to open its folder." Grid.Row="2" SelectionMode="Single" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuSettingChange" Header="Change Value..." ToolTip="Write a new value of the selected setting on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuSettingOpen" Header="Open Folder" ToolTip="Open the folder of the device in File Explorer." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuSettingCopy" Header="Copy Value" ToolTip="Copy the value of the selected setting." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Setting" Width="Auto" MinWidth="180" MaxWidth="320" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Value" Width="Auto" MinWidth="200" MaxWidth="700" Binding="{Binding Value}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridPower" ToolTip="The settings of the active power plan of the device." Grid.Row="2" SelectionMode="Extended" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuPowerCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Setting" Width="Auto" MinWidth="200" MaxWidth="300" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="On Power" Width="Auto" MinWidth="120" MaxWidth="220" Binding="{Binding OnPowerText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="On Battery" Width="*" MinWidth="120" Binding="{Binding OnBatteryText}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridVariables" ToolTip="The collection variables of the device. Hidden and secret values are not shown." Grid.Row="2" SelectionMode="Extended" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuVariableCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="160" MaxWidth="320" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection ID" Width="Auto" MinWidth="100" MaxWidth="140" Binding="{Binding CollectionId}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="On Device" Width="Auto" MinWidth="90" MaxWidth="120" Binding="{Binding OnDeviceText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Value" Width="Auto" MinWidth="120" MaxWidth="600" Binding="{Binding Value}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Value State" Width="Auto" MinWidth="120" MaxWidth="220" Binding="{Binding ValueState}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Deployments                                          -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewDeployments" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="3*" MinHeight="120"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="*" MinHeight="72"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnDeploymentsRefresh" Content="List Deployments" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the deployments of the client on the inspected device."/>
+                        <ComboBox x:Name="cboDeploymentShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the kind of rows.">
+                            <ComboBoxItem Content="Applications" Tag="Applications" IsSelected="True"/>
+                            <ComboBoxItem Content="Packages and Programs" Tag="Programs"/>
+                            <ComboBoxItem Content="Installed Software Details" Tag="Products"/>
+                        </ComboBox>
+                        <TextBox x:Name="txtDeploymentFilter" Height="26" Width="220" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name or ID..." ToolTip="Show only the rows that hold the text."/>
+                        <CheckBox x:Name="chkUserExperience" Content="User Experience Only" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Hide applications that do not show to the user."/>
+                        <CheckBox x:Name="chkNotInstalled" Content="Not Installed Only" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Hide installed applications and programs that ran with success."/>
+                        <CheckBox x:Name="chkHideTaskSequence" Content="Hide Task Sequences" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Hide task sequence deployments. The tool saves this choice."/>
+                        <Button x:Name="btnEvalMachine" Content="Machine Policy Evaluation..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the application manager policy action (needs Enable Actions)."/>
+                        <Button x:Name="btnEvalUser" Content="User Policy Evaluation..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the application manager user policy action (needs Enable Actions)."/>
+                        <Button x:Name="btnEvalGlobal" Content="Global Evaluation..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the application global evaluation action (needs Enable Actions)."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtDeploymentSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select List Deployments."/>
+                    <DataGrid x:Name="gridDeployedApps" ToolTip="The application deployments of the client. Right-click a row for the actions." Grid.Row="2" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuAppInstall" Header="Install..." ToolTip="Install the selected applications on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuAppUninstall" Header="Uninstall..." ToolTip="Uninstall the selected applications from the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuAppRepair" Header="Repair..." ToolTip="Repair the selected applications on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuAppCancel" Header="Cancel Pending..." ToolTip="Cancel the pending job of the selected applications." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <Separator/>
+                                <MenuItem x:Name="menuAppCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuAppLogs" Header="Open Log" ToolTip="Show a client log of this kind of deployment." IsEnabled="False" ToolTipService.ShowOnDisabled="True">
+                                    <MenuItem x:Name="menuAppLogAppEnforce" Header="AppEnforce.log" ToolTip="Show AppEnforce.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuAppLogAppDiscovery" Header="AppDiscovery.log" ToolTip="Show AppDiscovery.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuAppLogAppIntentEval" Header="AppIntentEval.log" ToolTip="Show AppIntentEval.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuAppLogCAS" Header="CAS.log" ToolTip="Show CAS.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuAppLogContentTransferManager" Header="ContentTransferManager.log" ToolTip="Show ContentTransferManager.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuAppLogDataTransferService" Header="DataTransferService.log" ToolTip="Show DataTransferService.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                </MenuItem>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Application" Width="Auto" MinWidth="150" MaxWidth="240" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="70" MaxWidth="140" Binding="{Binding SoftwareVersion}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Resolved State" Width="Auto" MinWidth="120" MaxWidth="160" Binding="{Binding ResolvedState}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Install State" Width="Auto" MinWidth="110" MaxWidth="160" Binding="{Binding InstallState}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Device Target" Width="Auto" MinWidth="110" MaxWidth="140" Binding="{Binding MachineText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Deadline (UTC)" Width="Auto" MinWidth="140" MaxWidth="200" Binding="{Binding Deadline}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridDeployedPrograms" ToolTip="The package and task sequence deployments of the client. Right-click a row for the actions." Grid.Row="2" SelectionMode="Single" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuProgramRerun" Header="Run Again..." ToolTip="Run the selected program or task sequence on the device again." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuProgramPolicy" Header="Edit Policy Value..." ToolTip="Change one value of the deployment in the local policy of the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <Separator/>
+                                <MenuItem x:Name="menuProgramCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuProgramLogs" Header="Open Log" ToolTip="Show a client log of this kind of deployment." IsEnabled="False" ToolTipService.ShowOnDisabled="True">
+                                    <MenuItem x:Name="menuProgramLogexecmgr" Header="execmgr.log" ToolTip="Show execmgr.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuProgramLogsmsts" Header="smsts.log" ToolTip="Show smsts.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuProgramLogTSManager" Header="TSManager.log" ToolTip="Show TSManager.log." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                </MenuItem>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="140" MaxWidth="260" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Package ID" Width="Auto" MinWidth="100" MaxWidth="140" Binding="{Binding PackageID}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Program ID" Width="Auto" MinWidth="100" MaxWidth="180" Binding="{Binding ProgramID}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Status" Width="Auto" MinWidth="100" MaxWidth="160" Binding="{Binding LastRunStatus}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Run (UTC)" Width="Auto" MinWidth="140" MaxWidth="200" Binding="{Binding LastRunTime}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Required" Width="Auto" MinWidth="80" MaxWidth="100" Binding="{Binding RequiredText}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridProductDetail" ToolTip="The install folder, the install source and the size of the installed software." Grid.Row="2" SelectionMode="Extended" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuProductCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="150" MaxWidth="220" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="View" Width="Auto" MinWidth="70" MaxWidth="100" Binding="{Binding View}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Size" Width="Auto" MinWidth="80" MaxWidth="120" SortMemberPath="EstimatedSizeKB" Binding="{Binding SizeText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Install Location" Width="Auto" MinWidth="150" MaxWidth="200" Binding="{Binding InstallLocation}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Install Source" Width="*" MinWidth="150" Binding="{Binding InstallSource}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitDeployments" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the list and the details." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <TextBox x:Name="txtDeploymentDetail" Grid.Row="4" Margin="8,4,8,4" FontSize="12" Padding="6,4,6,4" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select a row to see its details." ToolTip="The description or the deployment policy of the selected row."/>
                 </Grid>
 
                 <!-- ============================================================ -->

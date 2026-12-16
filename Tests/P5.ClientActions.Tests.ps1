@@ -151,7 +151,7 @@ Describe 'Machine schedule script on the device' {
 
     It 'deletes and triggers nothing when the policy has no such schedule' {
         Mock -ModuleName DeviceInspectorCommon Get-CimInstance { } -ParameterFilter { $ClassName -eq 'CCM_Scheduler_ScheduledMessage' }
-        $objResult = Invoke-Block scriptBlockMachineSchedule @($false, '{id}', 'Software inventory', $true)
+        $objResult = Invoke-Block scriptBlockMachineSchedule @($false, '{id}', 'Software Inventory', $true)
         $objResult.Succeeded | Should -BeFalse
         $objResult.Summary | Should -Match 'no Software inventory schedule'
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 0 -Exactly
@@ -317,7 +317,7 @@ Describe 'Get-DeviceInspectorClientActionHistory' {
             param($Log)
             $arrRun = @(Get-DeviceInspectorClientActionHistory -Path $Log -ComputerName 'ws01')
             $arrRun.Count | Should -Be 2
-            $arrRun[0].Action | Should -Be 'Policy reset'
+            $arrRun[0].Action | Should -Be 'Policy Reset'
             $arrRun[1].Outcome | Should -Be 'OK'
             $arrRun[1].Summary | Should -Be 'done | with a bar'
             $arrRun[1].Detail | Should -Be @('step one')

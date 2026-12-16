@@ -15,7 +15,8 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 
 ## Features
 
-- One window, eight panels: Device List, Device, Applications, Updates, Collections, Logs, Cache, Problems.
+- One window, fifteen views: Device List, Device, Device Details, Applications, Deployments, Updates, Collections, Baselines, Services, Processes, Health, Client Actions, Logs, Cache, Problems.
+- The pages for services, processes, baselines, deployments, client actions and client agent settings change the device only behind Enable Actions, after a confirmation that offers a dry run.
 - Shows the applications that the device lists in its uninstall registry keys now (64-bit and 32-bit). Each row has a type, MSI or EXE. A right-click uninstalls or repairs an entry from its key, behind Enable Actions.
 - Lists the updates that the site requires for the device and the updates pending in the client policy on the device.
 - Says why the device is not up to date: one verdict line, then every cause that applies, with the affected articles. The window, the text report, the JSON export and the HTML export show it.
@@ -60,6 +61,13 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 - **Logs** -- the client logs of the device, read over WinRM, with the text of each error code.
 - **Cache** -- the content in the client cache of the device, with a delete of one item behind **Enable Actions**.
 - **Problems** -- the parts that failed.
+- **Device Details** -- hardware, client events, client agent settings, power settings and collection variables, read one part at a time.
+- **Deployments** -- application, package and task sequence deployments of the client and the installed software details, with install, uninstall, repair, cancel, run again and policy changes behind **Enable Actions**.
+- **Baselines** -- compliance baselines and their configuration items, with an evaluation behind **Enable Actions**.
+- **Services** -- the Windows services of the device, with start, stop, restart and startup type behind **Enable Actions**.
+- **Processes** -- the processes with their owner, with stop and start behind **Enable Actions**.
+- **Health** -- the client health report, client checks and client components. It repairs nothing.
+- **Client Actions** -- the client actions behind **Enable Actions** and the action history of the device.
 
 ![Applications](docs/images/apps-panel.png)
 

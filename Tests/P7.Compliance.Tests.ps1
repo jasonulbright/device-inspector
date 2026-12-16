@@ -185,9 +185,9 @@ Describe 'ConvertTo-DeviceInspectorBaselineJson' {
 }
 
 Describe 'Invoke-DeviceInspectorBaselineEvaluation' {
-    It 'passes DryRun, the name list and the time as three arguments' {
+    It 'passes DryRun, the baseline list and the time as three arguments' {
         Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @('one') } }
-        $objResult = Invoke-DeviceInspectorBaselineEvaluation -ComputerName 'WS01' -Name 'S/B1', 'S/B2' -TimeoutSecond 5 -DryRun
+        $objResult = Invoke-DeviceInspectorBaselineEvaluation -ComputerName 'WS01' -Baseline @{ Name = 'S/B1'; Version = '2'; IsMachineTarget = $true }, @{ Name = 'S/B2'; Version = '1'; IsMachineTarget = $false } -TimeoutSecond 5 -DryRun
         $objResult.Action | Should -Be 'Evaluate compliance baseline'
         $objResult.Mode | Should -Be 'DRY RUN'
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter {
@@ -197,7 +197,7 @@ Describe 'Invoke-DeviceInspectorBaselineEvaluation' {
 
     It 'returns a failed result when the device does not answer' {
         Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { throw 'no route' }
-        $objResult = Invoke-DeviceInspectorBaselineEvaluation -ComputerName 'WS01' -Name 'S/B1'
+        $objResult = Invoke-DeviceInspectorBaselineEvaluation -ComputerName 'WS01' -Baseline @{ Name = 'S/B1'; Version = '2'; IsMachineTarget = $true }
         $objResult.Succeeded | Should -BeFalse
         $objResult.Summary | Should -Not -Match 'no route'
         @($objResult.Detail) | Should -Be @('no route')
@@ -226,7 +226,7 @@ Describe 'The evaluation block on the device' {
 
     It 'changes nothing in a dry run' {
         InModuleScope DeviceInspectorCommon {
-            $objResult = & $script:scriptBlockBaselineEvaluation $true ([string[]]@('S/B1')) 30
+            $objResult = & $script:scriptBlockBaselineEvaluation $true @(@{ Name = 'S/B1'; Version = '2'; IsMachineTarget = $true }) 30
             $objResult.Succeeded | Should -BeTrue
             $objResult.Steps | Should -Be @('Dry run: would evaluate Baseline A, version 2, compliance now Non-compliant.')
             Should -Invoke Invoke-CimMethod -Times 0 -Exactly
@@ -235,7 +235,7 @@ Describe 'The evaluation block on the device' {
 
     It 'triggers the baseline and follows it to the result' {
         InModuleScope DeviceInspectorCommon {
-            $objResult = & $script:scriptBlockBaselineEvaluation $false ([string[]]@('S/B1')) 30
+            $objResult = & $script:scriptBlockBaselineEvaluation $false @(@{ Name = 'S/B1'; Version = '2'; IsMachineTarget = $true }) 30
             $objResult.Succeeded | Should -BeTrue
             $objResult.Summary | Should -Be 'Evaluated 1 of 1 baseline(s): 1 compliant, 0 non-compliant. The client can give the same result again for 15 minutes.'
             $objResult.Steps | Should -Contain 'Baseline A: compliance before Non-compliant, after Compliant.'
@@ -247,7 +247,7 @@ Describe 'The evaluation block on the device' {
 
     It 'does not wait when the time is 0' {
         InModuleScope DeviceInspectorCommon {
-            $objResult = & $script:scriptBlockBaselineEvaluation $false ([string[]]@('S/B1')) 0
+            $objResult = & $script:scriptBlockBaselineEvaluation $false @(@{ Name = 'S/B1'; Version = '2'; IsMachineTarget = $true }) 0
             $objResult.Summary | Should -Be 'Started 1 evaluation(s). The result was not waited for.'
             Should -Invoke Start-Sleep -Times 0 -Exactly
         }
@@ -255,17 +255,31 @@ Describe 'The evaluation block on the device' {
 
     It 'fails for a baseline that the client does not have' {
         InModuleScope DeviceInspectorCommon {
-            $objResult = & $script:scriptBlockBaselineEvaluation $false ([string[]]@('S/None')) 30
+            $objResult = & $script:scriptBlockBaselineEvaluation $false @(@{ Name = 'S/None'; Version = '1'; IsMachineTarget = $true }) 30
             $objResult.Succeeded | Should -BeFalse
-            $objResult.Steps | Should -Contain 'The client has no baseline S/None.'
+            $objResult.Steps | Should -Contain 'The client has no baseline S/None, version 1.'
             Should -Invoke Invoke-CimMethod -Times 0 -Exactly
+        }
+    }
+
+    It 'evaluates only the instance with the given version and target' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CimInstance {
+                foreach ($arrValue in @(@('1', $true), @('2', $true), @('2', $false))) {
+                    [pscustomobject]@{ Name = 'S/B1'; DisplayName = 'Baseline A'; Version = $arrValue[0]; IsMachineTarget = $arrValue[1]; LastComplianceStatus = 1; Status = 0; LastEvalTime = $null }
+                }
+            }
+            $objResult = & $script:scriptBlockBaselineEvaluation $false @(@{ Name = 'S/B1'; Version = '2'; IsMachineTarget = $true }) 0
+            $objResult.Summary | Should -Be 'Started 1 evaluation(s). The result was not waited for.'
+            Should -Invoke Invoke-CimMethod -Times 1 -Exactly
+            Should -Invoke Invoke-CimMethod -Times 1 -Exactly -ParameterFilter { $Arguments.Version -eq '2' -and $Arguments.IsMachineTarget -eq $true }
         }
     }
 
     It 'reports a refused evaluation' {
         InModuleScope DeviceInspectorCommon {
             Mock Invoke-CimMethod { [pscustomobject]@{ ReturnValue = [uint32]5 } }
-            $objResult = & $script:scriptBlockBaselineEvaluation $false ([string[]]@('S/B1')) 30
+            $objResult = & $script:scriptBlockBaselineEvaluation $false @(@{ Name = 'S/B1'; Version = '2'; IsMachineTarget = $true }) 30
             $objResult.Succeeded | Should -BeFalse
             $objResult.Steps | Should -Contain 'Baseline A: the client refused the evaluation (return value 5).'
         }
@@ -274,7 +288,7 @@ Describe 'The evaluation block on the device' {
     It 'reports an evaluation that has no result in time' {
         InModuleScope DeviceInspectorCommon {
             Mock Get-CimInstance { [pscustomobject]@{ Name = 'S/B1'; DisplayName = 'Baseline A'; Version = '2'; IsMachineTarget = $true; LastComplianceStatus = 1; Status = 3; LastEvalTime = $null } }
-            $objResult = & $script:scriptBlockBaselineEvaluation $false ([string[]]@('S/B1')) 1
+            $objResult = & $script:scriptBlockBaselineEvaluation $false @(@{ Name = 'S/B1'; Version = '2'; IsMachineTarget = $true }) 1
             $objResult.Succeeded | Should -BeFalse
             $objResult.Steps | Should -Contain 'Baseline A: no result after 1 seconds. The client can still be at work.'
         }
@@ -300,7 +314,7 @@ Describe 'Baseline evaluation on the device' {
                 if ($script:intRead -gt 3) { $intStatus = 0; $intCode = 1; $strTime = 'new' }
                 [pscustomobject]@{ Name = 'B'; DisplayName = 'B'; Version = '2'; IsMachineTarget = $true; Status = $intStatus; LastComplianceStatus = $intCode; LastEvalTime = $strTime }
             }
-            $objRaw = & $script:scriptBlockBaselineEvaluation $false @('B') 60
+            $objRaw = & $script:scriptBlockBaselineEvaluation $false @(@{ Name = 'B'; Version = '2'; IsMachineTarget = $true }) 60
             $objRaw.Succeeded | Should -BeTrue
         }
     }
@@ -312,7 +326,7 @@ Describe 'Baseline evaluation on the device' {
                 [pscustomobject]@{ Name = 'B'; DisplayName = 'B'; Version = '1'; IsMachineTarget = $true; Status = 0; LastComplianceStatus = 1; LastEvalTime = 'old' }
                 [pscustomobject]@{ Name = 'B'; DisplayName = 'B'; Version = '2'; IsMachineTarget = $true; Status = 0; LastComplianceStatus = 0; LastEvalTime = 'old' }
             }
-            $objRaw = & $script:scriptBlockBaselineEvaluation $false @('B') 600
+            $objRaw = & $script:scriptBlockBaselineEvaluation $false @(@{ Name = 'B'; Version = '1'; IsMachineTarget = $true }, @{ Name = 'B'; Version = '2'; IsMachineTarget = $true }) 600
             $script:intRead | Should -Be 16
             $objRaw.Summary | Should -Match '1 compliant, 1 non-compliant'
         }

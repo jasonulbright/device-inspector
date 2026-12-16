@@ -71,6 +71,12 @@ Describe 'ConvertTo-DeviceInspectorClientCheckRow' {
         Get-TestStatus -Fact $objFact -Id 'CcmExec.StartType' | Should -Be 'Failed'
     }
 
+    It 'does not say Service twice in a description' {
+        $arrText = @(ConvertTo-DeviceInspectorClientCheckRow -Fact (New-TestFact) | ForEach-Object { $_.Description })
+        $arrText | Should -Contain 'Background Intelligent Transfer Service Exists'
+        $arrText | Should -Not -Match 'Service Service'
+    }
+
     It 'fails only the existence check of a missing service' {
         $objFact = New-TestFact -Change @{ Service = @((New-TestFact).Service | Where-Object { $_.Name -ne 'lppsvc' }) }
         $arrRow = @(ConvertTo-DeviceInspectorClientCheckRow -Fact $objFact | Where-Object { $_.Id -like 'lppsvc.*' })

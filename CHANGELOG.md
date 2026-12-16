@@ -6,10 +6,18 @@ All notable changes to Device Inspector are documented in this file.
 
 ### Added
 
+- Pages for services, health, client actions, processes, compliance baselines, device details and deployments, with their menus. Each change asks for a confirmation and offers a dry run, behind Enable Actions.
+- Services page: list, filter and change the services of the device.
+- Health page: the client health report, the client checks and the client components. It repairs nothing.
+- Client Actions page: start a client action and see the action history of the device.
+- Processes page: list the processes, stop one and start a command line.
+- Baselines page: list the compliance baselines, see the configuration items and evaluate.
+- Device Details page: hardware, client events, client agent settings, power settings and collection variables.
+- Deployments page: application, package and task sequence deployments and the installed software details.
 - Logs panel: list the client logs of the inspected device and read the last lines of one log, with the type, the component and the text of each error code. It reads only.
 - Cache panel: list the content in the client cache of the inspected device, with the cache location and size.
 - Delete from Cache, behind Enable Actions: delete one cache item through the client, never forced. Content that persists in the cache or is in use is not deleted.
-- Module functions without pages for Windows services: list them, start, stop, restart and set the start type, with a dry run.
+- Module functions for Windows services: list them, start, stop, restart and set the start type, with a dry run.
 - Module functions for client actions: policy, inventory, software update cycles, policy reset, restarts, gpupdate for the computer and client repair, with a dry run and the action history of a device.
 - Module functions for processes: list, stop and start, with a dry run. A critical Windows process is not stopped.
 - Module functions for compliance baselines: list, read the report and start an evaluation.

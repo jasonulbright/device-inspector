@@ -22,7 +22,25 @@ BeforeAll {
         'btnActionRun', 'btnActionDryRun', 'btnWait', 'btnCloseAnyway',
         'menuUninstallApp', 'menuRepairApp', 'menuInstallSelected', 'menuInstallAll', 'menuRemoveCollection', 'menuAddCollection',
         'btnViewLogs', 'btnLogsRefresh', 'cboLogLines', 'txtLogFilter', 'cboLogType', 'gridLogFiles', 'gridLogEntries', 'splitLogs', 'txtLogMessage',
-        'btnViewCache', 'btnCacheRefresh', 'gridCache', 'menuDeleteCache'
+        'btnViewCache', 'btnCacheRefresh', 'gridCache', 'menuDeleteCache',
+        'btnViewFacts', 'btnViewDeployments', 'btnViewBaselines', 'btnViewServices', 'btnViewProcesses', 'btnViewHealth',
+        'btnViewActions', 'btnServicesRefresh', 'txtServiceFilter', 'chkServiceClientOnly', 'gridServices', 'txtServiceDetail',
+        'splitServices', 'btnHealthRefresh', 'cboHealthShow', 'gridHealthChecks', 'gridClientChecks', 'gridComponents',
+        'btnRunClientAction', 'btnActionLog', 'btnHistoryRefresh', 'gridClientActions', 'gridActionHistory', 'splitActions',
+        'btnProcessRefresh', 'txtProcessFilter', 'gridProcesses', 'txtRunCommand', 'btnStartProcess', 'btnBaselineRefresh',
+        'txtBaselineFilter', 'btnBaselineEvaluate', 'gridBaselines', 'gridBaselineItems', 'splitBaselines', 'cboFactsShow',
+        'btnFactsRefresh', 'gridHardware', 'gridEvents', 'gridAgentSettings', 'gridPower', 'gridVariables',
+        'btnDeploymentsRefresh', 'cboDeploymentShow', 'txtDeploymentFilter', 'chkUserExperience', 'chkNotInstalled', 'chkHideTaskSequence',
+        'btnEvalMachine', 'btnEvalUser', 'btnEvalGlobal', 'gridDeployedApps', 'gridDeployedPrograms', 'gridProductDetail',
+        'txtDeploymentDetail', 'splitDeployments', 'menuServiceStart', 'menuServiceStop', 'menuServiceStopDependent', 'menuServiceRestart',
+        'menuServiceRestartDependent', 'menuServiceStartType', 'menuStartAutomatic', 'menuStartDelayed', 'menuStartManual', 'menuStartDisabled',
+        'menuServiceCopyPath', 'menuServiceCopyJson', 'menuHealthCopy', 'menuHealthLog', 'menuCheckCopy', 'menuComponentCopy',
+        'menuRunClientAction', 'menuActionLog', 'menuProcessStop', 'menuProcessCopyCommand', 'menuProcessCopyPath', 'menuProcessCopyJson',
+        'menuBaselineEvaluate', 'menuBaselineCopy', 'menuHardwareCopy', 'menuEventCopy', 'menuSettingChange', 'menuSettingOpen',
+        'menuSettingCopy', 'menuPowerCopy', 'menuVariableCopy', 'menuAppInstall', 'menuAppUninstall', 'menuAppRepair',
+        'menuAppCancel', 'menuAppCopy', 'menuAppLogs', 'menuProgramRerun', 'menuProgramPolicy', 'menuProgramCopy',
+        'menuProgramLogs', 'menuProductCopy', 'cboChoice', 'txtValue', 'chkOption', 'btnValueOk',
+        'btnValueCancel'
     )
 
     # Every XAML document of the app: MainWindow.xaml and the XAML here-strings of the start script.

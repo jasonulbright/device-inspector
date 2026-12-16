@@ -629,6 +629,8 @@ function Test-TitleCase {
         if (-not $strWord -or $strWord -cnotmatch '[A-Za-z0-9]') { continue }
         # A version number (v1.2.3) has no case.
         if ($strWord -cmatch '^v\d[\d.]*$') { continue }
+        # A log file name (execmgr.log) keeps the spelling of the file.
+        if ($strWord -cmatch '^\w+\.log$') { continue }
         $boolEdge = ($intIndex -eq 0 -or $intIndex -eq $arrWord.Count - 1)
         if (-not $boolEdge -and ($arrSmall -contains $strWord)) { continue }
         if ($strWord -cnotmatch '^[A-Z0-9#<\[\(]') { return $false }

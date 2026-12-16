@@ -1327,7 +1327,9 @@ Describe 'Uninstall and repair an application' {
             $script:strXaml | Should -Not -Match ('<ComboBoxItem Content="{0}"' -f $strGone) -Because $strGone
         }
         $script:strXaml | Should -Not -Match 'Inventory version'
-        $script:strXaml | Should -Not -Match 'Binding="\{Binding (Status|InventoryVersion|DeviceVersion)\}"'
+        $strAppView = [regex]::Match($script:strXaml, '(?s)<Grid x:Name="viewApps".*?</DataGrid>').Value
+        $strAppView | Should -Not -BeNullOrEmpty
+        $strAppView | Should -Not -Match 'Binding="\{Binding (Status|InventoryVersion|DeviceVersion)\}"'
         $script:strXaml | Should -Match 'Binding="\{Binding Type\}"'
         $script:strStart | Should -Match "\`$type -ne 'All'.*?\`$_\.Type -eq \`$type"
     }
@@ -1932,6 +1934,7 @@ Describe 'Background device actions' {
             $strText | Should -Match '\$onScreen = .*?Get-DeviceInspectorRunningAction -Run @\(\$run\) -ComputerName \(Get-ActionTargetName\) -ResourceId \(Get-ActionTargetResourceId\)'
             $strText.IndexOf('$onScreen') | Should -BeLessThan $strText.IndexOf('& $Job.AfterRun')
             $strText | Should -Match 'is not the device on screen'
+            $strText | Should -Match "\(\`$record\.Succeeded -or \(\`$Job\.Context -and \`$Job\.Context\['AlwaysRefresh'\]\)\) -and -not \`$record\.DryRun"
         }
 
         It 'shows the result in a window that does not take the focus' {

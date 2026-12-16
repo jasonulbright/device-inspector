@@ -24,6 +24,17 @@
         'Test-DeviceInspectorLogName'
         'Get-DeviceInspectorClientCache'
 
+        # Rows and texts of the window pages
+        'ConvertTo-DeviceInspectorHardwareRow'
+        'ConvertTo-DeviceInspectorAgentSettingRow'
+        'ConvertTo-DeviceInspectorConfigItemRow'
+        'ConvertTo-DeviceInspectorServiceDetailText'
+        'ConvertTo-DeviceInspectorProgramDetailText'
+        'ConvertTo-DeviceInspectorProcessDetailText'
+        'ConvertTo-DeviceInspectorApplicationDetailText'
+        'ConvertTo-DeviceInspectorProductDetailText'
+        'Get-DeviceInspectorApplicationActionBlock'
+
         # Window support
         'Test-DeviceInspectorInput'
         'Test-DeviceInspectorConsole'
