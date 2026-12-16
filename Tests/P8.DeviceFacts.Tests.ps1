@@ -128,7 +128,7 @@ Describe 'Set-DeviceInspectorAgentSetting' {
 
 Describe 'Agent setting with a restart' {
     It 'restarts CcmExec with the block of the services file after the write' {
-        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @(($ArgumentList -join '|')) } }
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @((@($ArgumentList | ForEach-Object { @($_) -join ',' }) -join '|')) } }
         $objResult = Invoke-InModule -ScriptBlock { Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' -RestartAgent }
         $objResult.Succeeded | Should -BeTrue
         $objResult.Steps | Should -Be @('False|HttpsPort|8443', 'False|Restart|CcmExec|True|60')
