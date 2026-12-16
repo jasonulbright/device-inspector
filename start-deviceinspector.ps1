@@ -129,6 +129,7 @@ $btnViewDevice      = $window.FindName('btnViewDevice')
 $btnViewApps        = $window.FindName('btnViewApps')
 $btnViewUpdates     = $window.FindName('btnViewUpdates')
 $btnViewCollections = $window.FindName('btnViewCollections')
+$btnViewLogs        = $window.FindName('btnViewLogs')
 $btnViewProblems    = $window.FindName('btnViewProblems')
 $btnOptions         = $window.FindName('btnOptions')
 
@@ -153,6 +154,7 @@ $gridDeviceList    = $window.FindName('gridDeviceList')
 $viewApps        = $window.FindName('viewApps')
 $viewUpdates     = $window.FindName('viewUpdates')
 $viewCollections = $window.FindName('viewCollections')
+$viewLogs        = $window.FindName('viewLogs')
 $viewProblems    = $window.FindName('viewProblems')
 
 $txtSummary      = $window.FindName('txtSummary')
@@ -177,6 +179,14 @@ $menuAddCollection    = @($gridCollections.ContextMenu.Items | Where-Object { $_
 $btnAddCollection     = $window.FindName('btnAddCollection')
 $gridDeployments = $window.FindName('gridDeployments')
 $txtProblems     = $window.FindName('txtProblems')
+$btnLogsRefresh  = $window.FindName('btnLogsRefresh')
+$cboLogLines     = $window.FindName('cboLogLines')
+$txtLogFilter    = $window.FindName('txtLogFilter')
+$cboLogType      = $window.FindName('cboLogType')
+$txtLogSummary   = $window.FindName('txtLogSummary')
+$gridLogFiles    = $window.FindName('gridLogFiles')
+$gridLogEntries  = $window.FindName('gridLogEntries')
+$txtLogMessage   = $window.FindName('txtLogMessage')
 
 $panelRuns = $window.FindName('panelRuns')
 $lblRuns   = $window.FindName('lblRuns')
@@ -252,6 +262,7 @@ $script:ViewButtons = @(
     @{ Name = 'Applications'; Button = $btnViewApps }
     @{ Name = 'Updates';     Button = $btnViewUpdates }
     @{ Name = 'Collections'; Button = $btnViewCollections }
+    @{ Name = 'Logs';        Button = $btnViewLogs }
     @{ Name = 'Problems';    Button = $btnViewProblems }
 )
 $script:ActiveView = 'Device'
@@ -411,6 +422,9 @@ function Update-ControlState {
     $chkSiteOnly.IsEnabled   = $idle
     $btnExportJson.IsEnabled = $has
     $btnExportHtml.IsEnabled = $has
+    $btnLogsRefresh.IsEnabled = $idle -and $has
+    $gridLogFiles.IsEnabled = $idle
+    $cboLogLines.IsEnabled = $idle
     $toggleActions.IsEnabled = $idle
     $btnPolicyUpdate.IsEnabled = Test-DeviceActionReady
     $btnFullInventory.IsEnabled = Test-DeviceActionReady
@@ -428,10 +442,11 @@ $script:ViewMeta = @{
     'Applications' = @{ Title = 'Applications'; Subtitle = 'Applications that the device lists in its uninstall registry keys now. Right-click a row to uninstall or repair.' }
     'Updates'      = @{ Title = 'Updates';      Subtitle = 'Updates that the site lists as required for the device, and updates pending on the device.' }
     'Collections'  = @{ Title = 'Collections';  Subtitle = 'Collections that hold the device and the deployments that target them.' }
+    'Logs'         = @{ Title = 'Logs';         Subtitle = 'Client logs of the inspected device, read over WinRM. Nothing on the device is changed.' }
     'Problems'     = @{ Title = 'Problems';     Subtitle = 'Parts of the inspection that failed. The other parts still ran.' }
 }
 function Set-ActiveView {
-    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Problems')][string]$View)
+    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Problems')][string]$View)
     $script:ActiveView = $View
     $vis = [System.Windows.Visibility]::Visible
     $hid = [System.Windows.Visibility]::Collapsed
@@ -440,6 +455,7 @@ function Set-ActiveView {
     $viewApps.Visibility        = if ($View -eq 'Applications') { $vis } else { $hid }
     $viewUpdates.Visibility     = if ($View -eq 'Updates')      { $vis } else { $hid }
     $viewCollections.Visibility = if ($View -eq 'Collections')  { $vis } else { $hid }
+    $viewLogs.Visibility        = if ($View -eq 'Logs')         { $vis } else { $hid }
     $viewProblems.Visibility    = if ($View -eq 'Problems')     { $vis } else { $hid }
     $meta = $script:ViewMeta[$View]
     if ($meta) {
@@ -454,6 +470,7 @@ $btnViewDevice.Add_Click({      Set-ActiveView -View 'Device' })
 $btnViewApps.Add_Click({        Set-ActiveView -View 'Applications' })
 $btnViewUpdates.Add_Click({     Set-ActiveView -View 'Updates' })
 $btnViewCollections.Add_Click({ Set-ActiveView -View 'Collections' })
+$btnViewLogs.Add_Click({        Set-ActiveView -View 'Logs' })
 $btnViewProblems.Add_Click({    Set-ActiveView -View 'Problems' })
 
 function Update-StatusBarSummary {
@@ -484,6 +501,133 @@ function Update-AppFilter {
 }
 $txtAppFilter.Add_TextChanged({ Update-AppFilter })
 $cboAppType.Add_SelectionChanged({ Update-AppFilter })
+
+# === Logs (read-only) ===
+# The Logs view reads the client logs of the inspected device over WinRM. It lists the log folder and reads the end of
+# one log; it changes nothing on the device. The log list stays with the device it was read from until another device
+# is inspected.
+$script:LogComputer = ''
+$script:LogEntries  = @()
+$script:LogReadRunning = $false
+
+function Get-LogTypeFilter {
+    if ($cboLogType.SelectedItem -and $cboLogType.SelectedItem.Tag) { return [string]$cboLogType.SelectedItem.Tag }
+    return 'All'
+}
+function Get-LogLineCount {
+    $count = 0
+    if ($cboLogLines.SelectedItem -and [int]::TryParse([string]$cboLogLines.SelectedItem.Tag, [ref]$count) -and $count -gt 0) { return $count }
+    return 2000
+}
+function Update-LogFilter {
+    $gridLogEntries.ItemsSource = @(Select-DeviceInspectorLogEntry -Entry @($script:LogEntries) -Type (Get-LogTypeFilter) -Text ([string]$txtLogFilter.Text))
+}
+# After a read that did not finish, no log is selected, so that the list and the entries match and a new click reads again.
+function Reset-LogSelection {
+    $script:LogReadRunning = $false
+    $script:LogEntries = @()
+    $gridLogFiles.SelectedItem = $null
+    Update-LogFilter
+}
+function Clear-LogView {
+    param([string]$Message = 'Inspect a device, then select List Logs. The logs are read from the device and nothing is changed.')
+    $script:LogComputer = ''
+    $script:LogEntries  = @()
+    $gridLogFiles.ItemsSource   = @()
+    $gridLogEntries.ItemsSource = @()
+    $txtLogSummary.Text = $Message
+}
+
+function Invoke-LogList {
+    if ($script:IsBusy) { return }
+    $computer = Get-ActionTargetName
+    if (-not $computer) {
+        Add-LogLine 'Logs: inspect a device first.'
+        Set-StatusText 'Inspect a device first. The logs are read from the inspected device.'
+        return
+    }
+    Add-LogLine ('Logs: listing the client logs of {0}.' -f $computer)
+    Start-BackgroundWork -Title ('Listing the logs of {0}' -f $computer) -Step 'Connecting to the device...' -Arguments @{ Device = $computer } -Work {
+        param($A, $State)
+        try { $State.Result = Get-DeviceInspectorClientLogList -ComputerName $A.Device }
+        catch { $State.ErrorMsg = [string]$_.Exception.Message; if ($_.Exception.Data -and $_.Exception.Data.Contains('RawText')) { $State.ToolMessage = $State.ErrorMsg; $State.ErrorMsg = [string]$_.Exception.Data['RawText'] } }
+        finally { $State.Done = $true }
+    } -OnDone {
+        param($State)
+        Update-StatusBarSummary
+        if ($State.ErrorMsg) {
+            Write-ErrorLog ('Logs: the list failed: {0}' -f $State.ErrorMsg)
+            Add-LogLine 'Logs: the list failed. The log file has the reason.'
+            Clear-LogView -Message 'The logs were not listed. Check that the device is on and that WinRM is on. The log file has the reason.'
+            return
+        }
+        $list = $State.Result
+        $script:LogComputer = [string]$list.ComputerName
+        $script:LogEntries  = @()
+        $gridLogEntries.ItemsSource = @()
+        $gridLogFiles.ItemsSource   = @($list.Files)
+        $source = if ($list.FolderSource -eq 'Registry') { 'set in the client registry' } else { 'the default folder' }
+        if (-not $list.FolderExists) {
+            $txtLogSummary.Text = ('{0} has no log folder {1} ({2}). The client may not be installed.' -f $list.ComputerName, $list.Folder, $source)
+        } else {
+            $txtLogSummary.Text = ('{2} has {0} client logs. Folder: {1} ({3}). Select a log to view its last lines.' -f @($list.Files).Count, $list.Folder, $list.ComputerName, $source)
+        }
+        Add-LogLine ('Logs: {2} has {0} client logs. Folder: {1}.' -f @($list.Files).Count, $list.Folder, $list.ComputerName)
+    }
+}
+
+function Invoke-LogRead {
+    if ($script:IsBusy) { return }
+    $row = $gridLogFiles.SelectedItem
+    if (-not $row -or -not $script:LogComputer) { return }
+    $name  = [string]$row.Name
+    $lines = Get-LogLineCount
+    Add-LogLine ('Logs: reading the last {0} lines of {1} on {2}.' -f $lines, $name, $script:LogComputer)
+    $arguments = @{ Device = $script:LogComputer; Name = $name; Lines = $lines }
+    $script:LogReadRunning = $true
+    Start-BackgroundWork -Title ('Reading {0}' -f $name) -Step ('Reading {0} from {1}...' -f $name, $script:LogComputer) -Arguments $arguments -Work {
+        param($A, $State)
+        try { $State.Result = Read-DeviceInspectorClientLog -ComputerName $A.Device -Name $A.Name -TailLines $A.Lines }
+        catch { $State.ErrorMsg = [string]$_.Exception.Message; if ($_.Exception.Data -and $_.Exception.Data.Contains('RawText')) { $State.ToolMessage = $State.ErrorMsg; $State.ErrorMsg = [string]$_.Exception.Data['RawText'] } }
+        finally { $State.Done = $true }
+    } -OnDone {
+        param($State)
+        Update-StatusBarSummary
+        $script:LogReadRunning = $false
+        if ($State.ErrorMsg) {
+            Write-ErrorLog ('Logs: the read failed: {0}' -f $State.ErrorMsg)
+            Add-LogLine 'Logs: the read failed. The log file has the reason.'
+            Reset-LogSelection
+            $txtLogSummary.Text = 'The log was not read. Check that the device is on and that WinRM is on. The log file has the reason.'
+            return
+        }
+        $log = $State.Result
+        $script:LogEntries = @($log.Entries)
+        Update-LogFilter
+        if (-not $log.Found) {
+            $txtLogSummary.Text = ('{0} is no longer on {1}. Select List Logs to read the list again.' -f $log.Name, $log.ComputerName)
+            Add-LogLine ('Logs: {0} is no longer on {1}.' -f $log.Name, $log.ComputerName)
+            return
+        }
+        $errorCount   = @($script:LogEntries | Where-Object { $_.Type -eq 'Error' }).Count
+        $warningCount = @($script:LogEntries | Where-Object { $_.Type -eq 'Warning' }).Count
+        $txtLogSummary.Text = ('{0} on {1}: {2} entries from the last {3} lines, {4} errors and {5} warnings. Times are the local time of the device.' -f $log.Name, $log.ComputerName, $script:LogEntries.Count, $log.LineCount, $errorCount, $warningCount)
+        Add-LogLine ('Logs: read {0} on {1}: {2} entries, {3} errors.' -f $log.Name, $log.ComputerName, $script:LogEntries.Count, $errorCount)
+    }
+}
+$btnLogsRefresh.Add_Click({ Invoke-LogList })
+$gridLogFiles.Add_SelectionChanged({ Invoke-LogRead })
+$cboLogLines.Add_SelectionChanged({ if ($gridLogFiles.SelectedItem) { Invoke-LogRead } })
+# The filter runs when the typing stops for a moment, not on each key: a large log takes a noticeable time to filter.
+$script:LogFilterTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:LogFilterTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+$script:LogFilterTimer.Add_Tick({ $script:LogFilterTimer.Stop(); Update-LogFilter })
+$txtLogFilter.Add_TextChanged({ $script:LogFilterTimer.Stop(); $script:LogFilterTimer.Start() })
+$gridLogEntries.Add_SelectionChanged({
+    $entry = $gridLogEntries.SelectedItem
+    $txtLogMessage.Text = if ($entry) { [string]$entry.FullMessage } else { '' }
+})
+$cboLogType.Add_SelectionChanged({ Update-LogFilter })
 
 # === Show an inspection ===
 function Show-Inspection {
@@ -614,6 +758,10 @@ function Invoke-CancelWork {
     $script:IsBusy = $false
     $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
     Update-ControlState
+    if ($script:LogReadRunning) {
+        Reset-LogSelection
+        $txtLogSummary.Text = 'The read was cancelled. Select the log again to view it.'
+    }
     Add-LogLine 'Cancelled. Nothing was changed.'
     Set-StatusText 'Cancelled.'
 }
@@ -662,6 +810,7 @@ function Invoke-Inspect {
         }
         $r = $State.Result
         Show-Inspection -Inspection $r
+        if ($script:LogComputer -and $script:LogComputer -ne [string]$r.ComputerName) { Clear-LogView }
         Add-LogLine ('Inspection of {0} finished: {1} problems.' -f $r.ComputerName, @($r.Problems).Count)
         if (-not (Write-DeviceInspectionFullLog -Inspection $r -LogPath $script:ToolLogPath)) { Add-LogLine 'The full report could not be written to the log file.' }
         foreach ($p in @($r.Problems)) { Add-LogLine ('  problem: {0}' -f $p) }
@@ -2036,7 +2185,7 @@ $window.Add_Loaded({
     if (-not (Test-Path -LiteralPath $global:WindowStatePath)) { $window.WindowState = [System.Windows.WindowState]::Maximized }
     Restore-WindowState -Window $window -Path $global:WindowStatePath -OnStateLoaded {
         param($s)
-        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Problems')) { Set-ActiveView -View ([string]$s.ActiveView) }
+        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Problems')) { Set-ActiveView -View ([string]$s.ActiveView) }
     }
     $isDark = [bool]$global:Prefs['DarkMode']
     if (-not $isDark) { [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($window, 'Light.Blue') }

@@ -307,6 +307,8 @@
                                 ToolTip="Show the software updates that the site requires and the updates pending on the device."/>
                         <Button x:Name="btnViewCollections" Content="Collections"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the collections of the device and the deployments that target them."/>
+                        <Button x:Name="btnViewLogs"        Content="Logs"         Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="View the client logs of the inspected device, with error text for each error code."/>
                         <Button x:Name="btnViewProblems"    Content="Problems"     Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the parts of the inspection that failed."/>
 
@@ -614,6 +616,80 @@
                             <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Logs                                                   -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewLogs" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="2*" MinHeight="80"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="3*" MinHeight="120"/>
+                        <RowDefinition Height="74"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="8,0,8,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="btnLogsRefresh" Grid.Column="0" Content="List Logs" Margin="0,0,8,0"
+                                Style="{StaticResource SquareInlineButtonStyle}"
+                                ToolTip="List the log files of the client on the inspected device."/>
+                        <ComboBox x:Name="cboLogLines" Grid.Column="1" Width="150" FontSize="12" Margin="0,0,8,0"
+                                  ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}"
+                                  ToolTip="How many lines to read from the end of the selected log.">
+                            <ComboBoxItem Content="Last 500 Lines" Tag="500"/>
+                            <ComboBoxItem Content="Last 2000 Lines" Tag="2000" IsSelected="True"/>
+                            <ComboBoxItem Content="Last 10000 Lines" Tag="10000"/>
+                        </ComboBox>
+                        <TextBox x:Name="txtLogFilter" Height="26" Grid.Column="2" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,0"
+                                 Controls:TextBoxHelper.Watermark="Filter by text or error code..." ToolTip="Show only the entries whose message, component or error text contains the text."/>
+                        <ComboBox x:Name="cboLogType" Grid.Column="3" Width="180" FontSize="12"
+                                  ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}"
+                                  ToolTip="Limit the entries by type.">
+                            <ComboBoxItem Content="All Entries" Tag="All" IsSelected="True"/>
+                            <ComboBoxItem Content="Warnings and Errors" Tag="Warning"/>
+                            <ComboBoxItem Content="Errors" Tag="Error"/>
+                        </ComboBox>
+                    </Grid>
+                    <TextBlock x:Name="txtLogSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8"
+                               Text="Inspect a device, then select List Logs. The logs are read from the device and nothing is changed."/>
+                    <DataGrid x:Name="gridLogFiles" ToolTip="The client logs of the device, newest first. Select one to view its last lines." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Log" Width="Auto" MinWidth="120" MaxWidth="420" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Size" Width="Auto" MinWidth="60" MaxWidth="100" SortMemberPath="Length" Binding="{Binding Size}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Written (UTC)" Width="Auto" MinWidth="120" MaxWidth="170" Binding="{Binding LastWritten}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitLogs" Grid.Row="3" Height="5" HorizontalAlignment="Stretch"
+                                  ToolTip="Drag to change the height of the log list and the entries."
+                                  Background="{DynamicResource MahApps.Brushes.Gray8}"
+                                  ResizeDirection="Rows"/>
+                    <DataGrid x:Name="gridLogEntries" ToolTip="The entries of the selected log, oldest first, with the text of each error code." Grid.Row="4"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Time" Width="Auto" MinWidth="120" MaxWidth="180" Binding="{Binding Time}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The local time of the device, as the log holds it, with no zone."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Type" Width="Auto" MinWidth="60" MaxWidth="110" Binding="{Binding Type}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Component" Width="Auto" MinWidth="80" MaxWidth="200" Binding="{Binding Component}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Message" Width="Auto" MinWidth="200" MaxWidth="700" Binding="{Binding Message}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Error Text" Width="Auto" MinWidth="80" MaxWidth="400" Binding="{Binding ErrorText}"/>
+                            <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBox x:Name="txtLogMessage" Grid.Row="5" Margin="8,4,8,4" FontSize="12" Padding="6,4,6,4" IsReadOnly="True"
+                             TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                             Controls:TextBoxHelper.Watermark="Select an entry to see its full message." ToolTip="The full message of the selected entry, with its line breaks."/>
                 </Grid>
 
                 <!-- ============================================================ -->
