@@ -3,8 +3,9 @@
     Main window of Device Inspector, a tool that shows the discovery data, the hardware inventory and the client health of one device from a Configuration Manager site and the data from the device itself, with optional actions.
 
 .DESCRIPTION
-    Sidebar navigation across six panels (Device list, Device, Applications, Updates,
-    Collections, Problems). The action bar holds the device name, the site
+    Sidebar navigation across fifteen views (Device List, Device, Device Details,
+    Applications, Deployments, Updates, Collections, Baselines, Services, Processes,
+    Health, Client Actions, Logs, Cache, Problems). The action bar holds the device name, the site
     server, the Inspect button and the JSON and HTML exports.
 
     The inspection only reads. It reads the site with the ConfigurationManager
@@ -86,7 +87,7 @@ $script:Site = Resolve-SuiteToolSite -Tool 'device-inspector' -ToolRoot $PSScrip
 function Get-DiPreferences {
     $site = if ($script:Site) { $script:Site } else { [pscustomobject]@{ Active = $false } }
     # With a site, SiteCode, SMSProvider and LastDevice come from the prefs of the site. The other keys stay in the old file.
-    return Read-SuiteToolPrefs -Path $global:PrefsPath -Site $site -SiteKeys @('SiteCode', 'SMSProvider', 'LastDevice') -Defaults @{ DarkMode = $true; SiteCode = ''; SMSProvider = ''; LastDevice = ''; SiteOnly = $false }
+    return Read-SuiteToolPrefs -Path $global:PrefsPath -Site $site -SiteKeys @('SiteCode', 'SMSProvider', 'LastDevice') -Defaults @{ DarkMode = $true; SiteCode = ''; SMSProvider = ''; LastDevice = ''; SiteOnly = $false; ServiceFilter = ''; HideTaskSequence = $false }
 }
 function Save-DiPreferences {
     param([Parameter(Mandatory)][hashtable]$Prefs)
@@ -132,6 +133,13 @@ $btnViewCollections = $window.FindName('btnViewCollections')
 $btnViewLogs        = $window.FindName('btnViewLogs')
 $btnViewProblems    = $window.FindName('btnViewProblems')
 $btnViewCache       = $window.FindName('btnViewCache')
+$btnViewServices = $window.FindName('btnViewServices')
+$btnViewHealth = $window.FindName('btnViewHealth')
+$btnViewActions = $window.FindName('btnViewActions')
+$btnViewProcesses = $window.FindName('btnViewProcesses')
+$btnViewBaselines = $window.FindName('btnViewBaselines')
+$btnViewFacts = $window.FindName('btnViewFacts')
+$btnViewDeployments = $window.FindName('btnViewDeployments')
 $btnOptions         = $window.FindName('btnOptions')
 
 $txtModuleTitle    = $window.FindName('txtModuleTitle')
@@ -157,6 +165,13 @@ $viewUpdates     = $window.FindName('viewUpdates')
 $viewCollections = $window.FindName('viewCollections')
 $viewLogs        = $window.FindName('viewLogs')
 $viewProblems    = $window.FindName('viewProblems')
+$viewServices = $window.FindName('viewServices')
+$viewHealth = $window.FindName('viewHealth')
+$viewActions = $window.FindName('viewActions')
+$viewProcesses = $window.FindName('viewProcesses')
+$viewBaselines = $window.FindName('viewBaselines')
+$viewFacts = $window.FindName('viewFacts')
+$viewDeployments = $window.FindName('viewDeployments')
 
 $txtSummary      = $window.FindName('txtSummary')
 $btnPolicyUpdate = $window.FindName('btnPolicyUpdate')
@@ -272,6 +287,13 @@ $script:ViewButtons = @(
     @{ Name = 'Logs';        Button = $btnViewLogs }
     @{ Name = 'Cache';       Button = $btnViewCache }
     @{ Name = 'Problems';    Button = $btnViewProblems }
+    @{ Name = 'Services'; Button = $btnViewServices }
+    @{ Name = 'Health'; Button = $btnViewHealth }
+    @{ Name = 'Client Actions'; Button = $btnViewActions }
+    @{ Name = 'Processes'; Button = $btnViewProcesses }
+    @{ Name = 'Baselines'; Button = $btnViewBaselines }
+    @{ Name = 'Device Details'; Button = $btnViewFacts }
+    @{ Name = 'Deployments'; Button = $btnViewDeployments }
 )
 $script:ActiveView = 'Device'
 
@@ -441,6 +463,7 @@ function Update-ControlState {
     $btnRepairInventory.IsEnabled = (Test-DeviceActionReady) -and (Test-InventoryCorrupt)
     $runReason = Get-DeviceInspectorRunBlock -Run @($script:RunList) -ComputerName (Get-ActionTargetName) -ResourceId (Get-ActionTargetResourceId)
     foreach ($button in @($btnPolicyUpdate, $btnFullInventory, $btnRepairInventory, $btnAddCollection)) { Set-RunTooltip -Button $button -Reason $runReason }
+    Update-PageControlState
     Update-RunPanel
 }
 
@@ -454,9 +477,16 @@ $script:ViewMeta = @{
     'Logs'         = @{ Title = 'Logs';         Subtitle = 'Client logs of the inspected device, read over WinRM. Nothing on the device is changed.' }
     'Cache'        = @{ Title = 'Cache';        Subtitle = 'Content in the client cache of the inspected device, read over WinRM. Right-click a row to delete it.' }
     'Problems'     = @{ Title = 'Problems';     Subtitle = 'Parts of the inspection that failed. The other parts still ran.' }
+    'Services'     = @{ Title = 'Services';     Subtitle = 'Windows services of the inspected device, read over WinRM. Right-click a row to start, stop or change a service.' }
+    'Health'       = @{ Title = 'Health';       Subtitle = 'Client health report, components and read-only checks of the inspected device. The tool repairs nothing.' }
+    'Client Actions' = @{ Title = 'Client Actions'; Subtitle = 'Actions of the Configuration Manager client and the action history of the device.' }
+    'Processes'    = @{ Title = 'Processes';    Subtitle = 'Processes of the inspected device, read over WinRM. Right-click a row to stop one.' }
+    'Baselines'    = @{ Title = 'Compliance Baselines'; Subtitle = 'Compliance baselines of the client and the configuration items in their reports.' }
+    'Device Details' = @{ Title = 'Device Details'; Subtitle = 'Hardware, client events, client agent settings, power settings and collection variables of the device.' }
+    'Deployments'  = @{ Title = 'Deployments';  Subtitle = 'Application, package and task sequence deployments of the client, and details of the installed software.' }
 }
 function Set-ActiveView {
-    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems')][string]$View)
+    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments')][string]$View)
     $script:ActiveView = $View
     $vis = [System.Windows.Visibility]::Visible
     $hid = [System.Windows.Visibility]::Collapsed
@@ -468,6 +498,13 @@ function Set-ActiveView {
     $viewLogs.Visibility        = if ($View -eq 'Logs')         { $vis } else { $hid }
     $viewCache.Visibility       = if ($View -eq 'Cache')        { $vis } else { $hid }
     $viewProblems.Visibility    = if ($View -eq 'Problems')     { $vis } else { $hid }
+    $viewServices.Visibility = if ($View -eq 'Services') { $vis } else { $hid }
+    $viewHealth.Visibility = if ($View -eq 'Health') { $vis } else { $hid }
+    $viewActions.Visibility = if ($View -eq 'Client Actions') { $vis } else { $hid }
+    $viewProcesses.Visibility = if ($View -eq 'Processes') { $vis } else { $hid }
+    $viewBaselines.Visibility = if ($View -eq 'Baselines') { $vis } else { $hid }
+    $viewFacts.Visibility = if ($View -eq 'Device Details') { $vis } else { $hid }
+    $viewDeployments.Visibility = if ($View -eq 'Deployments') { $vis } else { $hid }
     $meta = $script:ViewMeta[$View]
     if ($meta) {
         $txtModuleTitle.Text    = $meta.Title
@@ -570,6 +607,7 @@ function Invoke-LogList {
         if ($State.ErrorMsg) {
             Write-ErrorLog ('Logs: the list failed: {0}' -f $State.ErrorMsg)
             Add-LogLine 'Logs: the list failed. The log file has the reason.'
+            $script:PendingLogName = ''
             Clear-LogView -Message 'The logs were not listed. Check that the device is on and that WinRM is on. The log file has the reason.'
             return
         }
@@ -585,6 +623,7 @@ function Invoke-LogList {
             $txtLogSummary.Text = ('{2} has {0} client logs. Folder: {1} ({3}). Select a log to view its last lines.' -f @($list.Files).Count, $list.Folder, $list.ComputerName, $source)
         }
         Add-LogLine ('Logs: {2} has {0} client logs. Folder: {1}.' -f @($list.Files).Count, $list.Folder, $list.ComputerName)
+        if ($script:PendingLogName) { Select-PendingLog }
     }
 }
 
@@ -921,6 +960,7 @@ function Invoke-Inspect {
         Show-Inspection -Inspection $r
         if ($script:LogComputer -and $script:LogComputer -ne [string]$r.ComputerName) { Clear-LogView }
         if ($script:CacheComputer -and $script:CacheComputer -ne [string]$r.ComputerName) { Clear-CacheView }
+        Clear-PageView -ComputerName ([string]$r.ComputerName)
         Add-LogLine ('Inspection of {0} finished: {1} problems.' -f $r.ComputerName, @($r.Problems).Count)
         if (-not (Write-DeviceInspectionFullLog -Inspection $r -LogPath $script:ToolLogPath)) { Add-LogLine 'The full report could not be written to the log file.' }
         foreach ($p in @($r.Problems)) { Add-LogLine ('  problem: {0}' -f $p) }
@@ -1696,6 +1736,184 @@ function Show-CloseWarningDialog {
 # the busy state and the progress overlay until it ends.
 # AfterRun receives the result and Context, a hashtable that the caller fills. It runs only
 # when the run succeeded, was not a dry run, and the device is still the device on screen.
+# Asks for one new value. Returns Value, Choice and Checked, or nothing when the person cancels.
+function Show-ValueDialog {
+    param(
+        [Parameter(Mandatory)][string]$Title,
+        [Parameter(Mandatory)][string]$Prompt,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Value,
+        [string[]]$Choices = @(),
+        [string]$CheckText = ''
+    )
+    $dlgXaml = @'
+<Controls:MetroWindow
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:Controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
+    Title="Change Value" Width="520" SizeToContent="Height" MinWidth="460"
+    WindowStartupLocation="CenterOwner" TitleCharacterCasing="Normal"
+    GlowBrush="{DynamicResource MahApps.Brushes.Accent}"
+    NonActiveGlowBrush="{DynamicResource MahApps.Brushes.Accent}"
+    BorderThickness="1" ResizeMode="NoResize" ShowIconOnTitleBar="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Controls.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Fonts.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Themes/Dark.Steel.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Contrast overrides, the same as in MainWindow.xaml: control borders need 3:1 and white title text 4.5:1. -->
+            <SolidColorBrush x:Key="MahApps.Brushes.TextBox.Border" Color="#7F7F7F"/>
+            <SolidColorBrush x:Key="MahApps.Brushes.WindowTitle.NonActive" Color="#595959"/>
+            <!-- The one button template and the one button style, the same as in MainWindow.xaml. No color literal and
+                 no Opacity: the colors come from the MahApps theme resources. -->
+            <ControlTemplate x:Key="ThemedButtonTemplate" TargetType="Button">
+                <Border Name="Bd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        SnapsToDevicePixels="True">
+                    <ContentPresenter Name="Cp"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Margin="{TemplateBinding Padding}"
+                                      RecognizesAccessKey="True"
+                                      SnapsToDevicePixels="True"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <MultiTrigger>
+                        <MultiTrigger.Conditions>
+                            <Condition Property="IsMouseOver" Value="True"/>
+                            <Condition Property="IsEnabled" Value="True"/>
+                        </MultiTrigger.Conditions>
+                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
+                    </MultiTrigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MahApps.Brushes.AccentBase}"/>
+                        <Setter TargetName="Cp" Property="TextElement.Foreground" Value="{DynamicResource MahApps.Brushes.IdealForeground}"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter TargetName="Cp" Property="TextElement.Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+
+            <Style x:Key="ThemedButtonStyle" TargetType="Button" BasedOn="{StaticResource MahApps.Styles.Button.Square}">
+
+                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
+                <Setter Property="Template" Value="{StaticResource ThemedButtonTemplate}"/>
+                <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Controls:ControlsHelper.ContentCharacterCasing" Value="Normal"/>
+                <Style.Triggers>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- A disabled text box shows dimmed text. WCAG 1.4.3 exempts a disabled control from the 4.5:1 rule, and the window tests require it to look dimmed. -->
+            <Style TargetType="TextBox" BasedOn="{StaticResource MahApps.Styles.TextBox}">
+                <Style.Triggers>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- The one secondary dialog style: a gray fill, the theme text color and a visible border. Cancel and every
+                 other dialog button that is not the main answer use it. The primary dialog style is DialogAccentButton.
+                 No other dialog button style sets a Background. -->
+            <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
+                <Setter Property="Template" Value="{DynamicResource SuiteNeutralButtonTemplate}"/>
+                <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Gray10}"/>
+                <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
+                <Setter Property="MinWidth" Value="90"/>
+                <Setter Property="Height" Value="32"/>
+                <Setter Property="Padding" Value="14,0,14,0"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+            </Style>
+            <!-- The accent fill is the accent base with white text. SuiteAccentButtonTemplate keeps it blue in hover and
+                 pressed: each state is one darker step. -->
+            <Style x:Key="DialogAccentButton" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
+                <Setter Property="Template" Value="{DynamicResource SuiteAccentButtonTemplate}"/>
+                <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.AccentBase}"/>
+                <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.IdealForeground}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.AccentBase}"/>
+                <Setter Property="MinWidth" Value="90"/>
+                <Setter Property="Height" Value="32"/>
+                <Setter Property="Padding" Value="14,0,14,0"/>
+                <Setter Property="Margin" Value="0,0,8,0"/>
+                <Style.Triggers>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.ThemeBackground}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="ThemedComboBoxItemStyle" TargetType="ComboBoxItem" BasedOn="{StaticResource MahApps.Styles.ComboBoxItem}">
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Highlight}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.IdealForeground}"/>
+                    </Trigger>
+                    <Trigger Property="IsHighlighted" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Highlight}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.IdealForeground}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <StackPanel Margin="16,12,16,12">
+        <TextBlock x:Name="txtPrompt" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,8"/>
+        <ComboBox x:Name="cboChoice" Height="28" FontSize="12" Margin="0,0,0,8" Visibility="Collapsed" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="The property to change."/>
+        <TextBox x:Name="txtValue" Height="28" FontSize="12" Padding="6,4,6,4" Margin="0,0,0,8" ToolTip="The new value."/>
+        <CheckBox x:Name="chkOption" FontSize="12" Margin="0,0,0,8" Visibility="Collapsed" ToolTip="Restart the service after the change, so that the client reads the value."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button x:Name="btnValueOk" Content="Continue" Style="{StaticResource DialogAccentButton}" IsDefault="True" ToolTip="Show the confirmation of the change."/>
+            <Button x:Name="btnValueCancel" Content="Cancel" Style="{StaticResource DialogButton}" IsCancel="True" ToolTip="Close the dialog and change nothing."/>
+        </StackPanel>
+    </StackPanel>
+</Controls:MetroWindow>
+'@
+    [xml]$dx = $dlgXaml
+    $dlg = [System.Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $dx))
+    $dlg.Owner = $window
+    $dlg.Title = ConvertTo-TitleCaseText $Title
+    Install-TitleBarDragFallback -Window $dlg
+    Set-DialogTheme -Dialog $dlg
+    $dlg.FindName('txtPrompt').Text = $Prompt
+    $box = $dlg.FindName('txtValue')
+    $box.Text = $Value
+    $combo = $dlg.FindName('cboChoice')
+    if ($Choices.Count -gt 0) {
+        foreach ($choice in $Choices) { [void]$combo.Items.Add($choice) }
+        $combo.SelectedIndex = 0
+        $combo.Visibility = [System.Windows.Visibility]::Visible
+    }
+    $check = $dlg.FindName('chkOption')
+    if ($CheckText) {
+        $check.Content = $CheckText
+        $check.Visibility = [System.Windows.Visibility]::Visible
+    }
+    $script:ValueDialogOk = $false
+    $dlg.FindName('btnValueOk').Add_Click({ $script:ValueDialogOk = $true; $dlg.Close() })
+    $dlg.FindName('btnValueCancel').Add_Click({ $dlg.Close() })
+    $dlg.Add_ContentRendered({ [void]$box.Focus() })
+    [void]$dlg.ShowDialog()
+    if (-not $script:ValueDialogOk) { return $null }
+    return [pscustomobject]@{ Value = ([string]$box.Text).Trim(); Choice = [string]$combo.SelectedItem; Checked = [bool]$check.IsChecked }
+}
+
 function Invoke-DeviceAction {
     param(
         [Parameter(Mandatory)][string]$Name,
@@ -2230,6 +2448,9 @@ $gridDeviceList.Add_MouseDoubleClick({
 })
 $gridDeviceList.Add_SelectionChanged({ Update-ControlState })
 
+# === Pages of services, health, client actions, processes, baselines, device facts and deployments ===
+. (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.Pages.ps1')
+
 # === Log file ===
 $btnOpenLog.Add_Click({
     if (-not (Test-Path -LiteralPath $script:ToolLogPath)) { Add-LogLine ('The log file does not exist yet: {0}' -f $script:ToolLogPath); return }
@@ -2295,7 +2516,7 @@ $window.Add_Loaded({
     if (-not (Test-Path -LiteralPath $global:WindowStatePath)) { $window.WindowState = [System.Windows.WindowState]::Maximized }
     Restore-WindowState -Window $window -Path $global:WindowStatePath -OnStateLoaded {
         param($s)
-        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems')) { Set-ActiveView -View ([string]$s.ActiveView) }
+        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments')) { Set-ActiveView -View ([string]$s.ActiveView) }
     }
     $isDark = [bool]$global:Prefs['DarkMode']
     if (-not $isDark) { [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($window, 'Light.Blue') }

@@ -12,7 +12,7 @@
 BeforeDiscovery {
     . "$PSScriptRoot\ThemeGuardHelpers.ps1"
     $script:arrPsFileD = @(
-        'start-deviceinspector.ps1', 'Invoke-DeviceInspector.ps1', 'Module\DeviceInspectorCommon.psm1', 'Module\DeviceInspectorActions.ps1', 'Module\DeviceInspectorPanels.ps1', 'Lib\SuiteCommon\SuiteCommon.psm1'
+        'start-deviceinspector.ps1', 'Invoke-DeviceInspector.ps1', 'Module\DeviceInspectorCommon.psm1', 'Module\DeviceInspectorActions.ps1', 'Module\DeviceInspectorPanels.ps1', 'DeviceInspector.Pages.ps1', 'Module\DeviceInspectorPageRows.ps1', 'Lib\SuiteCommon\SuiteCommon.psm1'
     ) | ForEach-Object { @{ Name = $_; Path = (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath $_) } }
     $script:arrAppPsFileD = @($script:arrPsFileD | Where-Object { $_.Name -notmatch 'SuiteCommon' })
     $script:arrXamlDocD = @(Get-XamlDocument)
@@ -60,13 +60,13 @@ Describe 'Repository layout and test files' {
         }
     }
 
-    It 'finds the main window, the four dialogs and the here-strings of SuiteCommon' {
+    It 'finds the main window, the five dialogs and the here-strings of SuiteCommon' {
         $arrOwn = @($script:arrXamlDoc | Where-Object { $_.Source -notmatch 'SuiteCommon' })
-        $arrOwn.Count | Should -Be 5
+        $arrOwn.Count | Should -Be 6
         $arrOwn | ForEach-Object { $_.Source } | Should -Contain 'MainWindow.xaml'
-        @($arrOwn | Where-Object { $_.Source -like 'start-deviceinspector.ps1 here-string*' }).Count | Should -Be 4
+        @($arrOwn | Where-Object { $_.Source -like 'start-deviceinspector.ps1 here-string*' }).Count | Should -Be 5
         @($arrOwn | Where-Object { $_.Kind -eq 'Main' }).Count | Should -Be 1
-        @($arrOwn | Where-Object { $_.Kind -eq 'Dialog' }).Count | Should -Be 4
+        @($arrOwn | Where-Object { $_.Kind -eq 'Dialog' }).Count | Should -Be 5
         @($script:arrXamlDoc | Where-Object { $_.Source -match 'SuiteCommon' -and $_.Kind -eq 'Suite' }).Count | Should -BeGreaterOrEqual 1
     }
 
@@ -85,7 +85,7 @@ Describe 'Blue backgrounds have white text (a)' {
     It 'finds XAML to check' {
         $script:arrXamlDoc.Count | Should -BeGreaterThan 5
         @($script:arrXamlDoc | Where-Object { $_.Source -eq 'MainWindow.xaml' }).Count | Should -Be 1
-        @($script:arrXamlDoc | Where-Object { $_.Source -like 'start-deviceinspector.ps1 here-string*' }).Count | Should -Be 4
+        @($script:arrXamlDoc | Where-Object { $_.Source -like 'start-deviceinspector.ps1 here-string*' }).Count | Should -Be 5
     }
 
     It 'sets a white foreground on every blue background in <_.Source>' -ForEach $script:arrXamlDocD {
@@ -336,7 +336,7 @@ Describe 'Theme helpers of SuiteCommon behave and are used (a, b)' {
         $objView | Should -Not -BeNullOrEmpty
         @(Get-AstCommand -Ast $objView -Name 'Update-SidebarButtonTheme').Count | Should -BeGreaterThan 0
         $intDialog = @($script:arrXamlDoc | Where-Object { $_.Kind -eq 'Dialog' }).Count
-        $intDialog | Should -Be 4
+        $intDialog | Should -Be 5
         $arrDialogCall = @(Get-AstCommand -Ast $objShell -Name 'Set-DialogTheme')
         $arrDialogCall.Count | Should -BeGreaterOrEqual $intDialog
         foreach ($objCall in $arrDialogCall) { (Get-CommandParameterValue -Command $objCall -Name 'Dialog') | Should -Not -BeNullOrEmpty }
@@ -593,7 +593,7 @@ Describe 'Button template, single definition and dialog buttons (d)' {
             $objNode | Should -Not -BeNullOrEmpty -Because $objDoc.Source
             ($objNode.InnerXml -replace '\s+', ' ').Trim()
         }
-        @($arrTemplate).Count | Should -Be 5
+        @($arrTemplate).Count | Should -Be 6
         @($arrTemplate | Sort-Object -Unique).Count | Should -Be 1
         $arrStyle = foreach ($objDoc in $script:arrChromeDoc) {
             [xml]$xml = $objDoc.Text
@@ -642,7 +642,7 @@ Describe 'Button template, single definition and dialog buttons (d)' {
 
     It 'defines the same secondary and primary dialog button style in every dialog' {
         $arrDoc = @($script:arrDialogDoc)
-        $arrDoc.Count | Should -Be 4
+        $arrDoc.Count | Should -Be 5
         foreach ($strKey in 'DialogButton', 'DialogAccentButton') {
             $arrStyle = foreach ($objDoc in $arrDoc) {
                 [xml]$xml = $objDoc.Text
@@ -663,7 +663,7 @@ Describe 'Button template, single definition and dialog buttons (d)' {
                 if ($objButton.GetAttribute('Content') -eq 'Cancel') { $intCancel++; (Get-ResourceKey $objButton.GetAttribute('Style')) | Should -Be 'DialogButton' }
             }
         }
-        $intCancel | Should -Be 2
+        $intCancel | Should -Be 3
     }
 
     It 'flags a second secondary style, a size that differs, a missing comment, a literal color, a Cancel with the wrong style and an own size in the dialog styles' {
@@ -714,8 +714,8 @@ Describe 'Static XAML guards: button size, Opacity, resource brushes, Pester req
         }
     }
 
-    It 'scans the five own documents and a useful number of buttons, styles and brush resources' {
-        $script:arrOwnXamlDoc.Count | Should -Be 5
+    It 'scans the six own documents and a useful number of buttons, styles and brush resources' {
+        $script:arrOwnXamlDoc.Count | Should -Be 6
         $intButton = 0; $intStyle = 0; $intBrush = 0
         foreach ($objDoc in $script:arrOwnXamlDoc) {
             [xml]$xml = $objDoc.Text
@@ -806,7 +806,7 @@ Describe 'Static XAML guards: button size, Opacity, resource brushes, Pester req
 
 Describe 'Titles are in Title Case (d)' {
     BeforeAll {
-        $script:arrViewTitle = @('Device List', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems')
+        $script:arrViewTitle = @('Device List', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments')
         $script:hashTitle = Get-UiTitleTable -Text @($script:arrOwnXamlDoc | ForEach-Object { $_.Text }) -ViewTitle $script:arrViewTitle
         $script:arrDocFile = @(Get-Item -LiteralPath (Join-Path -Path $script:strRepoRoot -ChildPath 'README.md')) + @(Get-ChildItem -LiteralPath (Join-Path -Path $script:strRepoRoot -ChildPath 'docs') -Filter '*.md' -File -Recurse)
     }
@@ -942,6 +942,12 @@ Describe 'No raw exception text in the window (e)' {
         $arrAssign = @(Get-CatchTextAssignment -Path $script:strShellPath)
         $arrBad = @($arrAssign | Where-Object { $_.Right -match $script:strExceptionPattern } | ForEach-Object { '{0}: {1}' -f $_.Line, $_.Text })
         $arrBad | Should -BeNullOrEmpty
+    }
+
+    It 'shows no exception text in the window from DeviceInspector.Pages.ps1' {
+        $strPages = Join-Path -Path $script:strRepoRoot -ChildPath 'DeviceInspector.Pages.ps1'
+        @(Get-UiExceptionText -Path $strPages) | Should -BeNullOrEmpty
+        @(Get-CatchTextAssignment -Path $strPages | Where-Object { $_.Right -match $script:strExceptionPattern }) | Should -BeNullOrEmpty
     }
 
     It 'writes exception text only to the log file (-Quiet) in start-deviceinspector.ps1' {

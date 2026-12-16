@@ -1327,7 +1327,9 @@ Describe 'Uninstall and repair an application' {
             $script:strXaml | Should -Not -Match ('<ComboBoxItem Content="{0}"' -f $strGone) -Because $strGone
         }
         $script:strXaml | Should -Not -Match 'Inventory version'
-        $script:strXaml | Should -Not -Match 'Binding="\{Binding (Status|InventoryVersion|DeviceVersion)\}"'
+        $strAppView = [regex]::Match($script:strXaml, '(?s)<Grid x:Name="viewApps".*?</DataGrid>').Value
+        $strAppView | Should -Not -BeNullOrEmpty
+        $strAppView | Should -Not -Match 'Binding="\{Binding (Status|InventoryVersion|DeviceVersion)\}"'
         $script:strXaml | Should -Match 'Binding="\{Binding Type\}"'
         $script:strStart | Should -Match "\`$type -ne 'All'.*?\`$_\.Type -eq \`$type"
     }

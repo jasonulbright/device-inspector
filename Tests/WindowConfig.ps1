@@ -1,5 +1,5 @@
 # App-specific names for Window.Tests.ps1 and Show-ContrastViolations.ps1.
-# The main window has eight view containers. The shell shows one container at a time
+# The main window has fifteen view containers. The shell shows one container at a time
 # (Set-ActiveView). Each view lists the container, its sidebar button and the active
 # view name the theme uses.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The STA runspace hands state to WPF event handlers and theme getters through global variables.')]
@@ -19,6 +19,13 @@ $script:AppConfig = @{
         @{ Name = 'Logs';         Container = 'viewLogs';        Button = 'btnViewLogs' }
         @{ Name = 'Cache';        Container = 'viewCache';       Button = 'btnViewCache' }
         @{ Name = 'Problems';     Container = 'viewProblems';    Button = 'btnViewProblems' }
+        @{ Name = 'Services'; Container = 'viewServices'; Button = 'btnViewServices' }
+        @{ Name = 'Health'; Container = 'viewHealth'; Button = 'btnViewHealth' }
+        @{ Name = 'Client Actions'; Container = 'viewActions'; Button = 'btnViewActions' }
+        @{ Name = 'Processes'; Container = 'viewProcesses'; Button = 'btnViewProcesses' }
+        @{ Name = 'Baselines'; Container = 'viewBaselines'; Button = 'btnViewBaselines' }
+        @{ Name = 'Device Details'; Container = 'viewFacts'; Button = 'btnViewFacts' }
+        @{ Name = 'Deployments'; Container = 'viewDeployments'; Button = 'btnViewDeployments' }
     )
     # The panes of the Options dialog, in the order of its category buttons.
     DialogPanes   = @('paneConnection', 'paneAbout')
@@ -47,6 +54,64 @@ $script:SampleRows = @{
     gridCache       = @(
         [PSCustomObject]@{ CacheId = '11111111-1111-1111-1111-111111111111'; ContentId = 'Content_22222222-2222-2222-2222-222222222222'; ContentVersion = '1'; SizeKB = 205; Size = '205.0 KB'; ReferenceCount = 0; Persist = $false; PersistText = 'No'; LastReferenced = '2026-12-15 15:02:11'; Location = 'C:\Windows\ccmcache\1' }
         [PSCustomObject]@{ CacheId = '33333333-3333-3333-3333-333333333333'; ContentId = 'MCM00012'; ContentVersion = '2'; SizeKB = 4096; Size = '4.0 MB'; ReferenceCount = 0; Persist = $true; PersistText = 'Yes'; LastReferenced = '2026-12-15 14:58:40'; Location = 'C:\Windows\ccmcache\2' }
+    )
+    gridServices    = @(
+        [PSCustomObject]@{ Name = 'CcmExec'; DisplayName = 'SMS Agent Host'; State = 'Running'; StartType = 'Automatic (Delayed Start)'; Role = 'Client'; StartName = 'LocalSystem'; ProcessId = 4120; Outcome = ''; PathName = 'C:\Windows\CCM\CcmExec.exe' }
+        [PSCustomObject]@{ Name = 'BITS'; DisplayName = 'Background Intelligent Transfer Service'; State = 'Stopped'; StartType = 'Manual'; Role = 'Prerequisite'; StartName = 'LocalSystem'; ProcessId = 0; Outcome = '' }
+    )
+    gridHealthChecks = @(
+        [PSCustomObject]@{ Id = '1'; Status = 'Passed'; Description = 'Verify SMS Agent Host service status'; ResultType = '200'; ResultCode = '0'; ResultDetail = '' }
+        [PSCustomObject]@{ Id = '2'; Status = 'Failed'; Description = 'Verify BITS service startup type'; ResultType = '202'; ResultCode = '1'; ResultDetail = 'Startup type is Disabled' }
+    )
+    gridClientChecks = @(
+        [PSCustomObject]@{ Id = 'WMI'; Status = 'Passed'; Description = 'WMI repository answers'; Detail = 'The query returned.' }
+        [PSCustomObject]@{ Id = 'SVC'; Status = 'Unknown'; Description = 'SMS Agent Host service'; Detail = 'Not read.' }
+    )
+    gridComponents  = @(
+        [PSCustomObject]@{ Name = 'CcmFramework'; DisplayName = 'CCM Framework'; Version = '5.00.9146.1000'; EnabledText = 'Yes' }
+    )
+    gridClientActions = @(
+        [PSCustomObject]@{ Name = 'RequestMachinePolicy'; Title = 'Machine policy request'; LogText = 'PolicyAgent.log'; Warning = '' }
+        [PSCustomObject]@{ Name = 'RestartDevice'; Title = 'Device restart'; LogText = ''; Warning = 'Forced restart. Signed-in users lose unsaved work.' }
+    )
+    gridActionHistory = @(
+        [PSCustomObject]@{ StartedAt = '2026-12-13T15:02:11Z'; Action = 'Machine policy request'; Mode = 'Run'; Outcome = 'Succeeded'; Account = 'contoso\admin'; Summary = 'The client accepted the request.'; ActionId = 'a1b2c3d4' }
+    )
+    gridProcesses   = @(
+        [PSCustomObject]@{ Name = 'CcmExec.exe'; ProcessId = 4120; ParentProcessId = 812; Owner = 'NT AUTHORITY\SYSTEM'; SessionId = 0; ThreadCount = 48; WorkingSetBytes = 73400320; MemoryText = '70.0 MB'; StartedAt = '2026-12-13T15:02:11.000000Z'; StartedText = '2026-12-13T15:02:11Z'; RecentText = 'No'; ExecutablePath = 'C:\Windows\CCM\CcmExec.exe'; CommandLine = 'C:\Windows\CCM\CcmExec.exe'; ProtectedReason = '' }
+        [PSCustomObject]@{ Name = 'notepad.exe'; ProcessId = 9001; ParentProcessId = 812; Owner = 'contoso\user'; SessionId = 2; ThreadCount = 4; WorkingSetBytes = 10485760; MemoryText = '10.0 MB'; StartedAt = '2026-12-13T15:02:11.000000Z'; StartedText = '2026-12-13T15:02:11Z'; RecentText = 'Yes'; ExecutablePath = 'C:\Windows\notepad.exe'; CommandLine = 'notepad.exe'; ProtectedReason = '' }
+    )
+    gridBaselines   = @(
+        [PSCustomObject]@{ Name = 'ScopeId_1/Baseline_1'; DisplayName = 'Workstation baseline'; Version = '3'; Compliance = 'Non-Compliant'; MachineText = 'Yes'; LastEvaluation = '2026-12-13T15:02:11Z'; Status = 'Evaluated'; Report = '' }
+    )
+    gridBaselineItems = @(
+        [PSCustomObject]@{ Name = 'Firewall settings'; Type = 'Configuration item'; Version = '1'; Compliance = 'Non-Compliant'; Severity = 'Warning'; Detected = 'Yes'; Violations = 'Firewall state: expected 1, found 0' }
+    )
+    gridHardware    = @(
+        [PSCustomObject]@{ Group = 'Computer'; Name = 'Host Name'; Value = 'CLIENT01' }
+        [PSCustomObject]@{ Group = 'BIOS'; Name = 'Secure Boot'; Value = 'Yes' }
+    )
+    gridEvents      = @(
+        [PSCustomObject]@{ Time = '2026-12-13T15:02:11Z'; Level = 'Error'; Log = 'Application'; Provider = 'CcmEval'; EventId = 1001; Message = 'Client health evaluation reported a failure.' }
+    )
+    gridAgentSettings = @(
+        [PSCustomObject]@{ Name = 'Assigned Site Code'; Value = 'MCM'; ChangeName = 'SiteCode'; Folder = '' }
+        [PSCustomObject]@{ Name = 'Client Log Folder'; Value = 'C:\Windows\CCM\Logs'; ChangeName = ''; Folder = '\\device-a\admin$\CCM\Logs' }
+    )
+    gridPower       = @(
+        [PSCustomObject]@{ Name = 'Turn off display after'; OnPowerText = '10 minutes'; OnBatteryText = '5 minutes' }
+    )
+    gridVariables   = @(
+        [PSCustomObject]@{ Name = 'OSDLanguage'; CollectionId = 'MCM00012'; OnDeviceText = 'Yes'; Value = 'en-us'; ValueState = 'Read' }
+    )
+    gridDeployedApps = @(
+        [PSCustomObject]@{ Id = 'ScopeId_1/Application_1'; Name = 'Sample application'; Publisher = 'Sample publisher'; SoftwareVersion = '2.0'; Revision = '3'; ApplicabilityState = 'Applicable'; ResolvedState = 'Installed'; InstallState = 'Installed'; EvaluationState = 1; ErrorText = ''; MachineText = 'Yes'; Deadline = ''; LastEvaluation = '2026-12-13T15:02:11Z'; Description = 'A sample.' }
+    )
+    gridDeployedPrograms = @(
+        [PSCustomObject]@{ Type = 'Package'; Source = 'Policy'; Name = 'Sample package'; PackageID = 'MCM00012'; ProgramID = 'Install'; Version = '1.0'; LastRunStatus = 'Succeeded'; LastRunTime = '2026-12-13T15:02:11Z'; RequiredText = 'Yes'; RepeatRunBehavior = 'RerunIfFail'; RestartText = 'No'; Expires = ''; CommandLine = 'setup.exe /quiet' }
+    )
+    gridProductDetail = @(
+        [PSCustomObject]@{ Name = 'Sample application'; View = '64-bit'; KeyName = '{11111111-1111-1111-1111-111111111111}'; SizeText = '12.5 MB'; EstimatedSizeKB = 12800; InstallLocation = 'C:\Program Files\Sample'; InstallSource = 'C:\Windows\ccmcache\1' }
     )
     gridLogFiles    = @(
         [PSCustomObject]@{ Name = 'AppEnforce.log'; Length = 1536; Size = '1.5 KB'; LastWritten = '2026-12-13 15:02:11' }

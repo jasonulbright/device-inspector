@@ -199,6 +199,13 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $viewLogs = [pscustomobject]@{ Visibility = $null }
         $viewProblems = [pscustomobject]@{ Visibility = $null }
         $viewCache = [pscustomobject]@{ Visibility = $null }
+        $viewServices = [pscustomobject]@{ Visibility = $null }
+        $viewHealth = [pscustomobject]@{ Visibility = $null }
+        $viewActions = [pscustomobject]@{ Visibility = $null }
+        $viewProcesses = [pscustomobject]@{ Visibility = $null }
+        $viewBaselines = [pscustomobject]@{ Visibility = $null }
+        $viewFacts = [pscustomobject]@{ Visibility = $null }
+        $viewDeployments = [pscustomobject]@{ Visibility = $null }
         $txtModuleTitle = [pscustomobject]@{ Text = '' }
         $txtModuleSubtitle = [pscustomobject]@{ Text = '' }
         $txtStatus = [pscustomobject]@{ Text = '' }
@@ -207,8 +214,8 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
     }
 
-    It 'has a title and a subtitle for each of the eight views' {
-        @($script:ViewMeta.Keys).Count | Should -Be 8
+    It 'has a title and a subtitle for each of the fifteen views' {
+        @($script:ViewMeta.Keys).Count | Should -Be 15
         foreach ($k in $script:ViewMeta.Keys) {
             $script:ViewMeta[$k].Title | Should -Not -BeNullOrEmpty
             $script:ViewMeta[$k].Subtitle | Should -Not -BeNullOrEmpty
@@ -224,10 +231,17 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         @{ View = 'Logs'; Name = 'viewLogs' }
         @{ View = 'Cache'; Name = 'viewCache' }
         @{ View = 'Problems'; Name = 'viewProblems' }
+        @{ View = 'Services'; Name = 'viewServices' }
+        @{ View = 'Health'; Name = 'viewHealth' }
+        @{ View = 'Client Actions'; Name = 'viewActions' }
+        @{ View = 'Processes'; Name = 'viewProcesses' }
+        @{ View = 'Baselines'; Name = 'viewBaselines' }
+        @{ View = 'Device Details'; Name = 'viewFacts' }
+        @{ View = 'Deployments'; Name = 'viewDeployments' }
     ) {
         Set-ActiveView -View $View
         $script:ActiveView | Should -Be $View
-        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewCache', 'viewProblems') {
+        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewCache', 'viewProblems', 'viewServices', 'viewHealth', 'viewActions', 'viewProcesses', 'viewBaselines', 'viewFacts', 'viewDeployments') {
             $v = Get-Variable -Name $n -ValueOnly
             [string]$v.Visibility | Should -Be $(if ($n -eq $Name) { 'Visible' } else { 'Collapsed' })
         }
@@ -394,8 +408,12 @@ Describe 'Preferences file' {
 Describe 'Script contract' {
     It 'calls only commands that exist' {
         $own = @($script:Ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name)
+        # The start script dot-sources the page file, so the functions of that file exist too.
+        $pages = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:AppRoot 'DeviceInspector.Pages.ps1'), [ref]$null, [ref]$null)
+        $own += @($pages.FindAll({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name)
         $called = @($script:Ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) |
                 ForEach-Object { $_.GetCommandName() } | Where-Object { $_ } | Sort-Object -Unique)
+        $called += @($pages.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })
         Import-Module (Join-Path $script:AppRoot 'Lib\SuiteCommon\SuiteCommon.psd1') -Global -DisableNameChecking -ErrorAction SilentlyContinue
         $missing = @($called | Where-Object { $_ -notin $own -and -not (Get-Command $_ -ErrorAction SilentlyContinue) })
         $missing | Where-Object { $_ -notmatch '^(Get|Set|New|Remove|Start|Invoke|Add|Copy)-CM' } | Should -BeNullOrEmpty
