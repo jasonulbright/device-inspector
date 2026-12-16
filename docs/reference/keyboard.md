@@ -4,7 +4,7 @@ This page lists the keys that Device Inspector handles.
 
 ## What it does
 
-The tool defines one key of its own: Enter in the device box. Every other key is the standard key of a Windows control.
+The tool defines the keys Enter in the device box, Ctrl+F, Ctrl+B and Alt+Left. Every other key is the standard key of a Windows control.
 
 ## When to use it
 
@@ -19,6 +19,9 @@ None.
 | Key | Context | Effect |
 |---|---|---|
 | Enter | The device box | Starts **Inspect**. |
+| Ctrl+F | The window | Moves the focus to the page search. Up, Down and Enter select a suggestion. |
+| Ctrl+B | The window | Hides or shows the page list. |
+| Alt+Left | The window | Goes to the page that you came from. |
 | Tab, Shift+Tab | The window | Moves the focus forward or back. |
 | Space or Enter | A button | Selects the button. |
 | Up, Down | A list or a grid | Moves the selection. |

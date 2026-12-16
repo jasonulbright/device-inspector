@@ -12,7 +12,7 @@
 BeforeDiscovery {
     . "$PSScriptRoot\ThemeGuardHelpers.ps1"
     $script:arrPsFileD = @(
-        'start-deviceinspector.ps1', 'Invoke-DeviceInspector.ps1', 'Module\DeviceInspectorCommon.psm1', 'Module\DeviceInspectorActions.ps1', 'Module\DeviceInspectorPanels.ps1', 'DeviceInspector.Pages.ps1', 'Module\DeviceInspectorPageRows.ps1', 'Lib\SuiteCommon\SuiteCommon.psm1'
+        'start-deviceinspector.ps1', 'Invoke-DeviceInspector.ps1', 'Module\DeviceInspectorCommon.psm1', 'Module\DeviceInspectorActions.ps1', 'Module\DeviceInspectorPanels.ps1', 'DeviceInspector.Pages.ps1', 'DeviceInspector.Shell.ps1', 'Module\DeviceInspectorPageRows.ps1', 'Lib\SuiteCommon\SuiteCommon.psm1'
     ) | ForEach-Object { @{ Name = $_; Path = (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath $_) } }
     $script:arrAppPsFileD = @($script:arrPsFileD | Where-Object { $_.Name -notmatch 'SuiteCommon' })
     $script:arrXamlDocD = @(Get-XamlDocument)
@@ -64,7 +64,8 @@ Describe 'Repository layout and test files' {
         $arrOwn = @($script:arrXamlDoc | Where-Object { $_.Source -notmatch 'SuiteCommon' })
         $arrOwn.Count | Should -Be 6
         $arrOwn | ForEach-Object { $_.Source } | Should -Contain 'MainWindow.xaml'
-        @($arrOwn | Where-Object { $_.Source -like 'start-deviceinspector.ps1 here-string*' }).Count | Should -Be 5
+        @($arrOwn | Where-Object { $_.Source -like 'start-deviceinspector.ps1 here-string*' }).Count | Should -Be 4
+        @($arrOwn | Where-Object { $_.Source -like 'DeviceInspector.Shell.ps1 here-string*' }).Count | Should -Be 1
         @($arrOwn | Where-Object { $_.Kind -eq 'Main' }).Count | Should -Be 1
         @($arrOwn | Where-Object { $_.Kind -eq 'Dialog' }).Count | Should -Be 5
         @($script:arrXamlDoc | Where-Object { $_.Source -match 'SuiteCommon' -and $_.Kind -eq 'Suite' }).Count | Should -BeGreaterOrEqual 1
@@ -85,7 +86,7 @@ Describe 'Blue backgrounds have white text (a)' {
     It 'finds XAML to check' {
         $script:arrXamlDoc.Count | Should -BeGreaterThan 5
         @($script:arrXamlDoc | Where-Object { $_.Source -eq 'MainWindow.xaml' }).Count | Should -Be 1
-        @($script:arrXamlDoc | Where-Object { $_.Source -like 'start-deviceinspector.ps1 here-string*' }).Count | Should -Be 5
+        @($script:arrXamlDoc | Where-Object { $_.Source -like 'start-deviceinspector.ps1 here-string*' }).Count | Should -Be 4
     }
 
     It 'sets a white foreground on every blue background in <_.Source>' -ForEach $script:arrXamlDocD {
@@ -405,9 +406,9 @@ Describe 'Fonts do not depend on the theme (b)' {
             $xml.SelectSingleNode(("//*[@*[local-name()='Name']='{0}']" -f $hashCase.Name)).GetAttribute('FontWeight') | Should -Be 'SemiBold' -Because $hashCase.Name
         }
         $strShell = Get-Content -LiteralPath (Join-Path -Path $script:strRepoRoot -ChildPath 'start-deviceinspector.ps1') -Raw
-        foreach ($strName in 'txtDeviceCount', 'txtAboutVersion') {
-            $strShell | Should -Match ('x:Name="{0}"[^>]*FontWeight="SemiBold"' -f $strName)
-        }
+        $strShell | Should -Match 'x:Name="txtDeviceCount"[^>]*FontWeight="SemiBold"'
+        $strShell = Get-Content -LiteralPath (Join-Path -Path $script:strRepoRoot -ChildPath 'DeviceInspector.Shell.ps1') -Raw
+        $strShell | Should -Match 'x:Name="txtAboutVersion"[^>]*FontWeight="SemiBold"'
         foreach ($strText in 'Configuration Manager Connection', 'About') {
             $strShell | Should -Match ('Text="{0}" Style="\{{StaticResource OptLabel\}}" FontSize="13" FontWeight="SemiBold"' -f $strText)
         }

@@ -27,12 +27,18 @@ BeforeAll {
     $script:Root = Split-Path -Parent $PSScriptRoot
     $script:ShellPath = Join-Path $script:Root $script:AppConfig.Shell
     $script:XamlText = [System.IO.File]::ReadAllText((Join-Path $script:Root $script:AppConfig.Xaml))
+    # The Options dialog is in the shell file, so its XAML comes first. Then the start script.
+    $script:PartPath = Join-Path $script:Root 'DeviceInspector.Shell.ps1'
     $script:ShellText = [System.IO.File]::ReadAllText($script:ShellPath)
+    $script:AllText = [System.IO.File]::ReadAllText($script:PartPath) + "`n" + $script:ShellText
     $script:ShellAst = [System.Management.Automation.Language.Parser]::ParseFile($script:ShellPath, [ref]$null, [ref]$null)
-    $script:DialogXaml = @($script:ShellAst.FindAll({
-                param($n)
-                $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value -match '^\s*<Controls:MetroWindow'
-            }, $true) | ForEach-Object { $_.Value })
+    $script:PartAst = [System.Management.Automation.Language.Parser]::ParseFile($script:PartPath, [ref]$null, [ref]$null)
+    $script:DialogXaml = @(foreach ($ast in $script:PartAst, $script:ShellAst) {
+            $ast.FindAll({
+                    param($n)
+                    $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value -match '^\s*<Controls:MetroWindow'
+                }, $true) | ForEach-Object { $_.Value }
+        })
 
     $script:Design = Get-DesignSize
     $script:Measured = @{}
@@ -130,7 +136,7 @@ Describe 'Dialog text' {
     }
 
     It 'has every control that the dialog code looks up' {
-        $lookups = @([regex]::Matches($script:ShellText, "\`$dlg\.FindName\('([^']+)'\)") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+        $lookups = @([regex]::Matches($script:AllText, "\`$dlg\.FindName\('([^']+)'\)") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
         $lookups.Count | Should -BeGreaterThan 5
         foreach ($n in $lookups) { ($script:DialogXaml -join "`n") | Should -Match ('x:Name="{0}"' -f [regex]::Escape($n)) }
     }
@@ -140,10 +146,11 @@ Describe 'Dialog text' {
         $ownerTitle = @{
             '$window' = ([regex]::Match($script:XamlText, '\sTitle="([^"]*)"')).Groups[1].Value
             '$dlg'    = ([regex]::Match($script:DialogXaml[0], '\sTitle="([^"]*)"')).Groups[1].Value
+            '$script:Dialog.Window' = ([regex]::Match($script:DialogXaml[0], '\sTitle="([^"]*)"')).Groups[1].Value
         }
         $ownerTitle['$window'] | Should -Be 'Device Inspector'
         $ownerTitle['$dlg'] | Should -Not -BeNullOrEmpty
-        $calls = @($script:ShellAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Show-ThemedMessage' }, $true))
+        $calls = @(foreach ($ast in $script:PartAst, $script:ShellAst) { $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Show-ThemedMessage' }, $true) })
         $calls.Count | Should -BeGreaterThan 3
         $bad = foreach ($c in $calls) {
             $e = $c.CommandElements

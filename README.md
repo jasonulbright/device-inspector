@@ -81,6 +81,8 @@ The right-click menus of the Applications, Updates and Collections grids are in 
 
 ## Command line
 
+`start-deviceinspector.ps1 [device]` or `-ComputerName <device>` connects to the device at start. `/RegisterConsole` adds Device Inspector to the device menus of the Configuration Manager console (run as administrator), `/UnRegisterConsole` removes it, and `/?` shows the list. See [docs/core/window.md](docs/core/window.md).
+
 The window wraps the same module as the script `Invoke-DeviceInspector.ps1`. The script prints the text report and writes JSON with `-JsonPath`:
 
 ```powershell

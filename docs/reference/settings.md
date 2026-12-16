@@ -20,7 +20,13 @@ Write access for your account to the folder of the script.
 
 | Setting | Where in the window | Key | Default | Saved | Stored |
 |---|---|---|---|---|---|
-| Theme | Toggle at the bottom of the sidebar | `DarkMode` | `true` (dark) | At once | `DeviceInspector.prefs.json` |
+| Theme | Toggle at the bottom of the sidebar, or **Options** | `DarkMode`, `Theme` | `true` (dark), empty | At once | `DeviceInspector.prefs.json` |
+| WinRM port and SSL | The connection row | `WinRmPort`, `WinRmUseSsl` | `0` (default port), `false` | At once | `DeviceInspector.prefs.json` |
+| Recent devices | **Recent Devices** | `RecentDevices` | Empty | **Connect**, **Inspect** | `DeviceInspector.prefs.json` |
+| Pinned pages | **Pin to Home** | `PinnedPages` | Device, Client Actions, Logs | At once | `DeviceInspector.prefs.json` |
+| Ping button | **Options** | `ShowPingButton` | `false` | **OK** in Options | `DeviceInspector.prefs.json` |
+| Script trust | **Options** | `AllowUnsignedScripts`, `TrustAnyScriptSigner`, `ScriptSignerThumbprint` | `false`, `false`, empty | **OK** in Options | `DeviceInspector.prefs.json` |
+| Setup done | First setup | `SetupComplete` | `false` | **Skip**, **Finish** | `DeviceInspector.prefs.json` |
 | SMS Provider | **Options** | `SMSProvider` | Empty, or `SUITE_CM_PROVIDER` | **OK** in Options | The site, or `DeviceInspector.prefs.json` with no site |
 | Site code | **Options** (read-only when the launcher chose a site) | `SiteCode` | Empty, or `SUITE_CM_SITECODE`. Required when an SMS Provider is set. | **OK** in Options | The site, or `DeviceInspector.prefs.json` with no site |
 | Last device | The device box | `LastDevice` | Empty | **Inspect** | The site, or `DeviceInspector.prefs.json` with no site |
@@ -32,7 +38,7 @@ Write access for your account to the folder of the script.
 |---|---|
 | `Width`, `Height`, `Left`, `Top` | The size and the position of the window. |
 | `Maximized` | `true` when the window was maximized. |
-| `ActiveView` | `Device`, `Applications`, `Updates`, `Collections` or `Problems`. The window opens on this panel. |
+| `ActiveView` | The last panel. The window opens on **Home**. |
 
 ### Environment variables
 

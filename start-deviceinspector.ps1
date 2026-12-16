@@ -35,10 +35,11 @@
 
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification='$global: survives closure scope-strip in WPF event handlers.')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification='WPF event handler scriptblocks bind positional sender/args ($s, $e).')]
-[CmdletBinding()]
-param()
+# No CmdletBinding: /?, -debug and --no-elevate must reach $args, and the module reads and checks them.
+param([string]$ComputerName = '')
 
 $ErrorActionPreference = 'Stop'
+$__argument = @(@($ComputerName) + @($args) | Where-Object { $_ } | ForEach-Object { [string]$_ })
 
 $__txDir = Join-Path $PSScriptRoot 'Logs'
 try {
@@ -49,7 +50,8 @@ try {
 
 if ([System.Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
     $psExe = (Get-Process -Id $PID).Path
-    $fwd   = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', $PSCommandPath)
+    $fwd   = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', ('"{0}"' -f $PSCommandPath))
+    $fwd  += @($__argument | ForEach-Object { '"{0}"' -f ($_ -replace '"', '') })
     Start-Process -FilePath $psExe -ArgumentList $fwd | Out-Null
     try { Stop-Transcript | Out-Null } catch { $null = $_ }
     exit 0
@@ -67,6 +69,22 @@ Get-ChildItem -LiteralPath $libDir -File -ErrorAction SilentlyContinue | Unblock
 $__modulePath = Join-Path $PSScriptRoot 'Module\DeviceInspectorCommon.psd1'
 if (-not (Test-Path -LiteralPath $__modulePath)) { throw "Shared module not found at: $__modulePath" }
 Import-Module -Name $__modulePath -Force -DisableNameChecking
+
+$__start = ConvertTo-DeviceInspectorStartOption -Argument $__argument
+if ($__start.ShowUsage -or $__start.RegisterConsole -or $__start.UnregisterConsole) {
+    $__exitCode = 0
+    if ($__start.ShowUsage) { $__text = Get-DeviceInspectorUsageText }
+    else {
+        $__result = if ($__start.RegisterConsole) { Register-DeviceInspectorConsoleExtension } else { Unregister-DeviceInspectorConsoleExtension }
+        $__text = $__result.Message
+        if (-not $__result.Succeeded) { $__exitCode = 1; Write-Warning -Message ('{0} {1}' -f $__result.Message, $__result.Detail) }
+    }
+    Write-Output $__text
+    [void][System.Windows.MessageBox]::Show($__text, 'Device Inspector')
+    try { Stop-Transcript | Out-Null } catch { $null = $_ }
+    exit $__exitCode
+}
+try { Remove-DeviceInspectorOldLog -Path $__txDir | Out-Null } catch { $null = $_ }
 
 # The site is read with the ConfigurationManager module, which comes only with the
 # Configuration Manager console. Without it the tool stops here with a plain message.
@@ -87,14 +105,20 @@ $script:Site = Resolve-SuiteToolSite -Tool 'device-inspector' -ToolRoot $PSScrip
 function Get-DiPreferences {
     $site = if ($script:Site) { $script:Site } else { [pscustomobject]@{ Active = $false } }
     # With a site, SiteCode, SMSProvider and LastDevice come from the prefs of the site. The other keys stay in the old file.
-    return Read-SuiteToolPrefs -Path $global:PrefsPath -Site $site -SiteKeys @('SiteCode', 'SMSProvider', 'LastDevice') -Defaults @{ DarkMode = $true; SiteCode = ''; SMSProvider = ''; LastDevice = ''; SiteOnly = $false; ServiceFilter = ''; HideTaskSequence = $false }
+    $defaults = Get-DeviceInspectorSettingDefault
+    # The window takes no account: it uses the signed-in user.
+    $defaults.Remove('UserName')
+    foreach ($entry in @{ DarkMode = $true; SiteCode = ''; SMSProvider = ''; LastDevice = ''; SiteOnly = $false; ServiceFilter = ''; HideTaskSequence = $false }.GetEnumerator()) { $defaults[$entry.Key] = $entry.Value }
+    return Read-SuiteToolPrefs -Path $global:PrefsPath -Site $site -SiteKeys @('SiteCode', 'SMSProvider', 'LastDevice') -Defaults $defaults
 }
 function Save-DiPreferences {
     param([Parameter(Mandatory)][hashtable]$Prefs)
     $site = if ($script:Site) { $script:Site } else { [pscustomobject]@{ Active = $false } }
     if (-not (Save-SuiteToolPrefs -Path $global:PrefsPath -Settings $Prefs -Site $site -SiteKeys @('SiteCode', 'SMSProvider', 'LastDevice'))) { try { Write-Log 'The settings were not saved completely. The next save tries again.' -Level WARN -Quiet } catch { $null = $_ } }
 }
+$script:SettingProblem = [string](Get-DeviceInspectorSettingFileProblem -Path $global:PrefsPath)
 $global:Prefs = Get-DiPreferences
+if ($global:Prefs['Theme']) { $global:Prefs['DarkMode'] = (Resolve-DeviceInspectorTheme -Theme ([string]$global:Prefs['Theme']) -DarkMode ([bool]$global:Prefs['DarkMode'])) -ne 'Light' }
 
 # The suite launcher hands its site code and provider to each tool it starts. With a site, the site decides and
 # these two variables are ignored here. With no site, a value saved in this tool wins and the variable fills an empty one.
@@ -125,6 +149,7 @@ $txtThemeLabel = $window.FindName('txtThemeLabel')
 $toggleTheme   = $window.FindName('toggleTheme')
 $toggleActions = $window.FindName('toggleActions')
 
+$btnViewHome        = $window.FindName('btnViewHome')
 $btnViewDeviceList  = $window.FindName('btnViewDeviceList')
 $btnViewDevice      = $window.FindName('btnViewDevice')
 $btnViewApps        = $window.FindName('btnViewApps')
@@ -279,6 +304,7 @@ Install-TitleBarDragFallback -Window $window
 [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($window, 'Dark.Steel')
 
 $script:ViewButtons = @(
+    @{ Name = 'Home';        Button = $btnViewHome }
     @{ Name = 'Device list'; Button = $btnViewDeviceList }
     @{ Name = 'Device';      Button = $btnViewDevice }
     @{ Name = 'Applications'; Button = $btnViewApps }
@@ -469,6 +495,7 @@ function Update-ControlState {
 
 # === View switching ===
 $script:ViewMeta = @{
+    'Home'         = @{ Title = 'Home';         Subtitle = 'The pages that you pinned.' }
     'Device list'  = @{ Title = 'Device List';  Subtitle = 'Devices of the site that match a name pattern or a collection. Select one and inspect it.' }
     'Device'       = @{ Title = 'Device';       Subtitle = 'Operating system, client health, discovery data and hardware inventory of the device.' }
     'Applications' = @{ Title = 'Applications'; Subtitle = 'Applications that the device lists in its uninstall registry keys now. Right-click a row to uninstall or repair.' }
@@ -486,7 +513,7 @@ $script:ViewMeta = @{
     'Deployments'  = @{ Title = 'Deployments';  Subtitle = 'Application, package and task sequence deployments of the client, and details of the installed software.' }
 }
 function Set-ActiveView {
-    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments')][string]$View)
+    param([Parameter(Mandatory)][ValidateSet('Home', 'Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments')][string]$View)
     $script:ActiveView = $View
     $vis = [System.Windows.Visibility]::Visible
     $hid = [System.Windows.Visibility]::Collapsed
@@ -826,6 +853,7 @@ $script:ActionContext  = @{}
 function Initialize-BgRunspace {
     if ($script:BgRunspace -and $script:BgRunspace.RunspaceStateInfo.State -eq 'Opened') { return }
     $script:BgRunspace = New-SuiteBgRunspace -ModulePath $__modulePath -LogPath $script:ToolLogPath
+    Set-ShellRunspaceConnection -Runspace $script:BgRunspace
 }
 
 function Stop-BackgroundWork {
@@ -959,6 +987,7 @@ function Invoke-Inspect {
         }
         $r = $State.Result
         Show-Inspection -Inspection $r
+        Sync-ShellSession -ComputerName ([string]$r.ComputerName)
         if ($script:LogComputer -and $script:LogComputer -ne [string]$r.ComputerName) { Clear-LogView }
         if ($script:CacheComputer -and $script:CacheComputer -ne [string]$r.ComputerName) { Clear-CacheView }
         Clear-PageView -ComputerName ([string]$r.ComputerName)
@@ -995,231 +1024,6 @@ function Save-TextExport {
 }
 $btnExportJson.Add_Click({ Save-TextExport -Kind 'JSON' -Extension 'json' -Filter 'JSON files (*.json)|*.json' -GetText { ConvertTo-DeviceInspectionJson -Inspection $script:Inspection } })
 $btnExportHtml.Add_Click({ Save-TextExport -Kind 'HTML' -Extension 'html' -Filter 'HTML files (*.html)|*.html' -GetText { ConvertTo-DeviceInspectionHtml -Inspection $script:Inspection } })
-
-# === Options dialog ===
-function Show-OptionsDialog {
-    $dlgXaml = @'
-<Controls:MetroWindow
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:Controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
-    Title="Options" Width="640" Height="400"
-    MinWidth="560" MinHeight="380"
-    WindowStartupLocation="CenterOwner" TitleCharacterCasing="Normal"
-    GlowBrush="{DynamicResource MahApps.Brushes.Accent}"
-    NonActiveGlowBrush="{DynamicResource MahApps.Brushes.Accent}"
-    BorderThickness="1" ShowIconOnTitleBar="False">
-    <Window.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Controls.xaml" />
-                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Fonts.xaml" />
-                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Themes/Dark.Steel.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-            <!-- Contrast overrides, the same as in MainWindow.xaml: control borders need 3:1 and white title text 4.5:1. -->
-            <SolidColorBrush x:Key="MahApps.Brushes.TextBox.Border" Color="#7F7F7F"/>
-            <SolidColorBrush x:Key="MahApps.Brushes.WindowTitle.NonActive" Color="#595959"/>
-            <!-- The one button template and the one button style, the same as in MainWindow.xaml. No color literal and
-                 no Opacity: the colors come from the MahApps theme resources. -->
-            <ControlTemplate x:Key="ThemedButtonTemplate" TargetType="Button">
-                <Border Name="Bd"
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}"
-                        SnapsToDevicePixels="True">
-                    <ContentPresenter Name="Cp"
-                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                      Margin="{TemplateBinding Padding}"
-                                      RecognizesAccessKey="True"
-                                      SnapsToDevicePixels="True"/>
-                </Border>
-                <ControlTemplate.Triggers>
-                    <MultiTrigger>
-                        <MultiTrigger.Conditions>
-                            <Condition Property="IsMouseOver" Value="True"/>
-                            <Condition Property="IsEnabled" Value="True"/>
-                        </MultiTrigger.Conditions>
-                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
-                    </MultiTrigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True">
-                        <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
-                    </Trigger>
-                    <Trigger Property="IsPressed" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MahApps.Brushes.AccentBase}"/>
-                        <Setter TargetName="Cp" Property="TextElement.Foreground" Value="{DynamicResource MahApps.Brushes.IdealForeground}"/>
-                    </Trigger>
-                    <Trigger Property="IsEnabled" Value="False">
-                        <Setter TargetName="Cp" Property="TextElement.Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
-                    </Trigger>
-                </ControlTemplate.Triggers>
-            </ControlTemplate>
-
-            <Style x:Key="ThemedButtonStyle" TargetType="Button" BasedOn="{StaticResource MahApps.Styles.Button.Square}">
-
-                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
-                <Setter Property="Template" Value="{StaticResource ThemedButtonTemplate}"/>
-                <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
-                <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="HorizontalContentAlignment" Value="Center"/>
-                <Setter Property="VerticalContentAlignment" Value="Center"/>
-                <Setter Property="Controls:ControlsHelper.ContentCharacterCasing" Value="Normal"/>
-                <Style.Triggers>
-                    <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
-                        <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
-            <!-- A disabled text box shows dimmed text. WCAG 1.4.3 exempts a disabled control from the 4.5:1 rule, and the window tests require it to look dimmed. -->
-            <Style TargetType="TextBox" BasedOn="{StaticResource MahApps.Styles.TextBox}">
-                <Style.Triggers>
-                    <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
-            <!-- The one secondary dialog style: a gray fill, the theme text color and a visible border. Cancel and every
-                 other dialog button that is not the main answer use it. The primary dialog style is DialogAccentButton.
-                 No other dialog button style sets a Background. -->
-            <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
-                <Setter Property="Template" Value="{DynamicResource SuiteNeutralButtonTemplate}"/>
-                <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Gray10}"/>
-                <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
-                <Setter Property="MinWidth" Value="90"/>
-                <Setter Property="Height" Value="32"/>
-                <Setter Property="Padding" Value="14,0,14,0"/>
-                <Setter Property="Margin" Value="0,0,8,0"/>
-            </Style>
-            <!-- The accent fill is the accent base with white text. SuiteAccentButtonTemplate keeps it blue in hover and
-                 pressed: each state is one darker step. -->
-            <Style x:Key="DialogAccentButton" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
-                <Setter Property="Template" Value="{DynamicResource SuiteAccentButtonTemplate}"/>
-                <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.AccentBase}"/>
-                <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.IdealForeground}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.AccentBase}"/>
-                <Setter Property="MinWidth" Value="90"/>
-                <Setter Property="Height" Value="32"/>
-                <Setter Property="Padding" Value="14,0,14,0"/>
-                <Setter Property="Margin" Value="0,0,8,0"/>
-                <Style.Triggers>
-                    <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.ThemeBackground}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
-                        <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-            <Style x:Key="CategoryRowStyle" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
-                <Setter Property="Template" Value="{DynamicResource SuiteNeutralButtonTemplate}"/>
-                <Setter Property="Height" Value="36"/>
-                <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                <Setter Property="Padding" Value="14,0,14,0"/>
-                <Setter Property="FontSize" Value="13"/>
-                <Setter Property="Margin" Value="0"/>
-            </Style>
-            <!-- Field titles are bold, the same in both themes. -->
-            <Style x:Key="OptLabel" TargetType="TextBlock">
-                <Setter Property="FontWeight" Value="Bold"/>
-            </Style>
-        </ResourceDictionary>
-    </Window.Resources>
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="180"/>
-            <ColumnDefinition Width="1"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <Border Grid.Column="0" Grid.Row="0" Padding="6,12,0,12">
-            <StackPanel>
-                <Button x:Name="btnCatConnection" Content="Connection" Style="{StaticResource CategoryRowStyle}" ToolTip="Show the SMS Provider and the site code settings."/>
-                <Button x:Name="btnCatAbout"      Content="About"      Style="{StaticResource CategoryRowStyle}" ToolTip="Show the version, the author and the license of Device Inspector."/>
-            </StackPanel>
-        </Border>
-        <Border Grid.Column="1" Grid.Row="0" Background="{DynamicResource MahApps.Brushes.Gray8}"/>
-        <Grid Grid.Column="2" Grid.Row="0" Margin="20,16,20,16">
-            <StackPanel x:Name="paneConnection" Visibility="Visible">
-                <TextBlock Text="Configuration Manager Connection" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                <TextBlock Text="SMS Provider (FQDN)" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,4,0,2"/>
-                <TextBox x:Name="txtSmsProvider" FontSize="12" Padding="6,4,6,4"
-                         Controls:TextBoxHelper.Watermark="For example sms01.example.com" ToolTip="Enter the fully qualified domain name of the SMS Provider computer."/>
-                <TextBlock Text="Site Code" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
-                <TextBox x:Name="txtSiteCode" FontSize="12" Padding="6,4,6,4"
-                         Controls:TextBoxHelper.Watermark="For example XYZ. Required." Width="240" HorizontalAlignment="Left" ToolTip="Enter the three-character site code of the site."/>
-                <TextBlock Text="The tool connects with the Windows account that runs it and stores no password. The tool needs the Configuration Manager console on this computer. The account needs local administrator rights on the device (WinRM). For the site, a domain admin account that is a local administrator of the SMS Provider computer needs no Configuration Manager role. An account with fewer rights on the site is not tested. Only actions make changes."
-                           FontSize="11" TextWrapping="Wrap" Margin="0,16,0,0"
-                           Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
-            </StackPanel>
-            <StackPanel x:Name="paneAbout" Visibility="Collapsed">
-                <TextBlock Text="About" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                <TextBlock x:Name="txtAboutVersion" Text="Device Inspector v0.0.0" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold"/>
-                <TextBlock Text="View the operating system, client health, discovery data, hardware inventory, installed applications, updates, collections and deployments of one device, from a Configuration Manager site and from the device itself. Export the result as JSON or as an HTML report."
-                           FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                <TextBlock Text="Author: Jason Ulbright. License: MIT."
-                           FontSize="11" Margin="0,16,0,0" Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
-            </StackPanel>
-        </Grid>
-        <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="16,12,16,12">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="btnOk"     ToolTip="Save the settings and close the dialog." Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
-                <Button x:Name="btnCancel" ToolTip="Close the dialog and discard the changes." Content="Cancel" Style="{StaticResource DialogButton}"        IsCancel="True"/>
-            </StackPanel>
-        </Border>
-    </Grid>
-</Controls:MetroWindow>
-'@
-    [xml]$dx = $dlgXaml
-    $reader2 = New-Object System.Xml.XmlNodeReader $dx
-    $dlg = [System.Windows.Markup.XamlReader]::Load($reader2)
-    $dlg.Owner = $window
-    Install-TitleBarDragFallback -Window $dlg
-    Set-DialogTheme -Dialog $dlg
-    $btnCatConnection = $dlg.FindName('btnCatConnection')
-    $btnCatAbout      = $dlg.FindName('btnCatAbout')
-    $paneConnection   = $dlg.FindName('paneConnection')
-    $paneAbout        = $dlg.FindName('paneAbout')
-    $txtAboutVersion  = $dlg.FindName('txtAboutVersion')
-    if ($txtAboutVersion) { $txtAboutVersion.Text = ($txtAboutVersion.Text -replace 'v[0-9][0-9\.]*[0-9]\s*$', ('v' + $script:AppVersion)) }
-    $txtSiteCode    = $dlg.FindName('txtSiteCode')
-    $txtSmsProvider = $dlg.FindName('txtSmsProvider')
-    $btnOk          = $dlg.FindName('btnOk')
-    $btnCancel      = $dlg.FindName('btnCancel')
-    $txtSiteCode.Text    = [string]$global:Prefs.SiteCode
-    if ($script:Site.Active) {
-        # The launcher chooses the site. A tool that is open keeps its site until it restarts.
-        $txtSiteCode.IsReadOnly = $true
-        $txtSiteCode.ToolTip = 'Change the site in the AppPackager Suite launcher, then restart this tool.'
-    }
-    $txtSmsProvider.Text = [string]$global:Prefs.SMSProvider
-    $btnCatConnection.Add_Click({ $paneConnection.Visibility = [System.Windows.Visibility]::Visible; $paneAbout.Visibility = [System.Windows.Visibility]::Collapsed })
-    $btnCatAbout.Add_Click({      $paneConnection.Visibility = [System.Windows.Visibility]::Collapsed; $paneAbout.Visibility = [System.Windows.Visibility]::Visible })
-    $btnOk.Add_Click({
-        $neutralName = 'name'
-        $newSite = if ($script:Site.Active) { [string]$global:Prefs.SiteCode } else { [string]$txtSiteCode.Text }
-        $check = Test-DeviceInspectorInput -ComputerName $neutralName -SiteServer ([string]$txtSmsProvider.Text) -SiteCode $newSite
-        if (-not $check.IsValid) {
-            # The title differs from the owner title (Options), so the two windows are not confused.
-            [void](Show-ThemedMessage -Owner $dlg -Title 'Device Inspector' -Message ($check.Errors -join [Environment]::NewLine) -Icon Warn)
-            return
-        }
-        $global:Prefs.SiteCode    = $check.SiteCode
-        $global:Prefs.SMSProvider = $check.SiteServer
-        Save-DiPreferences -Prefs $global:Prefs
-        $txtSiteServer.Text = $check.SiteServer
-        $dlg.DialogResult = $true; $dlg.Close()
-    })
-    $btnCancel.Add_Click({ $dlg.DialogResult = $false; $dlg.Close() })
-    [void]$dlg.ShowDialog()
-    Update-StatusBarSummary
-}
-$btnOptions.Add_Click({ Show-OptionsDialog; Update-FooterSite })
 
 # === Actions ===
 # Every action follows the same path: the switch must be on, a dialog names the action
@@ -2028,10 +1832,12 @@ function Get-ActionRunspace {
     while ($script:RunspaceIdle.Count -gt 0) {
         $candidate = $script:RunspaceIdle[0]
         $script:RunspaceIdle = @($script:RunspaceIdle | Select-Object -Skip 1)
-        if ($candidate.RunspaceStateInfo.State -eq 'Opened' -and $candidate.RunspaceAvailability -eq 'Available') { return $candidate }
+        if ($candidate.RunspaceStateInfo.State -eq 'Opened' -and $candidate.RunspaceAvailability -eq 'Available') { Set-ShellRunspaceConnection -Runspace $candidate; return $candidate }
         Close-SuiteBgRunspace -Runspace $candidate
     }
-    return (New-SuiteBgRunspace -ModulePath $__modulePath -LogPath $script:ToolLogPath)
+    $runspace = New-SuiteBgRunspace -ModulePath $__modulePath -LogPath $script:ToolLogPath
+    Set-ShellRunspaceConnection -Runspace $runspace
+    return $runspace
 }
 
 # Starts the work of one device run. The work runs on a background thread. The window thread
@@ -2455,6 +2261,9 @@ $gridDeviceList.Add_SelectionChanged({ Update-ControlState })
 
 # === Pages of services, health, client actions, processes, baselines, device facts and deployments ===
 . (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.Pages.ps1')
+
+# === Connection bar, home page, search, options and first setup ===
+. (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.Shell.ps1')
 
 # === Log file ===
 $btnOpenLog.Add_Click({

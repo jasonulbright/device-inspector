@@ -48,7 +48,8 @@ BeforeAll {
         $docs = @()
         $xamlPath = Join-Path $script:TtRepoRoot 'MainWindow.xaml'
         $docs += @{ Source = 'MainWindow.xaml'; Text = (Get-Content -LiteralPath $xamlPath -Raw) }
-        $scriptPath = Join-Path $script:TtRepoRoot 'start-deviceinspector.ps1'
+        foreach ($strScript in 'start-deviceinspector.ps1', 'DeviceInspector.Shell.ps1') {
+        $scriptPath = Join-Path $script:TtRepoRoot $strScript
         $tokens = $null; $errors = $null
         $ast = [System.Management.Automation.Language.Parser]::ParseInput((Get-Content -LiteralPath $scriptPath -Raw), [ref]$tokens, [ref]$errors)
         $nodes = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.StringConstantType -in 'SingleQuotedHereString', 'DoubleQuotedHereString' }, $true)
@@ -56,7 +57,8 @@ BeforeAll {
         foreach ($n in @($nodes)) {
             if ($n.Value -notmatch ('^\s*<[^>]*xmlns="' + [regex]::Escape($script:TtNamespace) + '"')) { continue }
             $i++
-            $docs += @{ Source = ('start-deviceinspector.ps1 here-string {0}' -f $i); Text = $n.Value }
+            $docs += @{ Source = ('{0} here-string {1}' -f $strScript, $i); Text = $n.Value }
+        }
         }
         return $docs
     }

@@ -1,10 +1,10 @@
 # Options dialog
 
-The Options dialog sets the connection and shows the version of the tool.
+The Options dialog sets the connection, the theme and the script trust, and shows the version and the requirements of the tool.
 
 ## What it does
 
-The dialog has two sections, **Connection** and **About**. **Connection** holds the SMS Provider and the site code. **About** shows the version, a description, the author and the license.
+The dialog has four sections. **Connection** holds the SMS Provider, the site code, **Clear Site**, **Show Ping Button** and **Run Setup**. **Appearance** holds **Theme** (System, Dark, Light). **Scripts** holds **Allow Unsigned Scripts**, **Trust Any Signer** and the **Signer Thumbprint**. **About** shows the version, the build date, the license, the components, the requirements and links to the project pages.
 
 ## When to use it
 
@@ -56,7 +56,7 @@ The first start after an update copies the old data of the site into the site fo
 ### View the version
 
 1. Select **About**.
-2. View the version, for example `Device Inspector v2026.11.07.0004`. The section also shows a description of the tool and the line "Author: Jason Ulbright. License: MIT.".
+2. View the version, for example `Device Inspector v2026.11.07.0004`. The section also shows the build date, the license text, the components, the runtime and the requirements.
 
 ![The About section](../images/options-about.png)
 

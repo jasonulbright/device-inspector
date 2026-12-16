@@ -6,6 +6,11 @@ All notable changes to Device Inspector are documented in this file.
 
 ### Added
 
+- Connection row: recent devices, WinRM port, Use SSL, Connect, Disconnect, Ping, a session line, warnings and the device in the window title.
+- Home page with pinned pages, page search (Ctrl+F), Back, and a button to hide the page list.
+- Options sections for the theme, the script trust and About, and a first setup.
+- Start arguments: a device name or `-ComputerName`, `/RegisterConsole`, `/UnRegisterConsole` and `/?`.
+- Log files older than 14 days are deleted at start.
 - Pages for services, health, client actions, processes, compliance baselines, device details and deployments, with their menus. Each change asks for a confirmation and offers a dry run, behind Enable Actions.
 - Services page: list, filter and change the services of the device.
 - Health page: the client health report, the client checks and the client components. It repairs nothing.
