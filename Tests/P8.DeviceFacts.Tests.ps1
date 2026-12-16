@@ -50,7 +50,7 @@ Describe 'Read-only guard' {
         $arrCall = @($script:arrReadCommand | Where-Object { $_.GetCommandName() -eq 'Invoke-CimMethod' })
         $arrCall.Count | Should -BeGreaterThan 0
         foreach ($objCall in $arrCall) {
-            $objCall.Extent.Text | Should -Match "-MethodName '(GetAssignedSite|GetConversionStatus|GetKeyProtectors|GetKeyProtectorType)'"
+            $objCall.Extent.Text | Should -Match "-MethodName '(GetAssignedSite|GetConversionStatus|GetKeyProtectors|GetKeyProtectorType|GetOwner)'"
         }
     }
 
@@ -86,6 +86,49 @@ Describe 'Reads send their block to the device' {
 
     It 'rejects a device name with a path character' {
         { Invoke-InModule -ScriptBlock { Get-DeviceInspectorHardwareFact -ComputerName 'WS01\x' } } | Should -Throw
+    }
+}
+
+Describe 'Signed-in user of the hardware read' {
+    BeforeEach {
+        $script:strP8Console = ''
+        Mock -ModuleName DeviceInspectorCommon Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_ComputerSystem' } {
+            [pscustomobject]@{ DNSHostName = 'WS01'; Domain = 'contoso.com'; PartOfDomain = $true; Manufacturer = 'm'; Model = 'm'; TotalPhysicalMemory = 1; UserName = $script:strP8Console }
+        }
+        Mock -ModuleName DeviceInspectorCommon Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_Processor' } {
+            [pscustomobject]@{ Name = 'cpu'; NumberOfCores = 1; NumberOfLogicalProcessors = 2 }
+        }
+        Mock -ModuleName DeviceInspectorCommon Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_Process' } {
+            New-CimInstance -ClassName Win32_Process -ClientOnly -Property @{ Name = 'explorer.exe' }
+        }
+        Mock -ModuleName DeviceInspectorCommon Invoke-CimMethod { [pscustomobject]@{ ReturnValue = 0; Domain = 'CONTOSO'; User = 'remoteuser' } }
+    }
+
+    It 'names the user of a remote session when there is no console user' {
+        $objResult = Invoke-InModule -ScriptBlock { & $script:scriptBlockHardwareFact -Area 'Computer' }
+        $objResult.Computer.SignedInUser | Should -Be 'CONTOSO\remoteuser'
+    }
+
+    It 'keeps the other users when one owner read fails' {
+        Mock -ModuleName DeviceInspectorCommon Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_Process' } {
+            New-CimInstance -ClassName Win32_Process -ClientOnly -Property @{ Name = 'explorer.exe' }
+            New-CimInstance -ClassName Win32_Process -ClientOnly -Property @{ Name = 'explorer.exe' }
+        }
+        $script:intP8Owner = 0
+        Mock -ModuleName DeviceInspectorCommon Invoke-CimMethod {
+            $script:intP8Owner++
+            if ($script:intP8Owner -eq 1) { throw 'Not found' }
+            [pscustomobject]@{ ReturnValue = 0; Domain = 'CONTOSO'; User = 'remoteuser' }
+        }
+        $objResult = Invoke-InModule -ScriptBlock { & $script:scriptBlockHardwareFact -Area 'Computer' }
+        $objResult.Computer.SignedInUser | Should -Be 'CONTOSO\remoteuser'
+    }
+
+    It 'keeps the console user' {
+        $script:strP8Console = 'CONTOSO\console'
+        $objResult = Invoke-InModule -ScriptBlock { & $script:scriptBlockHardwareFact -Area 'Computer' }
+        $objResult.Computer.SignedInUser | Should -Be 'CONTOSO\console'
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 0 -Exactly
     }
 }
 

@@ -1487,6 +1487,11 @@ function Invoke-DeviceInspectorApplicationEvaluation {
         if ($Cycle -eq 'MachinePolicy') {
             $hashtableAction['ScriptBlock'] = $script:scriptBlockMachineSchedule
         }
+        # SMS_Client.TriggerSchedule returns Not found for a user schedule, so the user
+        # cycle runs the schedule of each signed-in user, as the client action does.
+        if ($Cycle -eq 'UserPolicy') {
+            $hashtableAction['ScriptBlock'] = $script:scriptBlockUserSchedule
+        }
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableAction['Credential'] = $Credential
         }
