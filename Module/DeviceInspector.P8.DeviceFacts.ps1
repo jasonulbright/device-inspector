@@ -42,11 +42,18 @@ $script:scriptBlockHardwareFact = {
             if (-not $strSignedInUser) {
                 try {
                     $listUser = New-Object -TypeName 'System.Collections.Generic.List[string]'
+                    $objOwnerError = $null
                     foreach ($objProcess in @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'explorer.exe'")) {
-                        $objOwner = Invoke-CimMethod -InputObject $objProcess -MethodName 'GetOwner'
-                        if ($objOwner.ReturnValue -eq 0 -and $objOwner.User) { $listUser.Add(('{0}\{1}' -f $objOwner.Domain, $objOwner.User)) }
+                        # A process can end between the list and this call. Keep the other users.
+                        try {
+                            $objOwner = Invoke-CimMethod -InputObject $objProcess -MethodName 'GetOwner'
+                            if ($objOwner.ReturnValue -eq 0 -and $objOwner.User) { $listUser.Add(('{0}\{1}' -f $objOwner.Domain, $objOwner.User)) }
+                        } catch {
+                            $objOwnerError = $_
+                        }
                     }
                     $strSignedInUser = @($listUser | Sort-Object -Unique) -join ', '
+                    if ($objOwnerError) { & $scriptBlockFail 'Signed-in user' $objOwnerError }
                 } catch {
                     & $scriptBlockFail 'Signed-in user' $_
                 }

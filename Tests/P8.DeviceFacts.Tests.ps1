@@ -109,6 +109,21 @@ Describe 'Signed-in user of the hardware read' {
         $objResult.Computer.SignedInUser | Should -Be 'CONTOSO\remoteuser'
     }
 
+    It 'keeps the other users when one owner read fails' {
+        Mock -ModuleName DeviceInspectorCommon Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_Process' } {
+            New-CimInstance -ClassName Win32_Process -ClientOnly -Property @{ Name = 'explorer.exe' }
+            New-CimInstance -ClassName Win32_Process -ClientOnly -Property @{ Name = 'explorer.exe' }
+        }
+        $script:intP8Owner = 0
+        Mock -ModuleName DeviceInspectorCommon Invoke-CimMethod {
+            $script:intP8Owner++
+            if ($script:intP8Owner -eq 1) { throw 'Not found' }
+            [pscustomobject]@{ ReturnValue = 0; Domain = 'CONTOSO'; User = 'remoteuser' }
+        }
+        $objResult = Invoke-InModule -ScriptBlock { & $script:scriptBlockHardwareFact -Area 'Computer' }
+        $objResult.Computer.SignedInUser | Should -Be 'CONTOSO\remoteuser'
+    }
+
     It 'keeps the console user' {
         $script:strP8Console = 'CONTOSO\console'
         $objResult = Invoke-InModule -ScriptBlock { & $script:scriptBlockHardwareFact -Area 'Computer' }
