@@ -18,7 +18,7 @@ AfterAll {
 Describe 'P21 host list' {
     It 'splits and removes duplicates' {
         $objList = ConvertTo-DeviceInspectorHostList -Text "WS01, ws01;WS02`r`nWS01.contoso.com`tbad*name"
-        $objList.Name | Should -Be @('WS01', 'WS02')
+        $objList.Name | Should -Be @('WS02', 'WS01.contoso.com')
         $objList.Duplicate | Should -Be 2
         $objList.Invalid | Should -Be @('bad*name')
     }

@@ -1,10 +1,15 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
-[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingCmdletAliases', '', Justification = 'Stubs replace commands.')]
+[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Stub functions run in the scope of the called script.')]
 param ()
 
 # The fixed shipped scripts. Every command that could change the computer is replaced by a
 # function of the test, and every file and key is a temporary one. No script restarts,
 # signs out or reinstalls anything.
+
+# A stub function runs in the scope of the called script, so its state is in global variables.
+AfterAll {
+    Remove-Variable -Name 'diStub*' -Scope Global -ErrorAction SilentlyContinue
+}
 
 BeforeAll {
     $script:strScripts = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'Scripts'
@@ -25,48 +30,48 @@ Describe 'Reinstall the client' {
     }
     BeforeEach {
         $script:strSetup = Join-Path -Path $TestDrive -ChildPath 'ccmsetup.exe'
-        $script:strLog = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N') + '.log')
+        $global:diStubStrLog = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N') + '.log')
         Set-Content -LiteralPath $script:strSetup -Value 'not a program'
-        $script:listStart = New-Object -TypeName 'System.Collections.Generic.List[string]'
-        $script:strAnswer = 'none'
-        $script:strCode = '0'
-        $script:strBusy = ''
-        function Get-Process { param($Name, $ErrorAction) if ($script:strBusy -and $Name -contains $script:strBusy) { 'process' } }
-        function Get-Service { param($Name, $ErrorAction) if ($script:strAnswer -eq 'yes') { [pscustomobject]@{ Status = 'Running' } } }
-        function Get-CimInstance { param($Namespace, $ClassName) if ($script:strAnswer -eq 'yes') { [pscustomobject]@{ ClientVersion = '5.00' } } else { throw 'invalid namespace' } }
+        $global:diStubListStart = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        $global:diStubStrAnswer = 'none'
+        $global:diStubStrCode = '0'
+        $global:diStubStrBusy = ''
+        function Get-Process { param($Name, $ErrorAction) if ($global:diStubStrBusy -and $Name -contains $global:diStubStrBusy) { 'process' } }
+        function Get-Service { param($Name, $ErrorAction) if ($global:diStubStrAnswer -eq 'yes') { [pscustomobject]@{ Status = 'Running' } } }
+        function Get-CimInstance { param($Namespace, $ClassName) if ($global:diStubStrAnswer -eq 'yes') { [pscustomobject]@{ ClientVersion = '5.00' } } else { throw 'invalid namespace' } }
         function Start-Sleep { param($Seconds) }
         function Start-Process {
             param($FilePath, $ArgumentList)
-            $script:listStart.Add(($ArgumentList -join ' '))
-            Add-Content -LiteralPath $script:strLog -Value ('CcmSetup is exiting with return code {0}' -f $script:strCode)
+            $global:diStubListStart.Add(($ArgumentList -join ' '))
+            Add-Content -LiteralPath $global:diStubStrLog -Value ('CcmSetup is exiting with return code {0}' -f $global:diStubStrCode)
         }
-        $script:hashtableCall = @{ SiteCode = 'XYZ'; ManagementPoint = 'mp01.contoso.com'; SetupPath = $script:strSetup; LogPath = $script:strLog; PollSeconds = 0 }
+        $script:hashtableCall = @{ SiteCode = 'XYZ'; ManagementPoint = 'mp01.contoso.com'; SetupPath = $script:strSetup; LogPath = $global:diStubStrLog; PollSeconds = 0 }
     }
 
     It 'changes nothing on a client that answers' {
-        $script:strAnswer = 'yes'
+        $global:diStubStrAnswer = 'yes'
         (& $script:strScript @script:hashtableCall) -join ' ' | Should -Match 'Nothing changed'
-        $script:listStart.Count | Should -Be 0
+        $global:diStubListStart.Count | Should -Be 0
     }
 
     It 'starts setup once with forceinstall for a broken client and reports the return code' {
         (& $script:strScript @script:hashtableCall) -join ' ' | Should -Match 'return code 0'
-        $script:listStart.Count | Should -Be 1
-        $script:listStart[0] | Should -Match '/forceinstall'
-        $script:listStart[0] | Should -Not -Match '/uninstall'
+        $global:diStubListStart.Count | Should -Be 1
+        $global:diStubListStart[0] | Should -Match '/forceinstall'
+        $global:diStubListStart[0] | Should -Not -Match '/uninstall'
     }
 
     It 'fails on a failed setup' {
-        $script:strCode = '1603'
+        $global:diStubStrCode = '1603'
         { & $script:strScript @script:hashtableCall } | Should -Throw -ExpectedMessage '*1603*'
     }
 
     It 'starts nothing while setup runs, and nothing with WhatIf' {
-        $script:strBusy = 'ccmsetup'
+        $global:diStubStrBusy = 'ccmsetup'
         { & $script:strScript @script:hashtableCall } | Should -Throw -ExpectedMessage '*Nothing changed*'
-        $script:strBusy = ''
+        $global:diStubStrBusy = ''
         $null = & $script:strScript @script:hashtableCall -WhatIf
-        $script:listStart.Count | Should -Be 0
+        $global:diStubListStart.Count | Should -Be 0
     }
 
     It 'deletes no client folder and no identity file' {
@@ -128,24 +133,24 @@ Describe 'Correct the IsCacheCopyNeeded error' {
         $script:strScript = Get-ShippedScript 'FIX\Correct the IsCacheCopyNeeded error.ps1'
     }
     BeforeEach {
-        $script:intQuery = 0
-        $script:strLog = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N') + '.log')
+        $global:diStubIntQuery = 0
+        $global:diStubStrLog = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N') + '.log')
         $script:strKey = New-TestKey
-        function Get-CimInstance { param($Namespace, $ClassName, $Filter) $script:intQuery++ }
+        function Get-CimInstance { param($Namespace, $ClassName, $Filter) $global:diStubIntQuery++ }
     }
 
     It 'does nothing when the log has no error' {
-        Set-Content -LiteralPath $script:strLog -Value 'fine'
-        $null = & $script:strScript -LogPath $script:strLog -KeyPath $script:strKey -InstallUpdates -NoServiceRestart
-        $script:intQuery | Should -Be 0
+        Set-Content -LiteralPath $global:diStubStrLog -Value 'fine'
+        $null = & $script:strScript -LogPath $global:diStubStrLog -KeyPath $script:strKey -InstallUpdates -NoServiceRestart
+        $global:diStubIntQuery | Should -Be 0
     }
 
     It 'installs updates only when asked' {
-        Set-Content -LiteralPath $script:strLog -Value 'IsCacheCopyNeeded failed'
-        $null = & $script:strScript -LogPath $script:strLog -KeyPath $script:strKey -NoServiceRestart
-        $script:intQuery | Should -Be 0
-        $null = & $script:strScript -LogPath $script:strLog -KeyPath $script:strKey -NoServiceRestart -InstallUpdates
-        $script:intQuery | Should -Be 1
+        Set-Content -LiteralPath $global:diStubStrLog -Value 'IsCacheCopyNeeded failed'
+        $null = & $script:strScript -LogPath $global:diStubStrLog -KeyPath $script:strKey -NoServiceRestart
+        $global:diStubIntQuery | Should -Be 0
+        $null = & $script:strScript -LogPath $global:diStubStrLog -KeyPath $script:strKey -NoServiceRestart -InstallUpdates
+        $global:diStubIntQuery | Should -Be 1
     }
 }
 
@@ -156,10 +161,10 @@ Describe 'Cancel pending restart' {
     BeforeEach {
         $script:strKey = New-TestKey
         $null = New-Item -Path $script:strKey -Force
-        $script:intRestart = 0
-        $script:intExit = 1116
-        function shutdown.exe { cmd.exe /c ('echo no shutdown in progress 1>&2 & exit {0}' -f $script:intExit) }
-        function Restart-Service { param($Name, [switch]$Force) $script:intRestart++ }
+        $global:diStubIntRestart = 0
+        $global:diStubIntExit = 1116
+        function shutdown.exe { cmd.exe /c ('echo no shutdown in progress 1>&2 & exit {0}' -f $global:diStubIntExit) }
+        function Restart-Service { param($Name, [switch]$Force) $global:diStubIntRestart++ }
     }
     AfterEach {
         Remove-Item -Path $script:strKey -Recurse -Force -ErrorAction SilentlyContinue
@@ -168,13 +173,13 @@ Describe 'Cancel pending restart' {
     It 'restarts the service when no shutdown counts down' {
         $arrOut = & $script:strScript -RebootKey $script:strKey -UpdateRebootKey "$($script:strKey)-none"
         $arrOut -join ' ' | Should -Match 'No shutdown counts down'
-        $script:intRestart | Should -Be 1
+        $global:diStubIntRestart | Should -Be 1
     }
 
     It 'restarts the service and then reports another failure of shutdown' {
-        $script:intExit = 5
+        $global:diStubIntExit = 5
         { & $script:strScript -RebootKey $script:strKey -UpdateRebootKey "$($script:strKey)-none" } | Should -Throw -ExpectedMessage '*exit code 5*'
-        $script:intRestart | Should -Be 1
+        $global:diStubIntRestart | Should -Be 1
     }
 }
 
@@ -246,12 +251,12 @@ Describe 'Sign out, Wake On LAN and native failures' {
     }
 
     It 'enables Wake On LAN without a restart of the adapter' {
-        $script:boolNoRestart = $false
+        $global:diStubBoolNoRestart = $false
         function Get-NetAdapter { param([switch]$Physical) [pscustomobject]@{ Name = 'Test' } }
         function Get-NetAdapterPowerManagement { param($Name, $ErrorAction) [pscustomobject]@{ WakeOnMagicPacket = 'Disabled' } }
-        function Set-NetAdapterPowerManagement { param($Name, $WakeOnMagicPacket, [switch]$NoRestart) $script:boolNoRestart = $NoRestart.IsPresent }
+        function Set-NetAdapterPowerManagement { param($Name, $WakeOnMagicPacket, [switch]$NoRestart) $global:diStubBoolNoRestart = $NoRestart.IsPresent }
         $null = & (Get-ShippedScript 'DO\Enable Wake On LAN.ps1')
-        $script:boolNoRestart | Should -BeTrue
+        $global:diStubBoolNoRestart | Should -BeTrue
     }
 
     It 'fails when gpupdate fails' {
