@@ -1,0 +1,31 @@
+<#
+.SYNOPSIS
+    Deletes the client key file and restarts the agent when the log reports a missing client certificate.
+#>
+[CmdletBinding(SupportsShouldProcess = $true)]
+param (
+    [Parameter()]
+    [string]$LogDirectory = (Join-Path -Path $env:windir -ChildPath 'CCM\Logs')
+)
+
+$ErrorActionPreference = 'Stop'
+$log = Join-Path -Path $LogDirectory -ChildPath 'ClientIDManagerStartup.log'
+$missing = $false
+$rejected = $false
+if (Test-Path -LiteralPath $log) {
+    $missing = Select-String -LiteralPath $log -Pattern 'Failed to find the certificate in the store' -SimpleMatch -Quiet
+    $rejected = Select-String -LiteralPath $log -Pattern '[RegTask] - Server rejected registration 3' -SimpleMatch -Quiet
+}
+if ($rejected) { 'The site rejected the registration of this client. This script does not correct that.' }
+if (-not $missing) { 'The log reports no missing client certificate.'; return }
+'The log reports a missing client certificate.'
+$machineGuid = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Cryptography').MachineGuid
+$keyFile = Join-Path -Path $env:ProgramData -ChildPath ('Microsoft\Crypto\RSA\MachineKeys\19c5cf9c7b5dc9de3e548adb70398402_{0}' -f $machineGuid)
+"Key file of the client: present = $(Test-Path -LiteralPath $keyFile)."
+if ($PSCmdlet.ShouldProcess($keyFile, 'Delete the client key file and restart CcmExec')) {
+    Stop-Service -Name 'CcmExec' -Force
+    if (Test-Path -LiteralPath $keyFile) { Remove-Item -LiteralPath $keyFile -Force }
+    Rename-Item -LiteralPath $log -NewName ('ClientIDManagerStartup-{0}.log' -f (Get-Date).ToString('yyyyMMddHHmmss'))
+    Start-Service -Name 'CcmExec'
+    'Deleted the key file and started the SMS Agent Host service.'
+}
