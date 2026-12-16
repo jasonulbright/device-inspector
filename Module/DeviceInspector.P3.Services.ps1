@@ -239,7 +239,8 @@ $script:scriptBlockServiceAction = {
             for ($intIndex = $listStopped.Count - 1; $intIndex -ge 0; $intIndex--) {
                 $strName = $listStopped[$intIndex]
                 if ($listStarted.Contains($strName)) { continue }
-                $datetimeEnd = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+                # The stop can take much longer than the wait of the caller, so this wait is longer.
+                $datetimeEnd = [datetime]::UtcNow.AddSeconds($TimeoutSeconds + 120)
                 do {
                     $strState = [string]@(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.Name -eq $strName })[0].State
                     if ($strState -ne 'Stop Pending') { break }
