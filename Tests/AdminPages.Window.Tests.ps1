@@ -286,7 +286,7 @@ BeforeAll {
     }
 
     # The test files share one STA session. Functions that the scenario defines (stubs and page code) must not stay in it for the next file.
-    $wrapped = [scriptblock]::Create(("`$diBefore = @{{}}; Get-ChildItem function: | ForEach-Object {{ `$diBefore[`$_.Name] = [string]`$_.ScriptBlock }}`ntry {{`n{0}`n}} catch {{ throw ('{{0}} | {{1}}' -f `$_, `$_.ScriptStackTrace) }}`nfinally {{ Get-ChildItem function: | Where-Object {{ -not `$_.ModuleName -and `$diBefore[`$_.Name] -ne [string]`$_.ScriptBlock }} | ForEach-Object {{ Remove-Item -LiteralPath ('function:\{{0}}' -f `$_.Name) -Force }} }}" -f $script:Scenario.ToString()))
+    $wrapped = [scriptblock]::Create(("`$diBefore = @{{}}; Get-ChildItem function: | ForEach-Object {{ `$diBefore[`$_.Name] = `$_.ScriptBlock }}`ntry {{`n{0}`n}} catch {{ throw ('{{0}} | {{1}}' -f `$_, `$_.ScriptStackTrace) }}`nfinally {{ Get-ChildItem function: | Where-Object {{ -not `$_.ModuleName -and [string]`$diBefore[`$_.Name] -ne [string]`$_.ScriptBlock }} | ForEach-Object {{ if (`$diBefore[`$_.Name]) {{ Set-Item -LiteralPath ('function:global:{{0}}' -f `$_.Name) -Value `$diBefore[`$_.Name] -Force }} else {{ Remove-Item -LiteralPath ('function:{{0}}' -f `$_.Name) -Force }} }} }}" -f $script:Scenario.ToString()))
     $script:Result = @(Invoke-WpfSta -Arguments @{} -Script $wrapped)[-1]
 
     # Every grid of every page, in both themes, at the minimum size and at the design size.

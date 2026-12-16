@@ -1377,7 +1377,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*" MinHeight="70"/>
                             <RowDefinition Height="5"/>
-                            <RowDefinition Height="3*" MinHeight="110"/>
+                            <RowDefinition Height="2*" MinHeight="110"/>
                         </Grid.RowDefinitions>
                         <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                             <TextBox x:Name="txtLookupText" Height="26" Width="340" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Name, serial number, MAC, IP address or user" ToolTip="Enter what you know about the device, then press Enter."/>

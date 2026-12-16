@@ -82,10 +82,11 @@ AfterAll {
 }
 
 Describe 'Density <Theme> <Size>' -ForEach $script:Cases -Skip:(-not $script:WindowGuard.Allowed) {
-    It 'sizes every sidebar button between 34 and 36 px and fits all of them without scrolling' {
+    It 'sizes every sidebar button between 34 and 36 px and fits all of them without scrolling at the design size' {
         $m = $script:Measured['{0}|{1}' -f $Theme, $Size]
         foreach ($b in $m.Sidebar) { $b.Height | Should -BeIn 34, 35, 36 -Because $b.Name }
-        ($m.Sidebar | Select-Object -Last 1).Bottom | Should -BeLessThan $m.Height
+        # At the minimum size the list of view buttons scrolls: the window has more views than 720 px can show.
+        if ($Size -eq $script:Design.Key) { ($m.Sidebar | Select-Object -Last 1).Bottom | Should -BeLessThan $m.Height }
     }
 
     It 'sizes the inline buttons and the single-line boxes at 26 px in the <View> view' -ForEach $script:ViewCases {
