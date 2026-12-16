@@ -36,6 +36,28 @@ $script:scriptBlockHardwareFact = {
                 $intCore += [int]$objProcessor.NumberOfCores
                 $intLogical += [int]$objProcessor.NumberOfLogicalProcessors
             }
+            # Win32_ComputerSystem names the console user only. A user of a remote or
+            # enhanced session is found through the owner of explorer.exe.
+            $strSignedInUser = [string]$objSystem.UserName
+            if (-not $strSignedInUser) {
+                try {
+                    $listUser = New-Object -TypeName 'System.Collections.Generic.List[string]'
+                    $objOwnerError = $null
+                    foreach ($objProcess in @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'explorer.exe'")) {
+                        # A process can end between the list and this call. Keep the other users.
+                        try {
+                            $objOwner = Invoke-CimMethod -InputObject $objProcess -MethodName 'GetOwner'
+                            if ($objOwner.ReturnValue -eq 0 -and $objOwner.User) { $listUser.Add(('{0}\{1}' -f $objOwner.Domain, $objOwner.User)) }
+                        } catch {
+                            $objOwnerError = $_
+                        }
+                    }
+                    $strSignedInUser = @($listUser | Sort-Object -Unique) -join ', '
+                    if ($objOwnerError) { & $scriptBlockFail 'Signed-in user' $objOwnerError }
+                } catch {
+                    & $scriptBlockFail 'Signed-in user' $_
+                }
+            }
             $objComputer = [pscustomobject]@{
                 HostName          = [string]$objSystem.DNSHostName
                 Domain            = [string]$objSystem.Domain
@@ -47,7 +69,7 @@ $script:scriptBlockHardwareFact = {
                 ProcessorCount    = $arrProcessor.Count
                 CoreCount         = $intCore
                 LogicalCoreCount  = $intLogical
-                SignedInUser      = [string]$objSystem.UserName
+                SignedInUser      = $strSignedInUser
             }
         } catch {
             & $scriptBlockFail 'Computer' $_

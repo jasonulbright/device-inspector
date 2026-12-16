@@ -399,13 +399,20 @@ Describe 'Public change functions' {
         }
     }
 
-    It 'triggers schedule <Number> for <Cycle>' -ForEach @(@{ Cycle = 'MachinePolicy'; Number = '121' }, @{ Cycle = 'UserPolicy'; Number = '122' }, @{ Cycle = 'GlobalEvaluation'; Number = '123' }) {
+    It 'triggers schedule <Number> for <Cycle>' -ForEach @(@{ Cycle = 'MachinePolicy'; Number = '121' }, @{ Cycle = 'GlobalEvaluation'; Number = '123' }) {
         InModuleScope DeviceInspectorCommon -Parameters @{ Cycle = $Cycle; Number = $Number } {
             Mock Invoke-ActionDeviceScript { & $ScriptBlock @ArgumentList }
             Mock Get-CimInstance { [pscustomobject]@{ ClientVersion = '5.0' } }
             Mock Invoke-CimMethod { }
             (Invoke-DeviceInspectorApplicationEvaluation -ComputerName 'WS01' -Cycle $Cycle).Succeeded | Should -BeTrue
             Should -Invoke Invoke-CimMethod -Times 1 -Exactly -ParameterFilter { $Arguments.sScheduleID -eq ('{{00000000-0000-0000-0000-000000000{0}}}' -f $Number) }
+        }
+    }
+
+    It 'runs the user cycle as the user schedule of each signed-in user' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = ([string]$ScriptBlock -eq [string]$script:scriptBlockUserSchedule -and $ArgumentList[1] -eq '{00000000-0000-0000-0000-000000000122}'); Summary = 'ok'; Steps = @() } }
+            (Invoke-DeviceInspectorApplicationEvaluation -ComputerName 'WS01' -Cycle UserPolicy).Succeeded | Should -BeTrue
         }
     }
 
