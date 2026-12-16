@@ -192,6 +192,102 @@
         'Remove-DeviceInspectorServiceWindow'
         'Get-DeviceInspectorServiceWindowBackup'
         'Restore-DeviceInspectorServiceWindow'
+
+        # Client maintenance and repair
+        'Get-DeviceInspectorMaintenanceAction'
+        'Invoke-DeviceInspectorMaintenanceAction'
+        'Get-DeviceInspectorWmiRepositoryState'
+        'Invoke-DeviceInspectorRepair'
+        'Get-DeviceInspectorDcomPermission'
+        'Invoke-DeviceInspectorDcomPermissionReset'
+        'Get-DeviceInspectorClientSetupDefault'
+        'Invoke-DeviceInspectorClientInstall'
+        'Invoke-DeviceInspectorClientUninstall'
+        'Get-DeviceInspectorClientInstallScript'
+        'Invoke-DeviceInspectorClientInstallScript'
+
+        # Collections and device lookup
+        'ConvertTo-DeviceInspectorHostList'
+        'Select-DeviceInspectorCollectionBySuffix'
+        'Get-DeviceInspectorCollectionCatalog'
+        'Get-DeviceInspectorCollectionMemberList'
+        'Invoke-DeviceInspectorCollectionBatch'
+        'ConvertTo-DeviceInspectorSearchTerm'
+        'Find-DeviceInspectorDevice'
+        'Set-DeviceInspectorReimageMark'
+        'Remove-DeviceInspectorSiteDevice'
+
+        # Scripts
+        'Get-DeviceInspectorScriptStorePath'
+        'Get-DeviceInspectorScriptStoreWarning'
+        'Get-DeviceInspectorSavedScript'
+        'Save-DeviceInspectorSavedScript'
+        'Set-DeviceInspectorSavedScriptRun'
+        'Remove-DeviceInspectorSavedScript'
+        'Copy-DeviceInspectorSavedScript'
+        'Export-DeviceInspectorSavedScript'
+        'ConvertTo-DeviceInspectorSavedScriptJson'
+        'Get-DeviceInspectorScriptFolder'
+        'Get-DeviceInspectorOrgScriptWarning'
+        'Get-DeviceInspectorScriptLibrary'
+        'New-DeviceInspectorEditorScript'
+        'Get-DeviceInspectorScriptPreview'
+        'New-DeviceInspectorScriptPolicy'
+        'Test-DeviceInspectorScriptRun'
+        'Open-DeviceInspectorScriptFolder'
+        'Get-DeviceInspectorScriptConfirmText'
+        'Invoke-DeviceInspectorScript'
+
+        # Action catalog and packs
+        'Get-DeviceInspectorActionCatalog'
+        'Get-DeviceInspectorPackSetting'
+        'Get-DeviceInspectorActionConfirmText'
+        'Get-DeviceInspectorActionHistory'
+        'Invoke-DeviceInspectorCatalogAction'
+        'Test-DeviceInspectorParameterValue'
+        'Get-DeviceInspectorParameterForm'
+        'New-DeviceInspectorPackInventory'
+        'Initialize-DeviceInspectorPackRoot'
+        'Install-DeviceInspectorPack'
+        'Test-DeviceInspectorPack'
+        'Set-DeviceInspectorPackSecret'
+        'Get-DeviceInspectorPackSecretName'
+        'Get-DeviceInspectorPackSecret'
+        'Remove-DeviceInspectorPackSecret'
+
+        # Admin tools and folders
+        'Test-DeviceInspectorToolTarget'
+        'Get-DeviceInspectorTool'
+        'Start-DeviceInspectorTool'
+        'Get-DeviceInspectorFolder'
+        'Open-DeviceInspectorFolder'
+        'Get-DeviceInspectorToolLastLaunch'
+
+        # Workstation report
+        'Get-DeviceInspectorReportSection'
+        'Get-DeviceInspectorWorkstationReport'
+        'ConvertTo-DeviceInspectorWorkstationReportText'
+        'ConvertTo-DeviceInspectorWorkstationReportHtml'
+        'Export-DeviceInspectorWorkstationReport'
+        'Copy-DeviceInspectorWorkstationReport'
+
+        # Client event watch
+        'Start-DeviceInspectorClientEventWatch'
+        'Receive-DeviceInspectorClientEvent'
+        'Stop-DeviceInspectorClientEventWatch'
+        'ConvertTo-DeviceInspectorClientEventText'
+        'Get-DeviceInspectorPolicyBody'
+
+        # Defender, RuckZuck and updates
+        'Get-DeviceInspectorDefenderStatus'
+        'Start-DeviceInspectorDefenderScan'
+        'Set-DeviceInspectorDefenderRealTimeProtection'
+        'Get-DeviceInspectorRuckZuckCatalog'
+        'Select-DeviceInspectorRuckZuckPackage'
+        'Get-DeviceInspectorRuckZuckCategory'
+        'Open-DeviceInspectorRuckZuckProductPage'
+        'Get-DeviceInspectorUpdateState'
+        'Install-DeviceInspectorUpdate'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()

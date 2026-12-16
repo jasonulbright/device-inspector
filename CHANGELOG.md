@@ -26,6 +26,16 @@ All notable changes to Device Inspector are documented in this file.
 - Module functions for WMI: browse namespaces, classes and instances, and run named queries. A class of the Windows Installer provider, such as Win32_Product, is not read, because a read of it can repair installed products.
 - Module functions for software updates: list, install the selected, required or mandatory updates, wait, read the update status and open a remote console.
 - Module functions for maintenance windows: list them with a calendar, create and delete a local window and put a deleted window back. A delete that leaves no window, and a restore of a window that is open, give a warning.
+- Module functions for client maintenance: run the client schedules, reset single client states, disconnect or sign out users and shut the device down, with a dry run.
+- Module functions for repairs: the WMI repository, the client namespace, the message queue, the client certificate and the DCOM permissions, and client install and uninstall.
+- Module functions for collections and devices: list collections and members, add or remove a list of devices, find a device, mark it for reimage and delete the device in the site.
+- Module functions for scripts: saved scripts, script libraries with the signing rules, and a run on one or several devices. A set of scripts comes with the tool.
+- Module functions for the action catalog and action packs that the machine policy trusts, with three tools in PackTools to write, check and install a pack.
+- Module functions for admin tools: start a tool for a device and open its folders.
+- Module functions for the workstation report: read it and write it as HTML or text.
+- Module functions to watch the client events of a device and to read the policy of a download event.
+- Module functions for Microsoft Defender Antivirus: state, scan and real-time protection.
+- Module functions for the RuckZuck software catalog and for the update check and update of the tool.
 
 ### Changed
 

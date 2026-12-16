@@ -1,0 +1,494 @@
+{
+  "scripts": [
+    {
+      "path": "Get PowerShell version.ps1",
+      "category": "Root",
+      "description": "Shows the PowerShell version of the device.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Start application deployment evaluation.ps1",
+      "category": "DO",
+      "description": "Starts the application deployment cycles of the client. The client can then install or remove applications.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Start machine policy evaluation.ps1",
+      "category": "DO",
+      "description": "Requests, evaluates and cleans up machine policy.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Start Client Health task with setup.ps1",
+      "category": "DO",
+      "description": "Starts the scheduled task ConfigMgr Client Health. Registers it from a task XML file when it does not exist.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Start update scan and evaluation.ps1",
+      "category": "DO",
+      "description": "Starts a software update scan and the deployment evaluation. The client can then install updates.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Register evening restart.ps1",
+      "category": "DO",
+      "description": "Creates a scheduled task that restarts the device once at the given time.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "DO/Repair client certificate (PKI).ps1",
+      "category": "DO",
+      "description": "Shows the client authentication certificates. Deletes the client key file and restarts the agent when the log reports a missing certificate.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Remove expired certificates and apply Group Policy.ps1",
+      "category": "DO",
+      "description": "Deletes expired computer certificates when a valid certificate of the named issuer exists, then runs gpupdate.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Repair client database when files are missing.ps1",
+      "category": "DO",
+      "description": "Runs ccmrepair when the client has fewer database files than expected.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Apply Group Policy.ps1",
+      "category": "DO",
+      "description": "Runs gpupdate for the computer.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Create Windows Update log.ps1",
+      "category": "DO",
+      "description": "Writes the Windows Update log to a file.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Install all required updates.ps1",
+      "category": "DO",
+      "description": "Installs all software updates that the client reports as required.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Refresh location services.ps1",
+      "category": "DO",
+      "description": "Makes the client refresh its site system locations.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Sign out all users.ps1",
+      "category": "DO",
+      "description": "Signs out every user session of the device.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "DO/Notify user of restart.ps1",
+      "category": "DO",
+      "description": "Shows a restart message to the users. Restarts the device after a countdown when a number of minutes is given.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "DO/Notify user of updates.ps1",
+      "category": "DO",
+      "description": "Shows a message to the users when software updates are waiting.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Start Client Health task.ps1",
+      "category": "DO",
+      "description": "Starts the scheduled task ConfigMgr Client Health.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Restart the device now.ps1",
+      "category": "DO",
+      "description": "Restarts the device immediately. Unsaved work is lost.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "DO/Restart the client service.ps1",
+      "category": "DO",
+      "description": "Restarts the SMS Agent Host service.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Restart client setup.ps1",
+      "category": "DO",
+      "description": "Ends a running ccmsetup process and restarts the ccmsetup service.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Upgrade the client.ps1",
+      "category": "DO",
+      "description": "Starts the client upgrade task of Configuration Manager.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Cancel pending restart.ps1",
+      "category": "DO",
+      "description": "Deletes the pending restart data of the client, stops a counting Windows shutdown and restarts the agent.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Repair client certificate.ps1",
+      "category": "DO",
+      "description": "Deletes the client key file and restarts the agent when the log reports a missing client certificate.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Make pending restart not forced.ps1",
+      "category": "DO",
+      "description": "Removes the restart deadline from the pending restart data and restarts the agent.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Install available updates.ps1",
+      "category": "DO",
+      "description": "Installs the software updates that are available to the client and have not started.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Set a forced restart time.ps1",
+      "category": "DO",
+      "description": "Writes a forced restart time into the restart data of the client and restarts the agent. The device restarts at that time.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "DO/Repair the client.ps1",
+      "category": "DO",
+      "description": "Starts ccmrepair.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Reset the client identity.ps1",
+      "category": "DO",
+      "description": "Deletes SMSCFG.ini and the client certificates so that the client registers again as new.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Reset inventory and policy.ps1",
+      "category": "DO",
+      "description": "Deletes the inventory status of the client, purges policy and starts the inventory, policy and update cycles.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Reset the restart countdown.ps1",
+      "category": "DO",
+      "description": "Sets the restart countdown of the client to the given number of minutes and restarts the agent.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "DO/Retry client setup.ps1",
+      "category": "DO",
+      "description": "Starts the client setup retry task.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Count updates and install.ps1",
+      "category": "DO",
+      "description": "Sends the update compliance state to the site, counts the required updates and installs the ones that have not started.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Reinstall the client.ps1",
+      "category": "DO",
+      "description": "Reinstalls a client that does not answer, for the given site, with ccmsetup /forceinstall. Force reinstalls a client that answers.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "DO/Start a full update scan.ps1",
+      "category": "DO",
+      "description": "Starts the update scan, the deployment evaluation and sends the compliance state.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Start the client upgrade task.ps1",
+      "category": "DO",
+      "description": "Starts the client upgrade task. Runs ccmsetup with AutoUpgrade when the task does not exist.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Set business hours.ps1",
+      "category": "DO",
+      "description": "Sets the business hours of the client.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "DO/Enable Wake On LAN.ps1",
+      "category": "DO",
+      "description": "Enables wake on magic packet on the physical network adapters. It does not restart an adapter.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Delete temporary files of all users.ps1",
+      "category": "FIX",
+      "description": "Deletes temporary files, dumps, logs, error reports and the recycle bin content of all users that are older than 15 days.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "FIX/Delete expired computer certificates.ps1",
+      "category": "FIX",
+      "description": "Deletes the expired certificates of the computer store.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Reset BranchCache.ps1",
+      "category": "FIX",
+      "description": "Resets BranchCache to distributed cache mode when its service does not run, and requests policy again.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Correct the IsCacheCopyNeeded error.ps1",
+      "category": "FIX",
+      "description": "Deletes the stored cache callback value and restarts the agent when CAS.log reports the error. Installs required updates only when asked.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "FIX/Correct remote management access.ps1",
+      "category": "FIX",
+      "description": "Starts WinRM and enables the Windows Firewall rules for WinRM and WMI on domain and private networks. It keeps the firewall and UAC remote restrictions as they are.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Remove the server group lock.ps1",
+      "category": "FIX",
+      "description": "Deletes the pre and post action policy of a server group from the client policy.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Correct stuck BITS jobs.ps1",
+      "category": "FIX",
+      "description": "Runs a temporary SYSTEM task that removes BITS jobs in transient error and resumes suspended jobs.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Correct a temporary profile.ps1",
+      "category": "FIX",
+      "description": "Restores the .bak profile key of a user whose profile key points to a temporary profile.",
+      "changes": true,
+      "disruptive": true
+    },
+    {
+      "path": "FIX/Reset Windows Update.ps1",
+      "category": "FIX",
+      "description": "Stops the update services, renames the download and catalog folders, removes the WSUS client ID and starts the services again.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Repair WMI.ps1",
+      "category": "FIX",
+      "description": "Verifies the WMI repository and salvages it when it is not consistent.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Correct stuck update installation.ps1",
+      "category": "FIX",
+      "description": "When updates wait for their turn, sets the local machine policy file aside, restarts the services, clears the server group lock and starts the update cycles.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "FIX/Set Windows Update and Delivery Optimization policy.ps1",
+      "category": "FIX",
+      "description": "Writes policy registry values for Windows Update and Delivery Optimization.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Can a program run now.ps1",
+      "category": "GET",
+      "description": "Shows whether a maintenance window lets a program run now.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Can an update install now.ps1",
+      "category": "GET",
+      "description": "Shows whether a maintenance window lets a software update install now.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Check for a virtual machine.ps1",
+      "category": "GET",
+      "description": "Shows the manufacturer and model, and whether the device is a virtual machine.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Check computer name against serial number.ps1",
+      "category": "GET",
+      "description": "Compares the computer name with the BIOS serial number.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Count missing updates.ps1",
+      "category": "GET",
+      "description": "Counts the software updates that the client reports as missing.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get free disk space.ps1",
+      "category": "GET",
+      "description": "Shows the free space of each fixed disk.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get Active Directory site.ps1",
+      "category": "GET",
+      "description": "Shows the Active Directory site of the device.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get IP addresses.ps1",
+      "category": "GET",
+      "description": "Shows the IP addresses of the enabled network adapters.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get last installed updates.ps1",
+      "category": "GET",
+      "description": "Shows the newest entries of the Windows Update history.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get signed-in users.ps1",
+      "category": "GET",
+      "description": "Shows the users who run a desktop on the device.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get model.ps1",
+      "category": "GET",
+      "description": "Shows the model of the device.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get operating system version.ps1",
+      "category": "GET",
+      "description": "Shows the operating system, version and update revision.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get PowerShell version.ps1",
+      "category": "GET",
+      "description": "Shows the PowerShell version of the device.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get user folder sizes.ps1",
+      "category": "GET",
+      "description": "Shows the size of each user profile folder.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get battery statistics.ps1",
+      "category": "GET",
+      "description": "Shows the charge and capacity of each battery.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get last restart.ps1",
+      "category": "GET",
+      "description": "Shows the last start time of the device and how long it runs.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get pending restart.ps1",
+      "category": "GET",
+      "description": "Shows which parts of Windows and the client wait for a restart.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "GET/Get WSUS content information.ps1",
+      "category": "GET",
+      "description": "Shows the software update source and content version of the client.",
+      "changes": false,
+      "disruptive": false
+    },
+    {
+      "path": "SCCM-DP/Check and enable LEDBAT.ps1",
+      "category": "SCCM-DP",
+      "description": "Sets the LEDBAT congestion provider for HTTP and HTTPS on a distribution point.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "SCCM-DP/Validate distribution point content now.ps1",
+      "category": "SCCM-DP",
+      "description": "Starts the content validation task of a distribution point.",
+      "changes": true,
+      "disruptive": false
+    },
+    {
+      "path": "SCCM-DP/Check WSUS services.ps1",
+      "category": "SCCM-DP",
+      "description": "Starts the stopped services of a software update point and requests a start of the WSUS Control Manager.",
+      "changes": true,
+      "disruptive": false
+    }
+  ]
+}

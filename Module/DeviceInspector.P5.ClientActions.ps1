@@ -8,15 +8,19 @@ Set-StrictMode -Version Latest
 #region Remote script blocks
 
 # Runs on the device. Triggers one machine schedule with SMS_Client.TriggerSchedule.
-# A schedule that the client policy does not hold (for example software inventory when
-# the site does not enable it) is reported before any change. With FullReport the
-# inventory status record is deleted first, so the client sends a full report.
+# The client actions and the maintenance actions both use it. With RequirePolicy a
+# schedule that the client policy does not hold (for example software inventory when
+# the site does not enable it) is reported before any change. The internal maintenance
+# schedules are not in the client policy, so they run without that check. With
+# FullReport the inventory status record is deleted first, so the client sends a full
+# report.
 $script:scriptBlockMachineSchedule = {
     param (
         [Parameter(Mandatory = $true)][bool]$DryRun,
         [Parameter(Mandatory = $true)][string]$ScheduleId,
         [Parameter(Mandatory = $true)][string]$Title,
-        [Parameter(Mandatory = $false)][bool]$FullReport = $false
+        [Parameter(Mandatory = $false)][bool]$FullReport = $false,
+        [Parameter(Mandatory = $false)][bool]$RequirePolicy = $true
     )
 
     $ErrorActionPreference = 'Stop'
@@ -34,13 +38,15 @@ $script:scriptBlockMachineSchedule = {
         return & $scriptBlockResult $false 'The Configuration Manager client is not installed on the device.'
     }
     $listStep.Add(('Client version {0} answers.' -f [string]$objClient.ClientVersion))
-    try {
-        $arrSchedule = @(Get-CimInstance -Namespace 'root\ccm\Policy\Machine\ActualConfig' -ClassName 'CCM_Scheduler_ScheduledMessage' -Filter ("ScheduledMessageID = '{0}'" -f $ScheduleId))
-    } catch {
-        return & $scriptBlockResult $false 'The schedules of the client policy cannot be read. The action log has the reason.' @('Schedule read: {0}' -f $_.Exception.Message)
-    }
-    if ($arrSchedule.Count -eq 0) {
-        return & $scriptBlockResult $false ('The client policy has no {0} schedule, so nothing ran. The client settings of the site do not enable it for this device, or the client has not received policy.' -f $Title)
+    if ($RequirePolicy) {
+        try {
+            $arrSchedule = @(Get-CimInstance -Namespace 'root\ccm\Policy\Machine\ActualConfig' -ClassName 'CCM_Scheduler_ScheduledMessage' -Filter ("ScheduledMessageID = '{0}'" -f $ScheduleId))
+        } catch {
+            return & $scriptBlockResult $false 'The schedules of the client policy cannot be read. The action log has the reason.' @('Schedule read: {0}' -f $_.Exception.Message)
+        }
+        if ($arrSchedule.Count -eq 0) {
+            return & $scriptBlockResult $false ('The client policy has no {0} schedule, so nothing ran. The client settings of the site do not enable it for this device, or the client has not received policy.' -f $Title)
+        }
     }
     $arrStatus = @()
     if ($FullReport) {
@@ -58,6 +64,9 @@ $script:scriptBlockMachineSchedule = {
             $listStep.Add(('Dry run: would delete the InventoryActionStatus record {0} in root\ccm\invagt.' -f $ScheduleId))
         }
         $listStep.Add(('Dry run: would trigger {0} {1}.' -f $Title, $ScheduleId))
+        if (-not $RequirePolicy) {
+            return & $scriptBlockResult $true 'Dry run: the client answers. Nothing changed.'
+        }
         return & $scriptBlockResult $true 'Dry run: the client has the schedule. Nothing changed.'
     }
     foreach ($objStatus in $arrStatus) {
@@ -71,6 +80,9 @@ $script:scriptBlockMachineSchedule = {
     try {
         $objReturn = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = $ScheduleId }
     } catch {
+        if ($null -ne $_.Exception.PSObject.Properties['NativeErrorCode'] -and [string]$_.Exception.NativeErrorCode -eq 'NotFound') {
+            return & $scriptBlockResult $false ('This client does not have the schedule of {0}. Nothing changed.' -f $Title) @('TriggerSchedule {0}: {1}' -f $ScheduleId, $_.Exception.Message)
+        }
         $listStep.Add(('{0} failed.' -f $Title))
         return & $scriptBlockResult $false ('The client did not start {0}. The action log has the reason.' -f $Title) @('{0}: {1}' -f $Title, $_.Exception.Message)
     }

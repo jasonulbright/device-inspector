@@ -1169,7 +1169,31 @@ Describe 'Module surface' {
                 'Open-DeviceInspectorRemoteConsole',
                 'ConvertFrom-DeviceInspectorSchedule', 'ConvertTo-DeviceInspectorScheduleToken', 'Get-DeviceInspectorScheduleOccurrence', 'Get-DeviceInspectorServiceWindow',
                 'Get-DeviceInspectorServiceWindowCalendar', 'New-DeviceInspectorServiceWindow', 'Remove-DeviceInspectorServiceWindow', 'Get-DeviceInspectorServiceWindowBackup',
-                'Restore-DeviceInspectorServiceWindow'
+                'Restore-DeviceInspectorServiceWindow',
+                'Get-DeviceInspectorMaintenanceAction', 'Invoke-DeviceInspectorMaintenanceAction', 'Get-DeviceInspectorWmiRepositoryState', 'Invoke-DeviceInspectorRepair',
+                'Get-DeviceInspectorDcomPermission', 'Invoke-DeviceInspectorDcomPermissionReset', 'Get-DeviceInspectorClientSetupDefault', 'Invoke-DeviceInspectorClientInstall',
+                'Invoke-DeviceInspectorClientUninstall', 'Get-DeviceInspectorClientInstallScript', 'Invoke-DeviceInspectorClientInstallScript',
+                'ConvertTo-DeviceInspectorHostList', 'Select-DeviceInspectorCollectionBySuffix', 'Get-DeviceInspectorCollectionCatalog', 'Get-DeviceInspectorCollectionMemberList',
+                'Invoke-DeviceInspectorCollectionBatch', 'ConvertTo-DeviceInspectorSearchTerm', 'Find-DeviceInspectorDevice', 'Set-DeviceInspectorReimageMark',
+                'Remove-DeviceInspectorSiteDevice',
+                'Get-DeviceInspectorScriptStorePath', 'Get-DeviceInspectorScriptStoreWarning', 'Get-DeviceInspectorSavedScript', 'Save-DeviceInspectorSavedScript',
+                'Set-DeviceInspectorSavedScriptRun', 'Remove-DeviceInspectorSavedScript', 'Copy-DeviceInspectorSavedScript', 'Export-DeviceInspectorSavedScript',
+                'ConvertTo-DeviceInspectorSavedScriptJson', 'Get-DeviceInspectorScriptFolder', 'Get-DeviceInspectorOrgScriptWarning', 'Get-DeviceInspectorScriptLibrary',
+                'New-DeviceInspectorEditorScript', 'Get-DeviceInspectorScriptPreview', 'New-DeviceInspectorScriptPolicy', 'Test-DeviceInspectorScriptRun',
+                'Open-DeviceInspectorScriptFolder', 'Get-DeviceInspectorScriptConfirmText', 'Invoke-DeviceInspectorScript',
+                'Get-DeviceInspectorActionCatalog', 'Get-DeviceInspectorPackSetting', 'Get-DeviceInspectorActionConfirmText', 'Get-DeviceInspectorActionHistory',
+                'Invoke-DeviceInspectorCatalogAction', 'Test-DeviceInspectorParameterValue', 'Get-DeviceInspectorParameterForm', 'New-DeviceInspectorPackInventory',
+                'Initialize-DeviceInspectorPackRoot', 'Install-DeviceInspectorPack', 'Test-DeviceInspectorPack', 'Set-DeviceInspectorPackSecret',
+                'Get-DeviceInspectorPackSecretName', 'Get-DeviceInspectorPackSecret', 'Remove-DeviceInspectorPackSecret',
+                'Test-DeviceInspectorToolTarget', 'Get-DeviceInspectorTool', 'Start-DeviceInspectorTool', 'Get-DeviceInspectorFolder',
+                'Open-DeviceInspectorFolder', 'Get-DeviceInspectorToolLastLaunch',
+                'Get-DeviceInspectorReportSection', 'Get-DeviceInspectorWorkstationReport', 'ConvertTo-DeviceInspectorWorkstationReportText', 'ConvertTo-DeviceInspectorWorkstationReportHtml',
+                'Export-DeviceInspectorWorkstationReport', 'Copy-DeviceInspectorWorkstationReport',
+                'Start-DeviceInspectorClientEventWatch', 'Receive-DeviceInspectorClientEvent', 'Stop-DeviceInspectorClientEventWatch', 'ConvertTo-DeviceInspectorClientEventText',
+                'Get-DeviceInspectorPolicyBody',
+                'Get-DeviceInspectorDefenderStatus', 'Start-DeviceInspectorDefenderScan', 'Set-DeviceInspectorDefenderRealTimeProtection', 'Get-DeviceInspectorRuckZuckCatalog',
+                'Select-DeviceInspectorRuckZuckPackage', 'Get-DeviceInspectorRuckZuckCategory', 'Open-DeviceInspectorRuckZuckProductPage', 'Get-DeviceInspectorUpdateState',
+                'Install-DeviceInspectorUpdate'
             ) | Sort-Object)
     }
 
