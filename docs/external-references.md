@@ -69,6 +69,20 @@ This page lists the Microsoft Learn pages for each feature of Device Inspector. 
 
 - [Plan for the SMS Provider](https://learn.microsoft.com/intune/configmgr/core/plan-design/hierarchy/plan-for-the-sms-provider): Explains what the SMS Provider is.
 
+### Pages added for services, health, client actions, processes, baselines, device details and deployments
+
+These links were checked on 2026-12-16.
+
+- [StopService method of the Win32_Service class](https://learn.microsoft.com/windows/win32/cimwin32prov/stopservice-method-in-class-win32-service)
+- [Terminate method of the Win32_Process class](https://learn.microsoft.com/windows/win32/cimwin32prov/terminate-method-in-class-win32-process)
+- [Client health checks](https://learn.microsoft.com/intune/configmgr/core/clients/manage/client-health-checks)
+- [Send Schedule Tool](https://learn.microsoft.com/intune/configmgr/core/support/send-schedule-tool)
+- [Monitor compliance settings](https://learn.microsoft.com/intune/configmgr/compliance/deploy-use/monitor-compliance-settings)
+- [How to deploy configuration baselines](https://learn.microsoft.com/intune/configmgr/compliance/deploy-use/deploy-configuration-baselines)
+- [About client settings](https://learn.microsoft.com/intune/configmgr/core/clients/deploy/about-client-settings)
+- [CCM_Application client WMI class](https://learn.microsoft.com/intune/configmgr/develop/reference/core/clients/sdk/ccm_application-client-wmi-class)
+- [ExecutePrograms method in class CCM_ProgramsManager](https://learn.microsoft.com/intune/configmgr/develop/reference/core/clients/sdk/executeprograms-method-in-class-ccm_programsmanager)
+
 ## Reference
 
 ### [Permissions](reference/permissions.md)

@@ -64,6 +64,14 @@ None. Some fixes need rights on the site or on the device.
 | **Uninstall...** or **Repair...** is off for an application. | The entry is a system component, or an EXE entry without a quiet uninstall string. Repair is off for every EXE entry. | Hover over the entry. The tooltip gives the reason. See [Applications](core/applications.md#when-uninstall-and-repair-are-on). |
 | A new install is not in the Applications list. | The list shows the state at the time of the inspection. | Inspect the device again. |
 
+## Pages
+
+| Message or symptom | Cause | Fix |
+|---|---|---|
+| Inspect a device first. The page reads the inspected device. | No inspection exists. | Select **Inspect**. |
+| A list or read button is off. | No inspection exists, or a step runs. | Inspect a device, or wait for the step to end. |
+| Some parts were not read. See the activity log. | A part of the read failed. | Review the log. |
+
 ## Window
 
 | Message or symptom | Cause | Fix |

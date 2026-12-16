@@ -4,7 +4,7 @@ This page shows how to install Device Inspector, set the SMS Provider, and inspe
 
 ## What it does
 
-Device Inspector has six panels: Device List, Device, Applications, Updates, Collections and Problems. The Device List panel finds devices of the site by name or collection. The other five show one device. It reads the site with ConfigurationManager cmdlets and WQL `SELECT` queries through `Invoke-CMWmiQuery`, and reads the device with one remote script block (`Invoke-Command`). See [Read-only design](reference/read-only-design.md). The inspection never changes the site or the device. The actions change them only when you turn on **Enable Actions** and confirm. See [Actions](core/actions.md).
+Device Inspector has fifteen views in the sidebar: Device List, Device, Device Details, Applications, Deployments, Updates, Collections, Baselines, Services, Processes, Health, Client Actions, Logs, Cache and Problems. The Device List view finds devices of the site by name or collection. The other views show one device. It reads the site with ConfigurationManager cmdlets and WQL `SELECT` queries through `Invoke-CMWmiQuery`, and reads the device with one remote script block (`Invoke-Command`). See [Read-only design](reference/read-only-design.md). The inspection never changes the site or the device. The actions change them only when you turn on **Enable Actions** and confirm. See [Actions](core/actions.md).
 
 ## When to use it
 
@@ -55,7 +55,7 @@ An SMS Provider with no site code is an error. In Options, **OK** opens a messag
 
 ![The message of the Options dialog for an SMS Provider with no site code](images/options-needs-site-code.png)
 
-The sidebar shows six panels. See [Inspect bar](core/inspect.md) for every control.
+The sidebar shows the views. See [Documentation](index.md) for the page of each view, and [Inspect bar](core/inspect.md) for every control. Some views connect to the device only when you select their list or read button, for example **List Services**.
 
 ### Leave one source out
 
