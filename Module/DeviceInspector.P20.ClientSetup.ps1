@@ -72,7 +72,9 @@ $script:scriptBlockP20Setup = {
         [Parameter(Mandatory = $true)][bool]$ClearCache,
         [Parameter(Mandatory = $true)][int]$TimeoutMinutes,
         [Parameter(Mandatory = $true)][string]$BusyText,
-        [Parameter(Mandatory = $true)][string]$ReadText
+        [Parameter(Mandatory = $true)][string]$ReadText,
+        [Parameter(Mandatory = $false)][AllowNull()][hashtable]$Choice = $null,
+        [Parameter(Mandatory = $false)][string]$ArgumentText = ''
     )
 
     $ErrorActionPreference = 'Stop'
@@ -104,23 +106,10 @@ $script:scriptBlockP20Setup = {
             $strPoint = $ManagementPoint
             if (-not $strPoint) { $strPoint = $objNow.ManagementPoint }
             if ($strPoint -notmatch '^[A-Za-z0-9.-]{1,255}\z') { return (& $scriptBlockResult $false 'No management point is known for the device. Enter one. Nothing changed.') }
-            $strSite = $SiteCode
-            if (-not $strSite) { $strSite = $objNow.SiteCode }
-            if ($strSite -notmatch '^[A-Za-z0-9]{3}\z') { $strSite = 'AUTO' }
-            $listArgument = New-Object -TypeName 'System.Collections.Generic.List[string]'
-            $listArgument.Add(('/mp:{0}' -f $strPoint))
-            if ($objNow.UsePkiCert) { $listArgument.Add('/UsePKICert') }
-            if ($objNow.NoCrlCheck) { $listArgument.Add('/NoCRLCheck') }
-            if ($objNow.ClientService -or $objNow.ClientVersion) { $listArgument.Add('/forceinstall') }
-            $listArgument.Add(('SMSSITECODE={0}' -f $strSite))
-            foreach ($strName in @($objNow.Property.Keys)) {
-                if ($strName -eq 'SMSSITECODE') { continue }
-                $strValue = [string]$objNow.Property[$strName]
-                if ($strValue -match '\s|;|\|') { $strValue = '"{0}"' -f $strValue }
-                $listArgument.Add(('{0}={1}' -f $strName, $strValue))
-            }
-            if ($objNow.CacheSizeMB -gt 0) { $listArgument.Add(('SMSCACHESIZE={0}' -f $objNow.CacheSizeMB)) }
-            $strArgument = $listArgument -join ' '
+            if ($null -eq $Choice) { $Choice = @{} }
+            $Choice['ManagementPoint'] = $strPoint
+            $Choice['SiteCode'] = $SiteCode
+            $strArgument = [string](& ([scriptblock]::Create($ArgumentText)) $objNow $Choice)
         }
         $listStep.Add(('Command: ccmsetup.exe {0}' -f $strArgument))
 
@@ -327,7 +316,8 @@ function Invoke-DeviceInspectorClientInstall {
     # .DESCRIPTION
     # Downloads ccmsetup.exe from the management point, checks its Microsoft signature and
     # runs it. An installed client is reinstalled with /forceinstall. The site code, FSP,
-    # DNS suffix, ports, certificate settings and cache size of the device are kept.
+    # DNS suffix, ports, certificate settings and cache size of the device are kept, unless
+    # a parameter replaces them. All ccmsetup switches come before the client.msi properties.
     # Refused during a task sequence, client setup or installation.
     #
     # .PARAMETER ComputerName
@@ -338,6 +328,19 @@ function Invoke-DeviceInspectorClientInstall {
     #
     # .PARAMETER SiteCode
     # Optional. Default: the assigned site of the device.
+    #
+    # .PARAMETER UsePkiCert
+    # Add /UsePKICert, also when the device does not use it.
+    #
+    # .PARAMETER NoCrlCheck
+    # Add /NoCRLCheck, also when the device does not use it.
+    #
+    # .PARAMETER Source
+    # Optional. The /source folder, as the device sees it.
+    #
+    # .PARAMETER SetupArgument
+    # Optional. Further ccmsetup switches and client.msi properties. Test-DeviceInspectorClientSetupText
+    # gives the rules.
     #
     # .PARAMETER ClearCache
     # Delete the cache items that do not persist and are not in use before setup.
@@ -382,6 +385,19 @@ function Invoke-DeviceInspectorClientInstall {
         [string]$SiteCode = '',
 
         [Parameter(Mandatory = $false)]
+        [switch]$UsePkiCert,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$NoCrlCheck,
+
+        [Parameter(Mandatory = $false)]
+        [ValidatePattern('^[^"\x00-\x1F]{0,260}\z')]
+        [string]$Source = '',
+
+        [Parameter(Mandatory = $false)]
+        [string]$SetupArgument = '',
+
+        [Parameter(Mandatory = $false)]
         [switch]$ClearCache,
 
         [Parameter(Mandatory = $false)]
@@ -396,11 +412,13 @@ function Invoke-DeviceInspectorClientInstall {
     )
 
     process {
+        $hashtableChoice = New-DeviceInspectorClientSetupChoice -UsePkiCert $UsePkiCert.IsPresent -NoCrlCheck $NoCrlCheck.IsPresent `
+            -Source $Source -SetupArgument $SetupArgument
         $hashtableAction = @{
             Action       = 'Install the client'
             ComputerName = $ComputerName
             ScriptBlock  = $script:scriptBlockP20Setup
-            ArgumentList = @('Install', $ManagementPoint, $SiteCode, $ClearCache.IsPresent, $TimeoutMinutes, $script:scriptBlockP20Busy.ToString(), $script:scriptBlockP20SetupRead.ToString())
+            ArgumentList = @('Install', $ManagementPoint, $SiteCode, $ClearCache.IsPresent, $TimeoutMinutes, $script:scriptBlockP20Busy.ToString(), $script:scriptBlockP20SetupRead.ToString(), $hashtableChoice, $script:scriptBlockP27SetupArgument.ToString())
             DryRun       = $DryRun
         }
         if ($PSBoundParameters.ContainsKey('Credential')) {
@@ -492,6 +510,18 @@ function Get-DeviceInspectorClientInstallScript {
     # .PARAMETER SiteCode
     # The site code.
     #
+    # .PARAMETER UsePkiCert
+    # Add /UsePKICert.
+    #
+    # .PARAMETER NoCrlCheck
+    # Add /NoCRLCheck.
+    #
+    # .PARAMETER Source
+    # Optional. The /source folder.
+    #
+    # .PARAMETER SetupArgument
+    # Optional. Further switches and properties.
+    #
     # .EXAMPLE
     # Get-DeviceInspectorClientInstallScript -ManagementPoint 'mp01.contoso.com' -SiteCode 'XYZ'
     #
@@ -516,10 +546,28 @@ function Get-DeviceInspectorClientInstallScript {
 
         [Parameter(Mandatory = $true)]
         [ValidatePattern('^[A-Za-z0-9]{3}\z')]
-        [string]$SiteCode
+        [string]$SiteCode,
+
+        [switch]$UsePkiCert,
+
+        [switch]$NoCrlCheck,
+
+        [ValidatePattern('^[^"\x00-\x1F]{0,260}\z')]
+        [string]$Source = '',
+
+        [string]$SetupArgument = ''
     )
 
     process {
+        $strStart = 'Start-Process -FilePath $strFile -ArgumentList "/mp:$strPoint /forceinstall SMSSITECODE=$strSite" -Wait'
+        if ($UsePkiCert -or $NoCrlCheck -or $Source -or $SetupArgument) {
+            # The chosen values are written into the line, which the person can edit.
+            $hashtableChoice = New-DeviceInspectorClientSetupChoice -ManagementPoint $ManagementPoint -SiteCode $SiteCode `
+                -UsePkiCert $UsePkiCert.IsPresent -NoCrlCheck $NoCrlCheck.IsPresent -Source $Source -SetupArgument $SetupArgument
+            $objDevice = [pscustomobject]@{ ManagementPoint = ''; SiteCode = ''; ClientService = $true; ClientVersion = ''; CacheSizeMB = 0; UsePkiCert = $false; NoCrlCheck = $false; Property = $null }
+            $strLine = [string](& $script:scriptBlockP27SetupArgument $objDevice $hashtableChoice)
+            $strStart = 'Start-Process -FilePath $strFile -ArgumentList ''{0}'' -Wait' -f $strLine.Replace('''', '''''')
+        }
         @(
             '$ErrorActionPreference = ''Stop'''
             ('$strPoint = ''{0}''' -f $ManagementPoint)
@@ -530,7 +578,7 @@ function Get-DeviceInspectorClientInstallScript {
             'Invoke-WebRequest -Uri "http://$strPoint/CCM_Client/ccmsetup.exe" -OutFile $strFile -UseBasicParsing'
             '$objSignature = Get-AuthenticodeSignature -LiteralPath $strFile'
             'if ($objSignature.Status -ne ''Valid'' -or $objSignature.SignerCertificate.Subject -notmatch ''O=Microsoft Corporation'') { throw ''No valid Microsoft signature.'' }'
-            'Start-Process -FilePath $strFile -ArgumentList "/mp:$strPoint /forceinstall SMSSITECODE=$strSite" -Wait'
+            $strStart
             'Remove-Item -LiteralPath $strFolder -Recurse -Force -ErrorAction SilentlyContinue'
         ) -join [System.Environment]::NewLine
     }

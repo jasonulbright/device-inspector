@@ -1,6 +1,12 @@
 <#
 .SYNOPSIS
     Reinstalls a client that does not answer, for the given site, with ccmsetup.exe /forceinstall.
+
+.DESCRIPTION
+    The command line keeps /UsePKICert and /NoCRLCheck of the last installation. -UsePkiCert, -NoCrlCheck,
+    -Source and -SetupArgument add to it. -SetupArgument holds further ccmsetup switches (they start with /)
+    and client.msi properties (NAME=value) on one line. All switches come before the properties. Do not give
+    a token, a password or another secret.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param (
@@ -13,7 +19,18 @@ param (
     [string]$ManagementPoint,
 
     [Parameter()]
+    [ValidatePattern('^[^"\x00-\x1F]{0,260}$')]
     [string]$Source,
+
+    [Parameter()]
+    [switch]$UsePkiCert,
+
+    [Parameter()]
+    [switch]$NoCrlCheck,
+
+    [Parameter()]
+    [ValidatePattern('^[^\x00-\x1F]{0,2000}$')]
+    [string]$SetupArgument,
 
     [Parameter()]
     [switch]$Force,
@@ -39,6 +56,17 @@ param (
 # The script starts ccmsetup once. ccmsetup removes and installs the client itself, so a
 # run that stops or times out here cannot leave the device between the two steps.
 $ErrorActionPreference = 'Stop'
+# The same rules as Test-DeviceInspectorClientSetupText of the module: this script runs on the device alone.
+if ($SetupArgument -match '(?i)regtoken|password|passwd|pwd=|secret|apikey') { throw 'SetupArgument holds a token, a password or another secret. Nothing changed.' }
+if (([regex]::Matches([string]$SetupArgument, '"').Count % 2) -ne 0) { throw 'SetupArgument has a quotation mark with no partner. Nothing changed.' }
+$furtherSwitch = @()
+$furtherProperty = @()
+foreach ($match in [regex]::Matches([string]$SetupArgument, '(?:[^\s"]|"[^"]*")+')) {
+    $part = $match.Value
+    if ($part -notmatch '^(?i)/uninstall\b' -and $part -match '^/[A-Za-z]+(:.*)?$') { $furtherSwitch += $part }
+    elseif ($part -match '^[A-Za-z_][A-Za-z0-9_]*=.+$') { $furtherProperty += $part }
+    else { throw "SetupArgument part '$part' is not a switch or a property NAME=value, or is not allowed. Nothing changed." }
+}
 "Site code: $SiteCode. Management point: $ManagementPoint. Source: $(if ($Source) { $Source } else { 'management point' })."
 if (-not (Test-Path -LiteralPath $SetupPath)) { throw "$SetupPath does not exist. Nothing changed." }
 if (@(Get-Process -Name 'ccmsetup', 'ccmrepair', 'TSManager', 'TsmBootstrapper' -ErrorAction SilentlyContinue).Count -gt 0) {
@@ -59,20 +87,26 @@ if ($answers -and -not $Force) {
 $pattern = 'CcmSetup is exiting with return code (\d+)|CcmSetup failed with error code (0x[0-9A-Fa-f]+)'
 if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Reinstall the client')) {
     # ccmsetup parameters (/) come before client.msi properties.
-    $arguments = @("/mp:$ManagementPoint", '/forceinstall')
+    $switches = @("/mp:$ManagementPoint", '/forceinstall')
     # Without these switches a client that uses a certificate cannot communicate after the reinstall.
     $recorded = Get-ItemProperty -LiteralPath $SetupKey -ErrorAction SilentlyContinue
     foreach ($switchName in '/UsePKICert', '/NoCRLCheck') {
+        $wanted = ($switchName -eq '/UsePKICert' -and $UsePkiCert) -or ($switchName -eq '/NoCRLCheck' -and $NoCrlCheck)
         foreach ($valueName in 'InitialCommandLine', 'LastSuccessfulInstallParams') {
             if ($null -ne $recorded -and $null -ne $recorded.PSObject.Properties[$valueName] -and
                 [string]$recorded.$valueName -match ('(?i)(?:^|[\s"]){0}(?:[\s"]|$)' -f $switchName)) {
-                $arguments += $switchName
-                break
+                $wanted = $true
             }
         }
+        if ($wanted) { $switches += $switchName }
     }
-    $arguments += "SMSSITECODE=$SiteCode", 'RESETKEYINFORMATION=TRUE'
-    if ($Source) { $arguments = @("/source:`"$Source`"") + $arguments }
+    if ($Source) { $switches = @("/source:`"$Source`"") + $switches }
+    $properties = @("SMSSITECODE=$SiteCode", 'RESETKEYINFORMATION=TRUE')
+    # A further switch or property replaces the value of the same name.
+    $switchNames = @($furtherSwitch | ForEach-Object { ($_ -split ':', 2)[0] })
+    $propertyNames = @($furtherProperty | ForEach-Object { ($_ -split '=', 2)[0] })
+    $arguments = @($switches | Where-Object { $switchNames -notcontains ($_ -split ':', 2)[0] }) + $furtherSwitch +
+        @($properties | Where-Object { $propertyNames -notcontains ($_ -split '=', 2)[0] }) + $furtherProperty
     $before = ''
     if (Test-Path -LiteralPath $LogPath) { $before = [string](@(Select-String -LiteralPath $LogPath -Pattern $pattern) | Select-Object -Last 1).Line }
     $start = Get-Date
