@@ -62,7 +62,7 @@ The pages below have their own actions. Each one uses the same switch, confirmat
 |---|---|
 | [Services](services.md) | Start, stop, restart and startup type of services. |
 | [Processes](processes.md) | Stop one process, or start a command line. |
-| [Client Actions](client-actions.md) | Client cycles, resets, restarts, Group Policy update and client repair. |
+| [Client Actions](client-actions.md) | Client cycles, resets, restarts, `gpupdate` and client repair. |
 | [Baselines](baselines.md) | Evaluate baselines. |
 | [Device Details](device-details.md) | Change a client agent setting. |
 | [Deployments](deployments.md) | Install, uninstall, repair or cancel an application, run a program again, change a policy value and start an application evaluation. |

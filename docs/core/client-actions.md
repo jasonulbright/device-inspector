@@ -40,7 +40,7 @@ Select **Open Log** to view the client log of the selected action on the [Logs p
 | Full Software Inventory | Resets the software inventory state, so the client sends a full report. |
 | Policy Reset | Deletes all local policy. The client can run deployed programs again. |
 | SMS Agent Host Restart | Restarts the client service. Client work that is in progress stops. |
-| Group Policy Update (Computer) | Runs `gpupdate.exe /target:computer /force` on the device. |
+| `Group Policy Update (Computer)` | Runs `gpupdate.exe /target:computer /force` on the device. |
 | Device Restart | Forces a restart of the device after 60 seconds. Signed-in users lose unsaved work. |
 | Client Repair | Starts `ccmrepair.exe`. The client is not available during the repair. |
 
