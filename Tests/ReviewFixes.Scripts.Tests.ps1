@@ -214,6 +214,21 @@ Describe 'Reset the restart countdown' {
         { & $script:strScript -Minutes 0 -RebootKey 'HKCU:\Software\DiReviewTest-none' -NoServiceRestart } | Should -Throw
     }
 
+    It 'creates no deadline when the key holds none: <Script>' -ForEach @(
+        @{ Script = 'DO\Reset the restart countdown.ps1'; Argument = @{ Minutes = 30 } }
+        @{ Script = 'DO\Make pending restart not forced.ps1'; Argument = @{} }
+    ) {
+        $strKey = New-TestKey
+        try {
+            $null = New-Item -Path $strKey -Force
+            $strOutput = & (Get-ShippedScript $Script) @Argument -RebootKey $strKey -NoServiceRestart
+            $strOutput | Should -BeLike '*Nothing changed.'
+            (Get-Item -LiteralPath $strKey).Property | Should -Not -Contain 'RebootBy'
+        } finally {
+            Remove-Item -Path $strKey -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
     It 'sets the restart time in the future' {
         $strKey = New-TestKey
         try {

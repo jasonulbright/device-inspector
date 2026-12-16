@@ -13,7 +13,12 @@ param (
 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $RebootKey)) { 'The client has no pending restart data.'; return }
-"RebootBy now: $((Get-ItemProperty -LiteralPath $RebootKey).RebootBy)."
+# The key can exist with no restart. Without a deadline there is nothing to change, and a
+# new deadline would force a restart that the client did not ask for.
+$data = Get-ItemProperty -LiteralPath $RebootKey
+$rebootBy = if ($data -and $data.PSObject.Properties['RebootBy']) { [int64]$data.RebootBy } else { 0 }
+if ($rebootBy -le 0) { 'The client has no pending restart with a deadline. Nothing changed.'; return }
+"RebootBy now: $rebootBy."
 if ($PSCmdlet.ShouldProcess($RebootKey, 'Remove the restart deadline')) {
     Set-ItemProperty -LiteralPath $RebootKey -Name 'RebootBy' -Value ([int64]0)
     'Changed the restart data.'
