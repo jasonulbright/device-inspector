@@ -73,10 +73,11 @@ Describe 'Read-only guard of the P9 reads' {
 Describe 'Deployed application read' {
     It 'shapes a row and adds an error text for an error code' {
         InModuleScope DeviceInspectorCommon {
-            Mock Get-CimInstance { [pscustomobject]@{ Id = 'a'; Revision = '1'; IsMachineTarget = $true; Name = 'Test App'; ErrorCode = [uint32]2147942402; EvaluationState = 4; AllowedActions = @('Install'); LastEvalTime = [datetime]::new(2026, 1, 2, 3, 4, 5, [System.DateTimeKind]::Utc) } }
+            Mock Get-CimInstance { [pscustomobject]@{ Id = 'a'; Revision = '1'; IsMachineTarget = $true; Name = 'Test App'; ErrorCode = [uint32]2147942402; EvaluationState = 4; AllowedActions = @('Install'); LastEvalTime = [datetime]::new(2026, 1, 2, 3, 4, 5, [System.DateTimeKind]::Utc).ToLocalTime() } }
             Mock Invoke-ActionDeviceScript { & $ScriptBlock $false }
             $objRow = (Get-DeviceInspectorDeployedApplication -ComputerName 'WS01').Items[0]
-            $objRow.LastEvaluation | Should -Be '2026-01-02T03:04:05Z'
+            # The mock is what Get-CimInstance returns for the raw value 03:04:05+000 of the client SDK: 03:04:05 device time.
+            $objRow.LastEvaluation | Should -Be ([datetime]::new(2026, 1, 2, 3, 4, 5, [System.DateTimeKind]::Local).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture))
             $objRow.AllowedActions | Should -Be @('Install')
             $objRow.InProgressActions.Count | Should -Be 0
             $objRow.ErrorText | Should -Not -BeNullOrEmpty

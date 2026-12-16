@@ -22,7 +22,8 @@ $script:scriptBlockReadSoftwareUpdate = {
     $scriptBlockTime = {
         param($objValue)
         if ($null -eq $objValue) { return $null }
-        ([datetime]$objValue).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', $objCulture)
+        # A root\ccm\ClientSDK date is the local clock time of the device with +000 (see Get-DeviceFact).
+        [datetime]::SpecifyKind(([datetime]$objValue).ToUniversalTime(), [System.DateTimeKind]::Local).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', $objCulture)
     }
     try {
         foreach ($objUpdate in @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_SoftwareUpdate')) {

@@ -24,12 +24,13 @@ $script:scriptBlockReadDeployedApplication = {
         }
         return $objProperty.Value
     }
+    # A root\ccm\ClientSDK date is the local clock time of the device with +000 (see Get-DeviceFact).
     $scriptBlockTime = {
         param($objValue)
         if ($null -eq $objValue) {
             return ''
         }
-        return ([datetime]$objValue).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+        return [datetime]::SpecifyKind(([datetime]$objValue).ToUniversalTime(), [System.DateTimeKind]::Local).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
     }
     try {
         foreach ($objListed in @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_Application')) {
@@ -100,6 +101,14 @@ $script:scriptBlockReadDeployedProgram = {
             return ''
         }
         return ([datetime]$objValue).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+    }
+    # A root\ccm\ClientSDK date is the local clock time of the device with +000 (see Get-DeviceFact).
+    $scriptBlockSdkTime = {
+        param($objValue)
+        if ($null -eq $objValue) {
+            return ''
+        }
+        return [datetime]::SpecifyKind(([datetime]$objValue).ToUniversalTime(), [System.DateTimeKind]::Local).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
     }
 
     # The newest run of one program in the execution history of the computer, or $null.
@@ -205,7 +214,7 @@ $script:scriptBlockReadDeployedProgram = {
         }
         $strLastStatus = [string](& $scriptBlockValue $objProgram 'LastRunStatus')
         $longExitCode = [long](& $scriptBlockValue $objProgram 'LastExitCode')
-        $strLastRun = & $scriptBlockTime (& $scriptBlockValue $objProgram 'LastRunTime')
+        $strLastRun = & $scriptBlockSdkTime (& $scriptBlockValue $objProgram 'LastRunTime')
         try {
             $objHistory = & $scriptBlockHistory $strPackageId $strProgramId
             if ($null -ne $objHistory) {
@@ -236,8 +245,8 @@ $script:scriptBlockReadDeployedProgram = {
                 LastRunStatus     = $strLastStatus
                 LastExitCode      = $longExitCode
                 LastRunTime       = $strLastRun
-                Available         = (& $scriptBlockTime (& $scriptBlockValue $objProgram 'ActivationTime'))
-                Expires           = (& $scriptBlockTime (& $scriptBlockValue $objProgram 'ExpirationTime'))
+                Available         = (& $scriptBlockSdkTime (& $scriptBlockValue $objProgram 'ActivationTime'))
+                Expires           = (& $scriptBlockSdkTime (& $scriptBlockValue $objProgram 'ExpirationTime'))
                 RestartRequired   = [bool](& $scriptBlockValue $objProgram 'RestartRequired')
                 Policy            = $hashtablePolicy
             })
