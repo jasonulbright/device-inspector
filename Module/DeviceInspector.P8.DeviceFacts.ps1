@@ -36,6 +36,21 @@ $script:scriptBlockHardwareFact = {
                 $intCore += [int]$objProcessor.NumberOfCores
                 $intLogical += [int]$objProcessor.NumberOfLogicalProcessors
             }
+            # Win32_ComputerSystem names the console user only. A user of a remote or
+            # enhanced session is found through the owner of explorer.exe.
+            $strSignedInUser = [string]$objSystem.UserName
+            if (-not $strSignedInUser) {
+                try {
+                    $listUser = New-Object -TypeName 'System.Collections.Generic.List[string]'
+                    foreach ($objProcess in @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'explorer.exe'")) {
+                        $objOwner = Invoke-CimMethod -InputObject $objProcess -MethodName 'GetOwner'
+                        if ($objOwner.ReturnValue -eq 0 -and $objOwner.User) { $listUser.Add(('{0}\{1}' -f $objOwner.Domain, $objOwner.User)) }
+                    }
+                    $strSignedInUser = @($listUser | Sort-Object -Unique) -join ', '
+                } catch {
+                    & $scriptBlockFail 'Signed-in user' $_
+                }
+            }
             $objComputer = [pscustomobject]@{
                 HostName          = [string]$objSystem.DNSHostName
                 Domain            = [string]$objSystem.Domain
@@ -47,24 +62,10 @@ $script:scriptBlockHardwareFact = {
                 ProcessorCount    = $arrProcessor.Count
                 CoreCount         = $intCore
                 LogicalCoreCount  = $intLogical
-                SignedInUser      = [string]$objSystem.UserName
+                SignedInUser      = $strSignedInUser
             }
         } catch {
             & $scriptBlockFail 'Computer' $_
-        }
-        # Win32_ComputerSystem names the console user only. A user of a remote or
-        # enhanced session is found through the owner of explorer.exe.
-        if ($null -ne $objComputer -and -not $objComputer.SignedInUser) {
-            try {
-                $listUser = New-Object -TypeName 'System.Collections.Generic.List[string]'
-                foreach ($objProcess in @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'explorer.exe'")) {
-                    $objOwner = Invoke-CimMethod -InputObject $objProcess -MethodName 'GetOwner'
-                    if ($objOwner.ReturnValue -eq 0 -and $objOwner.User) { $listUser.Add(('{0}\{1}' -f $objOwner.Domain, $objOwner.User)) }
-                }
-                $objComputer.SignedInUser = @($listUser | Sort-Object -Unique) -join ', '
-            } catch {
-                & $scriptBlockFail 'Signed-in user' $_
-            }
         }
     }
 
