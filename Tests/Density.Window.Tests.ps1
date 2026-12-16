@@ -86,9 +86,9 @@ AfterAll {
 }
 
 Describe 'Density <Theme> <Size>' -ForEach $script:Cases -Skip:(-not $script:WindowGuard.Allowed) {
-    It 'sizes every sidebar button at 30 px and fits all of them without scrolling at the design height' {
+    It 'sizes every sidebar button at 32 px and fits all of them without scrolling at the design height' {
         $m = $script:Measured['{0}|{1}' -f $Theme, $Size]
-        foreach ($b in $m.Sidebar) { $b.Height | Should -Be 30 -Because $b.Name }
+        foreach ($b in $m.Sidebar) { $b.Height | Should -Be 32 -Because $b.Name }
         # A lower window scrolls the list. At 1920x1032 (a 1080p work area) it does not.
         $m.SidebarNeeds | Should -BeLessOrEqual 1032
     }

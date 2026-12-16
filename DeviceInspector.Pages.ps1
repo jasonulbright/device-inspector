@@ -154,6 +154,7 @@ function Start-PageRead {
             Write-ErrorLog ('{0}: the read failed: {1}' -f $script:PageReadLabel, $State.ErrorMsg)
             Add-LogLine ('{0}: the read failed. The log file has the reason.' -f $script:PageReadLabel)
             & $script:PageReadFail
+            Update-ControlState
             return
         }
         try { & $script:PageReadDone $State.Result }

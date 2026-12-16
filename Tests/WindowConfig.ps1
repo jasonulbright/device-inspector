@@ -29,8 +29,8 @@ $script:AppConfig = @{
         @{ Name = 'Remote Access'; Container = 'viewRemote'; Button = 'btnViewRemote' }
         @{ Name = 'User Applications'; Container = 'viewUserApps'; Button = 'btnViewUserApps' }
         @{ Name = 'Execution History'; Container = 'viewHistory'; Button = 'btnViewHistory' }
-        @{ Name = 'Software Updates'; Container = 'viewClientUpdates'; Button = 'btnViewClientUpdates' }
-        @{ Name = 'Service Windows'; Container = 'viewWindows'; Button = 'btnViewWindows' }
+        @{ Name = 'Client Updates'; Container = 'viewClientUpdates'; Button = 'btnViewClientUpdates' }
+        @{ Name = 'Maintenance Windows'; Container = 'viewWindows'; Button = 'btnViewWindows' }
         @{ Name = 'Status Messages'; Container = 'viewMessages'; Button = 'btnViewMessages' }
         @{ Name = 'WMI Browser'; Container = 'viewWmi'; Button = 'btnViewWmi' }
     )

@@ -311,8 +311,8 @@ $script:ViewButtons = @(
     @{ Name = 'Remote Access'; Button = $btnViewRemote }
     @{ Name = 'User Applications'; Button = $btnViewUserApps }
     @{ Name = 'Execution History'; Button = $btnViewHistory }
-    @{ Name = 'Software Updates'; Button = $btnViewClientUpdates }
-    @{ Name = 'Service Windows'; Button = $btnViewWindows }
+    @{ Name = 'Client Updates'; Button = $btnViewClientUpdates }
+    @{ Name = 'Maintenance Windows'; Button = $btnViewWindows }
     @{ Name = 'Status Messages'; Button = $btnViewMessages }
     @{ Name = 'WMI Browser'; Button = $btnViewWmi }
 )
@@ -513,13 +513,13 @@ $script:ViewMeta = @{
     'Remote Access' = @{ Title = 'Remote Access'; Subtitle = 'WinRM, Remote Control and a remote PowerShell console. Each change needs Enable Actions.' }
     'User Applications' = @{ Title = 'User Applications'; Subtitle = 'Applications that the signed-in user can use, and application requests of that user.' }
     'Execution History' = @{ Title = 'Execution History'; Subtitle = 'The execution history of the client. A delete saves a copy that you can restore.' }
-    'Software Updates' = @{ Title = 'Software Updates'; Subtitle = 'The software updates of the client on the device and their scan status.' }
-    'Service Windows' = @{ Title = 'Service Windows'; Subtitle = 'The service windows of the client, their open times and local windows.' }
+    'Client Updates' = @{ Title = 'Client Updates'; Subtitle = 'The software updates of the client on the device and their scan status.' }
+    'Maintenance Windows' = @{ Title = 'Maintenance Windows'; Subtitle = 'The maintenance windows of the client, their open times and local windows.' }
     'Status Messages' = @{ Title = 'Status Messages'; Subtitle = 'The status messages that the site holds for the device.' }
     'WMI Browser' = @{ Title = 'WMI Browser'; Subtitle = 'Classes, instances and named queries of WMI on the device. The page only reads.' }
 }
 function Set-ActiveView {
-    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Software Updates', 'Service Windows', 'Status Messages', 'WMI Browser')][string]$View)
+    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser')][string]$View)
     $script:ActiveView = $View
     $vis = [System.Windows.Visibility]::Visible
     $hid = [System.Windows.Visibility]::Collapsed
@@ -541,8 +541,8 @@ function Set-ActiveView {
     $viewRemote.Visibility = if ($View -eq 'Remote Access') { $vis } else { $hid }
     $viewUserApps.Visibility = if ($View -eq 'User Applications') { $vis } else { $hid }
     $viewHistory.Visibility = if ($View -eq 'Execution History') { $vis } else { $hid }
-    $viewClientUpdates.Visibility = if ($View -eq 'Software Updates') { $vis } else { $hid }
-    $viewWindows.Visibility = if ($View -eq 'Service Windows') { $vis } else { $hid }
+    $viewClientUpdates.Visibility = if ($View -eq 'Client Updates') { $vis } else { $hid }
+    $viewWindows.Visibility = if ($View -eq 'Maintenance Windows') { $vis } else { $hid }
     $viewMessages.Visibility = if ($View -eq 'Status Messages') { $vis } else { $hid }
     $viewWmi.Visibility = if ($View -eq 'WMI Browser') { $vis } else { $hid }
     $meta = $script:ViewMeta[$View]
@@ -934,8 +934,8 @@ function Invoke-CancelWork {
     if ($script:SiteChangeRunning) {
         # A change to the site is never stopped in the middle. It finishes and its result is reported.
         $btnCancelWork.IsEnabled = $false
-        Add-LogLine 'Cancel: a collection change is running. It is not stopped. Its result shows when it ends.'
-        Set-StatusText 'A collection change is running. Its result shows when it ends.'
+        Add-LogLine 'Cancel: a site change is running. It is not stopped. Its result shows when it ends.'
+        Set-StatusText 'A site change is running. Its result shows when it ends.'
         return
     }
     if ($script:BgState) { $script:BgState['Cancel'] = $true }
@@ -1787,7 +1787,12 @@ function Show-ValueDialog {
         [Parameter(Mandatory)][string]$Prompt,
         [Parameter(Mandatory)][AllowEmptyString()][string]$Value,
         [string[]]$Choices = @(),
-        [string]$CheckText = ''
+        [string]$CheckText = '',
+        [string]$ValueTip = 'The new value.',
+        [string]$ChoiceTip = 'The property to change.',
+        [string]$OkTip = 'Show the confirmation of the change.',
+        # A pick from the choices only, with no text box.
+        [switch]$NoValue
     )
     $dlgXaml = @'
 <Controls:MetroWindow
@@ -1938,7 +1943,11 @@ function Show-ValueDialog {
     $dlg.FindName('txtPrompt').Text = $Prompt
     $box = $dlg.FindName('txtValue')
     $box.Text = $Value
+    $box.ToolTip = $ValueTip
+    if ($NoValue) { $box.Visibility = [System.Windows.Visibility]::Collapsed }
     $combo = $dlg.FindName('cboChoice')
+    $combo.ToolTip = $ChoiceTip
+    $dlg.FindName('btnValueOk').ToolTip = $OkTip
     if ($Choices.Count -gt 0) {
         foreach ($choice in $Choices) { [void]$combo.Items.Add($choice) }
         $combo.SelectedIndex = 0
@@ -1952,7 +1961,7 @@ function Show-ValueDialog {
     $script:ValueDialogOk = $false
     $dlg.FindName('btnValueOk').Add_Click({ $script:ValueDialogOk = $true; $dlg.Close() })
     $dlg.FindName('btnValueCancel').Add_Click({ $dlg.Close() })
-    $dlg.Add_ContentRendered({ [void]$box.Focus() })
+    $dlg.Add_ContentRendered({ if ($NoValue) { [void]$combo.Focus() } else { [void]$box.Focus() } })
     [void]$dlg.ShowDialog()
     if (-not $script:ValueDialogOk) { return $null }
     return [pscustomobject]@{ Value = ([string]$box.Text).Trim(); Choice = [string]$combo.SelectedItem; Checked = [bool]$check.IsChecked }
@@ -2159,6 +2168,8 @@ function Complete-DeviceActionRun {
     $record = $null
     try { $record = Resolve-DeviceInspectorRunResult -Run $run -Result $state.Result -ErrorMessage $problem -Detail ([string[]]@($Job.Detail)) }
     catch { $record = New-DeviceInspectorActionRecord -Action ([string]$run.Action) -ComputerName ([string]$run.ComputerName) -DryRun ([bool]$run.DryRun) -Succeeded $false -ActionId ([string]$run.ActionId) -Summary 'The result could not be read. The action log has the reason.' -Steps @() -Detail @([string]$_.Exception.Message) }
+    # A page whose module function has one name for several buttons gives the name of its button.
+    if ($Job.Context -and $Job.Context['ActionName']) { $record.Action = [string]$Job.Context['ActionName'] }
     try { Write-ActionResult -Result $record }
     catch { Write-Log -Message ('Action {0}: the result could not be written: {1}' -f $run.ActionId, $_.Exception.Message) -Level ERROR -Quiet }
     try { [void](Unregister-DeviceInspectorActionRun -Runs $script:RunList -ActionId ([string]$run.ActionId)) }
@@ -2525,8 +2536,8 @@ $window.Add_Closing({
     param($s, $e)
     if ($script:SiteChangeRunning) {
         $e.Cancel = $true
-        Add-LogLine 'Close: a collection change is running. Close again after its result shows.'
-        Set-StatusText 'A collection change is running. Close again after its result shows.'
+        Add-LogLine 'Close: a site change is running. Close again after its result shows.'
+        Set-StatusText 'A site change is running. Close again after its result shows.'
         return
     }
     if ($script:RunList.Count -gt 0) {
@@ -2536,8 +2547,8 @@ $window.Add_Closing({
         # opened the picker), so the flag is read again after the answer.
         if ($script:SiteChangeRunning) {
             $e.Cancel = $true
-            Add-LogLine 'Close: a collection change is running. Close again after its result shows.'
-            Set-StatusText 'A collection change is running. Close again after its result shows.'
+            Add-LogLine 'Close: a site change is running. Close again after its result shows.'
+            Set-StatusText 'A site change is running. Close again after its result shows.'
             return
         }
     }
@@ -2570,7 +2581,7 @@ $window.Add_Loaded({
     if (-not (Test-Path -LiteralPath $global:WindowStatePath)) { $window.WindowState = [System.Windows.WindowState]::Maximized }
     Restore-WindowState -Window $window -Path $global:WindowStatePath -OnStateLoaded {
         param($s)
-        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Software Updates', 'Service Windows', 'Status Messages', 'WMI Browser')) { Set-ActiveView -View ([string]$s.ActiveView) }
+        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser')) { Set-ActiveView -View ([string]$s.ActiveView) }
     }
     $isDark = [bool]$global:Prefs['DarkMode']
     if (-not $isDark) { [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($window, 'Light.Blue') }

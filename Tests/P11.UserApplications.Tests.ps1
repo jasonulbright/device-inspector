@@ -13,7 +13,7 @@ BeforeAll {
     InModuleScope DeviceInspectorCommon {
         # Stand-ins for the site cmdlets, so that they can be mocked without a console.
         function script:Get-CMDevice { [CmdletBinding()] param ($Name, [switch]$Fast, [switch]$DisableWildcardHandling) }
-        function script:Get-CMApplication { [CmdletBinding()] param ($ModelName, [switch]$Fast) }
+        function script:Get-CMApplication { [CmdletBinding()] param ($Name, $ModelName, [switch]$Fast, [switch]$DisableWildcardHandling) }
         function script:Get-CMApplicationDeployment { [CmdletBinding()] param ($Name, [switch]$DisableWildcardHandling) }
         function script:Get-CMApprovalRequest { [CmdletBinding()] param ($ModelName, $User) }
         function script:Deny-CMApprovalRequest { [CmdletBinding()] param ($InputObject, $Comment) }
@@ -354,6 +354,50 @@ Describe 'Application request on the site' {
             $objResult.Succeeded | Should -BeFalse
             $objResult.Detail | Should -Be @('provider says no')
             $objResult.Summary | Should -Not -Match 'provider says'
+        }
+    }
+}
+
+Describe 'Applications that the site can approve for a user' {
+    BeforeEach {
+        InModuleScope DeviceInspectorCommon {
+            Mock Connect-InspectorSite { [pscustomobject]@{ SiteCode = 'XYZ' } }
+            Mock Disconnect-InspectorSite { }
+            Mock Get-CMApplicationDeployment {
+                [pscustomobject]@{ ApplicationName = 'Available App'; OfferTypeID = 2; TargetCollectionID = 'XYZ00001' }
+                [pscustomobject]@{ ApplicationName = 'Listed App'; OfferTypeID = 2; TargetCollectionID = 'XYZ00001' }
+                [pscustomobject]@{ ApplicationName = 'Required App'; OfferTypeID = 0; TargetCollectionID = 'XYZ00001' }
+                [pscustomobject]@{ ApplicationName = 'Other Users App'; OfferTypeID = 2; TargetCollectionID = 'XYZ00002' }
+            }
+            Mock Invoke-CMWmiQuery { if ($Query -like "*'XYZ00001'*") { [pscustomobject]@{ ResourceID = 1 } } }
+            Mock Get-CMApplication { [pscustomobject]@{ ModelName = "model of $Name"; LocalizedDisplayName = $Name; SoftwareVersion = '1'; IsExpired = $false } }
+        }
+    }
+
+    It 'gives the applications with an available deployment to the user that the client does not list' {
+        InModuleScope DeviceInspectorCommon {
+            $objResult = Get-DeviceInspectorUserApplicationCandidate -SiteServer 'sms01' -SiteCode 'XYZ' -UserName 'CONTOSO\user1' -ExcludeModelName 'model of Listed App'
+            @($objResult.Items).Count | Should -Be 1
+            $objResult.Items[0].ModelName | Should -Be 'model of Available App'
+            @($objResult.Problems).Count | Should -Be 0
+            Should -Invoke Invoke-CMWmiQuery -Times 2 -Exactly
+            Should -Invoke Disconnect-InspectorSite -Times 1 -Exactly
+        }
+    }
+
+    It 'leaves out a retired application' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CMApplication { [pscustomobject]@{ ModelName = 'm'; LocalizedDisplayName = $Name; SoftwareVersion = '1'; IsExpired = $true } }
+            @((Get-DeviceInspectorUserApplicationCandidate -SiteServer 'sms01' -SiteCode 'XYZ' -UserName 'CONTOSO\user1').Items).Count | Should -Be 0
+        }
+    }
+
+    It 'gives a problem, not an error, when the site does not answer' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Get-CMApplicationDeployment { throw 'secret-boom' }
+            $objResult = Get-DeviceInspectorUserApplicationCandidate -SiteServer 'sms01' -SiteCode 'XYZ' -UserName 'CONTOSO\user1'
+            $objResult.Problems[0] | Should -Be 'The applications of the site cannot be read.'
+            @($objResult.ProblemDetail)[0] | Should -Match 'secret-boom'
         }
     }
 }

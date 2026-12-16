@@ -1157,7 +1157,7 @@ Describe 'Module surface' {
                 'ConvertTo-DeviceInspectorClientCheckRow', 'Get-DeviceInspectorClientCheck', 'ConvertTo-DeviceInspectorHealthStatus', 'ConvertFrom-DeviceInspectorCcmEvalReport',
                 'ConvertTo-DeviceInspectorComponentRow', 'Get-DeviceInspectorHealth', 'ConvertTo-DeviceInspectorHealthJson',
                 'Test-DeviceInspectorWinRm', 'Get-DeviceInspectorWinRmState', 'Enable-DeviceInspectorWinRm', 'Restore-DeviceInspectorWinRm',
-                'Get-DeviceInspectorSignedInUser', 'Get-DeviceInspectorUserApplication', 'Invoke-DeviceInspectorUserApplicationAction', 'Invoke-DeviceInspectorUserApplicationRequest',
+                'Get-DeviceInspectorSignedInUser', 'Get-DeviceInspectorUserApplication', 'Get-DeviceInspectorUserApplicationCandidate', 'Invoke-DeviceInspectorUserApplicationAction', 'Invoke-DeviceInspectorUserApplicationRequest',
                 'Get-DeviceInspectorRemoteViewer', 'Get-DeviceInspectorRemoteControlStatus', 'Start-DeviceInspectorRemoteControl', 'Get-DeviceInspectorRemoteControlLastLaunch',
                 'Get-DeviceInspectorExecutionHistory', 'Select-DeviceInspectorExecutionHistory', 'ConvertTo-DeviceInspectorExecutionHistoryJson', 'Resolve-DeviceInspectorExecutionHistoryUser',
                 'Get-DeviceInspectorExecutionHistoryBackup', 'Remove-DeviceInspectorExecutionHistory', 'Restore-DeviceInspectorExecutionHistory',

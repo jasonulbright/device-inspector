@@ -124,8 +124,8 @@
 
             <!-- The sidebar buttons. SuiteCommon sets their colors for the theme (Update-SidebarButtonTheme). -->
             <Style x:Key="ViewButtonStyle" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
-                <Setter Property="Height" Value="30"/>
-                <Setter Property="Margin" Value="8,1,8,1"/>
+                <Setter Property="Height" Value="32"/>
+                <Setter Property="Margin" Value="8,0,8,0"/>
                 <Setter Property="Padding" Value="12,0,12,0"/>
                 <Setter Property="HorizontalContentAlignment" Value="Left"/>
                 <Setter Property="FontSize" Value="13"/>
@@ -316,10 +316,10 @@
                                 ToolTip="The execution history of the client, with delete and restore."/>
                         <Button x:Name="btnViewUpdates"     Content="Updates"      Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the software updates that the site requires and the updates pending on the device."/>
-                        <Button x:Name="btnViewClientUpdates" Content="Software Updates" Style="{StaticResource ViewButtonStyle}"
+                        <Button x:Name="btnViewClientUpdates" Content="Client Updates" Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="The software updates of the client, their scan status and their installation."/>
-                        <Button x:Name="btnViewWindows" Content="Service Windows" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The service windows of the client, with a calendar."/>
+                        <Button x:Name="btnViewWindows" Content="Maintenance Windows" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="The maintenance windows of the client, with a calendar."/>
                         <Button x:Name="btnViewCollections" Content="Collections"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the collections of the device and the deployments that target them."/>
                         <Button x:Name="btnViewBaselines" Content="Baselines" Style="{StaticResource ViewButtonStyle}"
@@ -822,7 +822,7 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                         <Button x:Name="btnHealthRefresh" Content="Read Health" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Show the health report, the components and the client checks of the device."/>
-                        <ComboBox x:Name="cboHealthShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the part to show.">
+                        <ComboBox x:Name="cboHealthShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the part to show.">
                             <ComboBoxItem Content="Evaluation Report" Tag="Report" IsSelected="True"/>
                             <ComboBoxItem Content="Client Checks" Tag="Checks"/>
                             <ComboBoxItem Content="Components" Tag="Components"/>
@@ -949,7 +949,7 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                         <Button x:Name="btnProcessRefresh" Content="List Processes" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the processes of the inspected device."/>
-                        <TextBox x:Name="txtProcessFilter" Height="26" Width="320" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name, ID, path or command line" ToolTip="Show only the processes that hold the text."/>
+                        <TextBox x:Name="txtProcessFilter" Height="26" Width="320" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name, ID, path or command line" ToolTip="Show only the processes that contain the text."/>
                     </WrapPanel>
                     <TextBlock x:Name="txtProcessSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select List Processes."/>
                     <DataGrid x:Name="gridProcesses" ToolTip="The processes of the device with their owner. Right-click a row to stop one process." Grid.Row="2" SelectionMode="Extended"
@@ -1051,7 +1051,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
-                        <ComboBox x:Name="cboFactsShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the details to read.">
+                        <ComboBox x:Name="cboFactsShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the details to read.">
                             <ComboBoxItem Content="Hardware" Tag="Hardware" IsSelected="True"/>
                             <ComboBoxItem Content="Client Events" Tag="Events"/>
                             <ComboBoxItem Content="Client Agent Settings" Tag="Agent"/>
@@ -1177,7 +1177,7 @@
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                         <Button x:Name="btnRemoteRead" Content="Read State" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Get the WinRM state over DCOM and the remote control settings of the device."/>
                         <Button x:Name="btnWinRmOn" Content="Turn On WinRM..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Turn on WinRM on a device that does not answer (needs Enable Actions)."/>
-                        <Button x:Name="btnWinRmRestore" Content="Put Earlier State Back..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Put back the WinRM state from before this tool turned it on (needs Enable Actions)."/>
+                        <Button x:Name="btnWinRmRestore" Content="Restore Earlier State..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Put back the WinRM state from before this tool turned it on (needs Enable Actions)."/>
                         <Button x:Name="btnRemoteControl" Content="Start Remote Control..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Start the Remote Control viewer for the device (needs Enable Actions)."/>
                         <Button x:Name="btnRemoteConsole" Content="Open PowerShell Console..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Open a PowerShell window with a remote session to the device (needs Enable Actions)."/>
                     </WrapPanel>
@@ -1212,6 +1212,7 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                         <Button x:Name="btnUserAppsRefresh" Content="List Applications" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the applications that the signed-in user can use."/>
+                        <Button x:Name="btnUserAppsApprove" Content="Approve Request..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Approve an application that the list does not show, for the user (needs Enable Actions)."/>
                         <TextBlock Text="User" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                         <ComboBox x:Name="cboUserAppUser" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="The signed-in user whose applications the tool lists."></ComboBox>
                     </WrapPanel>
@@ -1227,8 +1228,7 @@
                                 <MenuItem x:Name="menuUserRepair" Header="Repair..." ToolTip="Repair the selected applications as the user." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                                 <MenuItem x:Name="menuUserCancel" Header="Cancel Pending..." ToolTip="Cancel the pending job of the selected applications." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                                 <Separator/>
-                                <MenuItem x:Name="menuUserApprove" Header="Approve Request..." ToolTip="Approve the selected application for the user on the site." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
-                                <MenuItem x:Name="menuUserDeny" Header="Deny Request..." ToolTip="Take back the approval of the selected application on the site." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuUserDeny" Header="Deny Request..." ToolTip="Remove the approval of the selected application on the site." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                                 <Separator/>
                                 <MenuItem x:Name="menuUserCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                             </ContextMenu>
@@ -1260,11 +1260,11 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                         <Button x:Name="btnHistoryList" Content="List History" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the history entries or the saved copies of the device."/>
-                        <ComboBox x:Name="cboHistoryShow" Width="200" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the rows to show.">
+                        <ComboBox x:Name="cboHistoryShow" Width="200" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the rows to show.">
                             <ComboBoxItem Content="History Entries" Tag="History" IsSelected="True"/>
                             <ComboBoxItem Content="Saved Copies" Tag="Backups"/>
                         </ComboBox>
-                        <TextBox x:Name="txtHistoryFilter" Height="26" Width="220" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by package, program or user" ToolTip="Show only the history entries that hold the text."/>
+                        <TextBox x:Name="txtHistoryFilter" Height="26" Width="220" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by package, program or user" ToolTip="Show only the history entries that contain the text."/>
                         <Button x:Name="btnHistoryUsers" Content="Resolve User Names" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Show user names for the security IDs of the entries."/>
                         <Button x:Name="btnHistoryDelete" Content="Delete Entries..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Delete the selected entries after the device saves a copy (needs Enable Actions)."/>
                         <Button x:Name="btnHistoryRestore" Content="Restore Entries..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Put the selected saved copies back (needs Enable Actions)."/>
@@ -1315,7 +1315,7 @@
                 </Grid>
 
                 <!-- ============================================================ -->
-                <!-- View: Software updates                                     -->
+                <!-- View: Client updates                                       -->
                 <!-- ============================================================ -->
                 <Grid x:Name="viewClientUpdates" Visibility="Collapsed">
                     <Grid.RowDefinitions>
@@ -1327,11 +1327,11 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                         <Button x:Name="btnClientUpdatesList" Content="List Updates" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the software updates of the client on the device."/>
-                        <ComboBox x:Name="cboClientUpdatesShow" Width="200" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the rows to show.">
+                        <ComboBox x:Name="cboClientUpdatesShow" Width="200" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the rows to show.">
                             <ComboBoxItem Content="Client Updates" Tag="Updates" IsSelected="True"/>
                             <ComboBoxItem Content="Scan Status" Tag="Status"/>
                         </ComboBox>
-                        <TextBox x:Name="txtClientUpdatesFilter" Height="26" Width="220" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by article or title" ToolTip="Show only the updates that hold the text."/>
+                        <TextBox x:Name="txtClientUpdatesFilter" Height="26" Width="220" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by article or title" ToolTip="Show only the updates that contain the text."/>
                         <CheckBox x:Name="chkRequiredOnly" Content="Required Only" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Show only the updates that the device still needs."/>
                         <CheckBox x:Name="chkMissingOnly" Content="Missing Only" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Show only the updates that the scan reports as missing."/>
                         <CheckBox x:Name="chkHideDuplicates" Content="Hide Duplicates" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Show one row for each update."/>
@@ -1390,7 +1390,7 @@
                 </Grid>
 
                 <!-- ============================================================ -->
-                <!-- View: Service windows                                      -->
+                <!-- View: Maintenance windows                                  -->
                 <!-- ============================================================ -->
                 <Grid x:Name="viewWindows" Visibility="Collapsed">
                     <Grid.RowDefinitions>
@@ -1400,20 +1400,20 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
-                        <Button x:Name="btnWindowsList" Content="List Windows" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the service windows of the client on the device."/>
-                        <ComboBox x:Name="cboWindowsShow" Width="180" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the rows to show.">
+                        <Button x:Name="btnWindowsList" Content="List Maintenance Windows" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the maintenance windows of the client on the device."/>
+                        <ComboBox x:Name="cboWindowsShow" Width="180" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the rows to show.">
                             <ComboBoxItem Content="Windows" Tag="Windows" IsSelected="True"/>
                             <ComboBoxItem Content="Calendar" Tag="Calendar"/>
                             <ComboBoxItem Content="Saved Copies" Tag="Backups"/>
                         </ComboBox>
-                        <ComboBox x:Name="cboCalendarDays" Width="120" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the number of days of the calendar.">
+                        <ComboBox x:Name="cboCalendarDays" Width="120" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the number of days of the calendar.">
                             <ComboBoxItem Content="7 Days" Tag="7" IsSelected="True"/>
                             <ComboBoxItem Content="14 Days" Tag="14"/>
                             <ComboBoxItem Content="31 Days" Tag="31"/>
                         </ComboBox>
                         <CheckBox x:Name="chkHideBusinessHours" Content="Hide Business Hours" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Leave the business hours out of the calendar."/>
-                        <Button x:Name="btnWindowsDelete" Content="Delete Windows..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Delete the selected local windows (needs Enable Actions)."/>
-                        <Button x:Name="btnWindowsRestore" Content="Restore Windows..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Put the selected saved windows back (needs Enable Actions)."/>
+                        <Button x:Name="btnWindowsDelete" Content="Delete Maintenance Windows..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Delete the selected local windows (needs Enable Actions)."/>
+                        <Button x:Name="btnWindowsRestore" Content="Restore Maintenance Windows..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Put the selected saved windows back (needs Enable Actions)."/>
                     </WrapPanel>
                     <WrapPanel Grid.Row="1" Margin="8,0,8,4">
                         <TextBlock Text="Start" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0,0,8,4"/>
@@ -1421,7 +1421,7 @@
                         <TextBlock Text="Minutes" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                         <TextBox x:Name="txtWindowMinutes" Height="26" Width="70" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Text="60" ToolTip="The length of the new window, 5 to 1439 minutes."/>
                         <TextBlock Text="Type" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                        <ComboBox x:Name="cboWindowType" Width="180" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the type of the new window.">
+                        <ComboBox x:Name="cboWindowType" Width="180" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the type of the new window.">
                             <ComboBoxItem Content="All Programs" Tag="AllPrograms" IsSelected="True"/>
                             <ComboBoxItem Content="Program" Tag="Program"/>
                             <ComboBoxItem Content="Restart Required" Tag="RebootRequired"/>
@@ -1429,17 +1429,17 @@
                             <ComboBoxItem Content="Task Sequence" Tag="TaskSequence"/>
                             <ComboBoxItem Content="Business Hours" Tag="NonWorkingHours"/>
                         </ComboBox>
-                        <Button x:Name="btnWindowCreate" Content="Create Window..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Create a local window on the device (needs Enable Actions)."/>
+                        <Button x:Name="btnWindowCreate" Content="Create Maintenance Window..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Create a local window on the device (needs Enable Actions)."/>
                     </WrapPanel>
-                    <TextBlock x:Name="txtWindowsSummary" Grid.Row="2" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select List Windows."/>
-                    <DataGrid x:Name="gridWindows" ToolTip="The service windows of the client. Right-click a row for the actions." Grid.Row="3" SelectionMode="Extended"
+                    <TextBlock x:Name="txtWindowsSummary" Grid.Row="2" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select List Maintenance Windows."/>
+                    <DataGrid x:Name="gridWindows" ToolTip="The maintenance windows of the client. Right-click a row for the actions." Grid.Row="3" SelectionMode="Extended"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
                         <DataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem x:Name="menuWindowDelete" Header="Delete Windows..." ToolTip="Delete the selected local windows." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
-                                <MenuItem x:Name="menuWindowDeleteAll" Header="Delete All Local Windows..." ToolTip="Delete every local window of the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuWindowDelete" Header="Delete Maintenance Windows..." ToolTip="Delete the selected local windows." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuWindowDeleteAll" Header="Delete All Local Maintenance Windows..." ToolTip="Delete every local maintenance window of the device. Business Hours stays." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                                 <Separator/>
                                 <MenuItem x:Name="menuWindowCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                             </ContextMenu>
@@ -1452,7 +1452,7 @@
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Schedule" Width="*" MinWidth="180" Binding="{Binding RecurrenceText}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <DataGrid x:Name="gridWindowCalendar" ToolTip="The times at which the windows are open, in the time of this computer." Grid.Row="3" SelectionMode="Extended" Visibility="Collapsed"
+                    <DataGrid x:Name="gridWindowCalendar" ToolTip="Times are in device time. UTC schedules show in the time of this computer." Grid.Row="3" SelectionMode="Extended" Visibility="Collapsed"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               CellStyle="{StaticResource GridCellStyle}">
@@ -1475,7 +1475,7 @@
                               CellStyle="{StaticResource GridCellStyle}">
                         <DataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem x:Name="menuWindowRestore" Header="Restore Windows..." ToolTip="Put the selected saved windows back." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuWindowRestore" Header="Restore Maintenance Windows..." ToolTip="Put the selected saved windows back." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                                 <Separator/>
                                 <MenuItem x:Name="menuWindowBackupCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                             </ContextMenu>
@@ -1503,14 +1503,14 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                         <Button x:Name="btnMessagesList" Content="List Messages" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the status messages of the device from the site."/>
-                        <ComboBox x:Name="cboMessageHours" Width="130" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the period of the messages.">
+                        <ComboBox x:Name="cboMessageHours" Width="130" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the period of the messages.">
                             <ComboBoxItem Content="24 Hours" Tag="24" IsSelected="True"/>
                             <ComboBoxItem Content="1 Hour" Tag="1"/>
                             <ComboBoxItem Content="4 Hours" Tag="4"/>
                             <ComboBoxItem Content="72 Hours" Tag="72"/>
                             <ComboBoxItem Content="168 Hours" Tag="168"/>
                         </ComboBox>
-                        <ComboBox x:Name="cboMessageSeverity" Width="130" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the severity of the messages.">
+                        <ComboBox x:Name="cboMessageSeverity" Width="130" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the severity of the messages.">
                             <ComboBoxItem Content="All" Tag="All" IsSelected="True"/>
                             <ComboBoxItem Content="Information" Tag="Information"/>
                             <ComboBoxItem Content="Warning" Tag="Warning"/>
@@ -1562,7 +1562,7 @@
                         <TextBlock Text="Namespace" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                         <ComboBox x:Name="cboWmiNamespace" Width="300" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="The WMI namespace to read."></ComboBox>
                         <Button x:Name="btnWmiClasses" Content="List Classes" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the classes of the namespace on the device."/>
-                        <TextBox x:Name="txtWmiClassFilter" Height="26" Width="180" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter classes" ToolTip="Show only the classes that hold the text."/>
+                        <TextBox x:Name="txtWmiClassFilter" Height="26" Width="180" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter classes" ToolTip="Show only the classes that contain the text."/>
                         <ComboBox x:Name="cboWmiMaximum" Width="90" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="The largest number of instances to read.">
                             <ComboBoxItem Content="50" Tag="50" IsSelected="True"/>
                             <ComboBoxItem Content="500" Tag="500"/>
@@ -1633,12 +1633,12 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
                         <Button x:Name="btnDeploymentsRefresh" Content="List Deployments" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the deployments of the client on the inspected device."/>
-                        <ComboBox x:Name="cboDeploymentShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the kind of rows.">
+                        <ComboBox x:Name="cboDeploymentShow" Width="260" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Select the kind of rows.">
                             <ComboBoxItem Content="Applications" Tag="Applications" IsSelected="True"/>
                             <ComboBoxItem Content="Packages and Programs" Tag="Programs"/>
                             <ComboBoxItem Content="Installed Software Details" Tag="Products"/>
                         </ComboBox>
-                        <TextBox x:Name="txtDeploymentFilter" Height="26" Width="220" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name or ID..." ToolTip="Show only the rows that hold the text."/>
+                        <TextBox x:Name="txtDeploymentFilter" Height="26" Width="220" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name or ID..." ToolTip="Show only the rows that contain the text."/>
                         <CheckBox x:Name="chkUserExperience" Content="User Experience Only" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Hide applications that do not show to the user."/>
                         <CheckBox x:Name="chkNotInstalled" Content="Not Installed Only" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Hide installed applications and programs that ran with success."/>
                         <CheckBox x:Name="chkHideTaskSequence" Content="Hide Task Sequences" FontSize="12" Margin="0,0,16,4" VerticalAlignment="Center" ToolTip="Hide task sequence deployments. The tool saves this choice."/>

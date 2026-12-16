@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
 # Window tests of the pages of DeviceInspector.ToolPages.ps1: remote access, applications of a user, execution history,
-# software updates, service windows, status messages, WMI, the site resource record and the Group Policy result. The real
+# client updates, maintenance windows, status messages, WMI, the site resource record and the Group Policy result. The real
 # main window and the real page files run. The reads of the device and the site are functions of this test with the shape
 # of the module results. No device is contacted and no action runs: Invoke-DeviceAction records each call. The last part
 # shows each grid of each page and measures it.
@@ -57,11 +57,15 @@ BeforeAll {
         function Save-DiPreferences { param($Prefs) }
         function Set-ActiveView { param($View) $script:ActiveView = $View }
         function Select-RowUnderPointer { param($Grid, $MouseArgs) }
-        function Show-ValueDialog { param($Title, $Prompt, $Value, $Choices, $CheckText) [pscustomobject]@{ Value = 'CONTOSO\user1'; Choice = ''; Checked = $false } }
+        function Show-ValueDialog {
+            param($Title, $Prompt, $Value, $Choices, $CheckText, $ValueTip, $ChoiceTip, $OkTip, [switch]$NoValue)
+            $global:DiRead['Dialog'] = [pscustomobject]@{ Title = $Title; Choices = @($Choices); ValueTip = $ValueTip; OkTip = $OkTip; NoValue = [bool]$NoValue }
+            [pscustomobject]@{ Value = 'CONTOSO\user1'; Choice = [string]@($Choices)[0]; Checked = $false }
+        }
         function Save-TextExport { param($Kind, $Extension, $Filter, $GetText) $global:DiHtml = & $GetText }
         function Invoke-DeviceAction {
             param($Name, $Message, $Function, $Parameters = @{}, $AfterRun, $Context, $Detail, [switch]$SiteAction, [switch]$NoWinRm)
-            [void]$global:DiCall.Add([pscustomobject]@{ Name = $Name; Message = $Message; Function = $Function; Parameters = $Parameters; Site = [bool]$SiteAction; NoWinRm = [bool]$NoWinRm })
+            [void]$global:DiCall.Add([pscustomobject]@{ Name = $Name; Message = $Message; Function = $Function; Parameters = $Parameters; Site = [bool]$SiteAction; NoWinRm = [bool]$NoWinRm; Context = $Context })
         }
         function Start-BackgroundWork {
             param($Title, $Step, $Work, $Arguments, $OnDone)
@@ -94,6 +98,11 @@ BeforeAll {
                 [pscustomobject]@{ Id = 'ScopeId_1/Application_2'; Revision = '1'; Name = 'App two'; Publisher = 'p'; SoftwareVersion = '2'; InstallState = 'Installed'; EvaluationState = 1; PercentComplete = 0; ErrorText = ''; AllowedActions = @('Uninstall'); InProgressActions = @() })
             [pscustomobject]@{ ComputerName = $ComputerName; UserName = 'CONTOSO\user1'; ReadAt = $script:at; Items = $rows; Problems = @(); ProblemDetail = @() }
         }
+        function Get-DeviceInspectorUserApplicationCandidate {
+            param($SiteServer, $SiteCode, $UserName, $ExcludeModelName)
+            $global:DiRead['Exclude'] = @($ExcludeModelName)
+            [pscustomobject]@{ Items = @([pscustomobject]@{ ModelName = 'ScopeId_1/Application_9'; Name = 'App nine'; SoftwareVersion = '9' }); Problems = @(); ProblemDetail = @() }
+        }
         function Get-DeviceInspectorExecutionHistory {
             param($ComputerName)
             $rows = @(
@@ -122,7 +131,8 @@ BeforeAll {
             param($ComputerName)
             $rows = @(
                 [pscustomobject]@{ ServiceWindowId = '{44444444-4444-4444-4444-444444444444}'; Type = 1; TypeName = 'All Programs'; IsLocal = $true; IsEffective = $true; RecurrenceText = 'Daily at 02:00'; Schedules = 'x' }
-                [pscustomobject]@{ ServiceWindowId = '{55555555-5555-5555-5555-555555555555}'; Type = 4; TypeName = 'Software Update'; IsLocal = $false; IsEffective = $true; RecurrenceText = 'Weekly'; Schedules = 'y' })
+                [pscustomobject]@{ ServiceWindowId = '{55555555-5555-5555-5555-555555555555}'; Type = 4; TypeName = 'Software Update'; IsLocal = $false; IsEffective = $true; RecurrenceText = 'Weekly'; Schedules = 'y' }
+                [pscustomobject]@{ ServiceWindowId = '{77777777-7777-7777-7777-777777777777}'; Type = 6; TypeName = 'Non-working hours'; IsLocal = $true; IsEffective = $true; RecurrenceText = 'Daily at 08:00'; Schedules = 'z' })
             [pscustomobject]@{ ComputerName = $ComputerName; Items = $rows; Problems = @(); ProblemDetail = @() }
         }
         function Get-DeviceInspectorServiceWindowCalendar {
@@ -203,11 +213,14 @@ BeforeAll {
         Index 'gridUserApps' 0
         $out.UserDetail = BoxText 'txtUserAppsDetail'
         OpenMenu 'gridUserApps'
-        $out.UserMenu = @((MenuEntry 'gridUserApps' 'menuUserInstall').IsEnabled, (MenuEntry 'gridUserApps' 'menuUserUninstall').IsEnabled, (MenuEntry 'gridUserApps' 'menuUserApprove').IsEnabled)
+        $out.UserMenu = @((MenuEntry 'gridUserApps' 'menuUserInstall').IsEnabled, (MenuEntry 'gridUserApps' 'menuUserUninstall').IsEnabled, (MenuEntry 'gridUserApps' 'menuUserDeny').IsEnabled)
+        $out.ApproveOn = Enabled 'btnUserAppsApprove'
         Choose 'gridUserApps' 'menuUserInstall'
         $out.UserCall = LastCall
-        Choose 'gridUserApps' 'menuUserApprove'
+        Press 'btnUserAppsApprove'
         $out.ApproveCall = LastCall
+        $out.ApproveDialog = $global:DiRead['Dialog']
+        $out.ApproveExclude = $global:DiRead['Exclude']
         $before = $global:DiCall.Count
         $grid.SelectAll()
         Choose 'gridUserApps' 'menuUserInstall'
@@ -227,6 +240,8 @@ BeforeAll {
         $out.BlockedRefused = $global:DiCall.Count - $before
         $window.FindName('txtHistoryFilter').Text = 'MCM00013'
         $out.HistoryFiltered = RowCount 'gridHistory'
+        $window.FindName('txtHistoryFilter').Text = 'user1'
+        $out.HistoryByName = RowCount 'gridHistory'
         $window.FindName('txtHistoryFilter').Text = ''
         Index 'cboHistoryShow' 1
         Press 'btnHistoryList'
@@ -308,17 +323,21 @@ BeforeAll {
         $out.WmiSummary = BoxText 'txtWmiSummary'
         Press 'btnWmiQuery'
         $out.QueryText = BoxText 'txtWmiText'
+        $out.QuerySelected = $window.FindName('gridWmiInstances').SelectedItems.Count
         Index 'cboWmiNamespace' 1
         $out.AfterNamespace = @((RowCount 'gridWmiClasses'), (RowCount 'gridWmiInstances'))
 
         # Group Policy result
         Press 'btnGpResult'
         $out.Html = $global:DiHtml
+        $out.GpDialog = $global:DiRead['Dialog']
+        $out.Counts = @((Format-PageCount -Count 1 -One 'entry' -Many 'entries'), (Format-PageCount -Count 2 -One 'entry' -Many 'entries'), (Format-PageCount -Count 1 -One 'entry' -Many 'entries' -These), (Format-PageCount -Count 0 -One 'entry' -Many 'entries'))
 
         # A read that fails shows a fixed text.
         $global:DiFail = $true
         Press 'btnRemoteRead'
         $out.FailSummary = BoxText 'txtRemoteSummary'
+        $out.FailWinRmOn = Enabled 'btnWinRmOn'
         $out.FailLog = $global:DiLog -join "`n"
         $global:DiFail = $false
 
@@ -350,7 +369,7 @@ BeforeAll {
         gridUserApps       = @([pscustomobject]@{ Name = 'Contoso Line of Business Application'; Publisher = 'Contoso'; SoftwareVersion = '10.0.26100.1'; InstallState = 'NotInstalled'; PendingText = 'Install'; ProgressText = '100 %'; ErrorText = 'The system cannot find the file specified.' })
         gridHistory        = @([pscustomobject]@{ UserText = 'CONTOSO\user1'; PackageId = 'MCM00012'; ProgramId = 'Install silently for all users'; State = 'Success'; Started = '2026-12-13 15:02:11'; Finished = '2026-12-13 15:03:11'; ResultCode = 0 })
         gridHistoryBackups = @([pscustomobject]@{ SavedAt = '2026-12-13T15:02:11Z'; Context = 'S-1-5-21-1111111111-2222222222-3333333333-1105'; PackageId = 'MCM00012'; ProgramId = 'Install'; CompleteText = 'Yes' })
-        gridClientUpdates  = @([pscustomobject]@{ ArticleId = '5000000'; Title = '2026-12 Cumulative Update for Windows 11 for x64-based Systems'; Compliance = 'Required'; EvaluationText = 'Waiting for a service window'; ProgressText = '50 %'; Deadline = '2026-12-13T15:02:11Z'; ErrorText = '' })
+        gridClientUpdates  = @([pscustomobject]@{ ArticleId = '5000000'; Title = '2026-12 Cumulative Update for Windows 11 for x64-based Systems'; Compliance = 'Required'; EvaluationText = 'Waiting for a maintenance window'; ProgressText = '50 %'; Deadline = '2026-12-13T15:02:11Z'; ErrorText = '' })
         gridUpdateStatus   = @([pscustomobject]@{ ArticleId = '5000000'; BulletinId = 'MS26-001'; Title = '2026-12 Cumulative Update for Windows 11'; Status = 'Missing'; ScanTime = '2026-12-13T15:02:11Z'; Language = '' })
         gridWindows        = @([pscustomobject]@{ TypeName = 'Software Update'; RecurrenceText = 'Every second Tuesday of the month at 02:00 for 4 hours'; SourceText = 'Local'; EffectiveText = 'Yes'; ServiceWindowId = '{44444444-4444-4444-4444-444444444444}' })
         gridWindowCalendar = @([pscustomobject]@{ StartText = '2026-12-13 02:00'; EndText = '2026-12-13 06:00'; TypeName = 'Software Update'; SourceText = 'Site'; RecurrenceText = 'Every day at 02:00' })
@@ -430,6 +449,7 @@ Describe 'Remote access page' -Skip:(-not $script:WindowGuard.Allowed) {
 
     It 'shows a fixed text when the read fails' {
         $script:Result.FailSummary | Should -Be 'The remote access state was not read. The log file has the reason.'
+        $script:Result.FailWinRmOn | Should -BeFalse
         $script:Result.FailLog | Should -Not -Match 'secret text'
     }
 }
@@ -439,13 +459,21 @@ Describe 'Applications of a user page' -Skip:(-not $script:WindowGuard.Allowed) 
         $script:Result.UserCount | Should -Be 2
         $script:Result.UserDetail | Should -Match 'Application ID: ScopeId_1/Application_1'
         $script:Result.UserMenu | Should -Be @($true, $false, $true)
+        $script:Result.ApproveOn | Should -BeTrue
     }
 
     It 'sends the selected application for the user of the list' {
         $script:Result.UserCall.Parameters.ApplicationId | Should -Be @('ScopeId_1/Application_1')
         $script:Result.UserCall.Parameters.UserName | Should -Be 'CONTOSO\user1'
         $script:Result.ApproveCall.Site | Should -BeTrue
-        $script:Result.ApproveCall.Parameters.ModelName | Should -Be 'ScopeId_1/Application_1'
+    }
+
+    It 'approves an application of the site that the client does not list, picked from a list' {
+        $script:Result.ApproveDialog.Choices | Should -Be @('App nine 9')
+        $script:Result.ApproveDialog.NoValue | Should -BeTrue
+        $script:Result.ApproveExclude | Should -Be @('ScopeId_1/Application_1', 'ScopeId_1/Application_2')
+        $script:Result.ApproveCall.Parameters.ModelName | Should -Be 'ScopeId_1/Application_9'
+        $script:Result.ApproveCall.Parameters.UserName | Should -Be 'CONTOSO\user1'
     }
 
     It 'sends nothing when one selected application does not allow the action' {
@@ -457,6 +485,7 @@ Describe 'Execution history page' -Skip:(-not $script:WindowGuard.Allowed) {
     It 'lists, filters and resolves the user names' {
         $script:Result.HistoryCount | Should -Be 2
         $script:Result.HistoryFiltered | Should -Be 1
+        $script:Result.HistoryByName | Should -Be 1
         $script:Result.HistoryUser | Should -Be 'CONTOSO\user1'
     }
 
@@ -467,7 +496,7 @@ Describe 'Execution history page' -Skip:(-not $script:WindowGuard.Allowed) {
         $entry[0].PackageId | Should -Be 'MCM00012'
         $entry[0].EntryName | Should -Be '11111111-1111-1111-1111-111111111111'
         $entry[0].StartedRaw | Should -Be '2026/12/13 15:02:11'
-        $script:Result.DeleteCall.Message | Should -Match 'these 1 entries'
+        $script:Result.DeleteCall.Message | Should -Match 'a copy of this entry and deletes it\.'
     }
 
     It 'sends nothing when a selected entry cannot be deleted' {
@@ -479,13 +508,15 @@ Describe 'Execution history page' -Skip:(-not $script:WindowGuard.Allowed) {
     }
 }
 
-Describe 'Software updates page' -Skip:(-not $script:WindowGuard.Allowed) {
+Describe 'Client updates page' -Skip:(-not $script:WindowGuard.Allowed) {
     It 'installs exactly the update IDs that the confirmation shows' {
         $script:Result.UpdateCount | Should -Be 3
         $script:Result.SelectedCall.Parameters.Scope | Should -Be 'Selected'
         $script:Result.SelectedCall.Parameters.UpdateId | Should -Be @('b')
         $script:Result.RequiredCall.Parameters.UpdateId | Should -Be @('a', 'b')
         $script:Result.MandatoryCall.Parameters.UpdateId | Should -Be @('a')
+        # The result line carries the name of the button, as the STARTED line does.
+        foreach ($call in $script:Result.SelectedCall, $script:Result.RequiredCall, $script:Result.MandatoryCall) { $call.Context.ActionName | Should -Be $call.Name }
     }
 
     It 'does not install an update that the device does not require' {
@@ -494,9 +525,9 @@ Describe 'Software updates page' -Skip:(-not $script:WindowGuard.Allowed) {
     }
 }
 
-Describe 'Service windows page' -Skip:(-not $script:WindowGuard.Allowed) {
-    It 'deletes only local windows, by ID' {
-        $script:Result.WindowCount | Should -Be 2
+Describe 'Maintenance windows page' -Skip:(-not $script:WindowGuard.Allowed) {
+    It 'deletes only local windows, by ID, and Delete All leaves Business Hours' {
+        $script:Result.WindowCount | Should -Be 3
         $script:Result.WindowDeleteCall.Parameters.ServiceWindowId | Should -Be @('{44444444-4444-4444-4444-444444444444}')
         $script:Result.SiteWindowRefused | Should -Be 0
         $script:Result.DeleteAllCall.Parameters.ServiceWindowId | Should -Be @('{44444444-4444-4444-4444-444444444444}')
@@ -536,6 +567,16 @@ Describe 'Status messages, site record, WMI and Group Policy result' -Skip:(-not
 
     It 'saves the Group Policy report of the user' {
         $script:Result.Html | Should -Be '<html>CONTOSO\user1</html>'
+        $script:Result.GpDialog.ValueTip | Should -Match 'user of the report'
+        $script:Result.GpDialog.OkTip | Should -Be 'Get the Group Policy result of the device.'
+    }
+
+    It 'keeps no instance selected behind a query result, so a click shows the properties again' {
+        $script:Result.QuerySelected | Should -Be 0
+    }
+
+    It 'writes a count with the singular or the plural noun' {
+        $script:Result.Counts | Should -Be @('1 entry', '2 entries', 'this entry', '0 entries')
     }
 }
 

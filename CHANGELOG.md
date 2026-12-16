@@ -16,16 +16,16 @@ All notable changes to Device Inspector are documented in this file.
 ### Added
 
 - Add pages for services, processes, client health, client actions, baselines, device details, deployments.
-- Add pages for remote access, user applications, execution history, software updates, service windows, status messages and WMI.
-- Turn on WinRM over DCOM and put the earlier state back. Start Remote Control or open a PowerShell console.
+- Add pages for remote access, user applications, execution history, client updates, maintenance windows, status messages and WMI.
+- Turn on WinRM over DCOM and restore the earlier state. Start Remote Control or open a PowerShell console.
 - Install, uninstall, repair and cancel applications of the signed-in user, and approve or deny a request.
 - List execution history entries, delete them and put deleted entries back.
 - List software updates and their status, and install the selected, required or mandatory updates.
-- List service windows with a calendar, create and delete local windows and put a deleted window back.
+- List maintenance windows with a calendar, create and delete local windows and restore a deleted window.
 - View status messages of the device with their text.
 - Browse WMI classes, instances and named queries.
 - Save the Group Policy result, and view the discovery data of the device.
-- Make the sidebar buttons 30 px high. A low window scrolls the list.
+- Make the sidebar buttons 32 px high. A low window scrolls the list.
 - Start, stop and restart services, and change their startup type.
 - List processes with their owner, stop one, or start a command line.
 - View the client health report, client checks and client components.

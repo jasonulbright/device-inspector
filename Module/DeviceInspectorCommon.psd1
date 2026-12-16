@@ -147,6 +147,7 @@
         # Applications of a user
         'Get-DeviceInspectorSignedInUser'
         'Get-DeviceInspectorUserApplication'
+        'Get-DeviceInspectorUserApplicationCandidate'
         'Invoke-DeviceInspectorUserApplicationAction'
         'Invoke-DeviceInspectorUserApplicationRequest'
 

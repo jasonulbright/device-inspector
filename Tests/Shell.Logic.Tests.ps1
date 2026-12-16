@@ -248,8 +248,8 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         @{ View = 'Remote Access'; Name = 'viewRemote' }
         @{ View = 'User Applications'; Name = 'viewUserApps' }
         @{ View = 'Execution History'; Name = 'viewHistory' }
-        @{ View = 'Software Updates'; Name = 'viewClientUpdates' }
-        @{ View = 'Service Windows'; Name = 'viewWindows' }
+        @{ View = 'Client Updates'; Name = 'viewClientUpdates' }
+        @{ View = 'Maintenance Windows'; Name = 'viewWindows' }
         @{ View = 'Status Messages'; Name = 'viewMessages' }
         @{ View = 'WMI Browser'; Name = 'viewWmi' }
     ) {

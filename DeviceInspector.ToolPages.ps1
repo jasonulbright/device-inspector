@@ -17,6 +17,7 @@ $txtRemoteSummary = $window.FindName('txtRemoteSummary')
 $gridRemote       = $window.FindName('gridRemote')
 
 $btnUserAppsRefresh  = $window.FindName('btnUserAppsRefresh')
+$btnUserAppsApprove  = $window.FindName('btnUserAppsApprove')
 $cboUserAppUser      = $window.FindName('cboUserAppUser')
 $txtUserAppsSummary  = $window.FindName('txtUserAppsSummary')
 $gridUserApps        = $window.FindName('gridUserApps')
@@ -93,12 +94,14 @@ function Add-PageRowText {
     $Row | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
 }
 
-# The lines of a confirmation. A long list shows its first lines and the number of the others.
-function Get-PageLineText {
-    param([Parameter(Mandatory)][string[]]$Line, [int]$Maximum = 15)
-    $shown = @($Line | Select-Object -First $Maximum)
-    if ($Line.Count -gt $Maximum) { $shown += 'and {0} more' -f ($Line.Count - $Maximum) }
-    return ($shown -join [Environment]::NewLine)
+# A count with its noun. With These, the words that name the rows of a confirmation.
+function Format-PageCount {
+    param([Parameter(Mandatory)][int]$Count, [Parameter(Mandatory)][string]$One, [Parameter(Mandatory)][string]$Many, [switch]$These)
+    if ($These) {
+        if ($Count -eq 1) { return ('this {0}' -f $One) }
+        return ('these {0} {1}' -f $Count, $Many)
+    }
+    return ('{0} {1}' -f $Count, $(if ($Count -eq 1) { $One } else { $Many }))
 }
 
 function Get-PageChoice {
@@ -179,7 +182,7 @@ function Invoke-WinRmAction {
         $function = 'Enable-DeviceInspectorWinRm'
         $message = 'The tool connects over DCOM, records the present WinRM state on the device and turns on WinRM with Enable-PSRemoting. This opens a remote management connection and firewall rules on the device. If WinRM does not turn on, the device puts the recorded state back.'
     } else {
-        $name = 'Put the earlier WinRM state back'
+        $name = 'Restore earlier WinRM state'
         $function = 'Restore-DeviceInspectorWinRm'
         $message = 'The tool connects over DCOM and puts the recorded WinRM state back.' + $nl + $nl + 'This ends all remote PowerShell sessions on the device.'
     }
@@ -214,7 +217,7 @@ function Show-UserAppList {
     $txtUserAppsDetail.Text = ''
     if (-not $data) { $gridUserApps.ItemsSource = @(); $txtUserAppsSummary.Text = Get-PageSummaryHint -Button 'List Applications'; return }
     $gridUserApps.ItemsSource = @($data.Items)
-    $txtUserAppsSummary.Text = ('{0} applications of {1} on {2}, read {3}.{4}' -f @($data.Items).Count, $data.UserName, $data.ComputerName, $data.ReadAt, $data.Note)
+    $txtUserAppsSummary.Text = ('{0} of {1} on {2}, read {3}.{4}' -f (Format-PageCount -Count @($data.Items).Count -One 'application' -Many 'applications'), $data.UserName, $data.ComputerName, $data.ReadAt, $data.Note)
 }
 
 function Clear-UserAppView {
@@ -241,7 +244,7 @@ function Invoke-UserAppList {
         if ($list.UserName) { $cboUserAppUser.SelectedItem = [string]$list.UserName }
         $note = Write-PageProblem -Label 'User applications' -Result $list
         if (@($list.Problems | Where-Object { $_ }).Count -gt 0 -and @($list.Items).Count -eq 0) {
-            Clear-UserAppView -KeepUser -Message ((@($list.Problems) -join ' ') + $(if ($users.Count -gt 1) { ' Choose a user, then select List Applications.' } else { '' }))
+            Clear-UserAppView -KeepUser -Message ((@($list.Problems) -join ' ') + $(if ($users.Count -gt 1) { ' Select a user, then select List Applications.' } else { '' }))
             return
         }
         foreach ($row in @($list.Items)) {
@@ -250,7 +253,7 @@ function Invoke-UserAppList {
         }
         Set-PageData -Key 'UserApps' -Data @{ ComputerName = $list.ComputerName; UserName = [string]$list.UserName; ReadAt = $list.ReadAt; Items = @($list.Items); Note = $note }
         Show-UserAppList
-        Add-LogLine ('User applications: {0} applications of {1}.' -f @($list.Items).Count, $list.UserName)
+        Add-LogLine ('User applications: {0} of {1}.' -f (Format-PageCount -Count @($list.Items).Count -One 'application' -Many 'applications'), $list.UserName)
     } -OnFail { Clear-UserAppView -Message 'The applications were not listed. Check that the device is on, that WinRM is on and that a user is signed in. The log file has the reason.' }
 }
 
@@ -277,29 +280,75 @@ function Invoke-UserAppAction {
     }
     $verb = @{ Install = 'installs'; Uninstall = 'uninstalls'; Repair = 'repairs'; Cancel = 'cancels the pending job of' }[$Operation]
     $nl = [Environment]::NewLine
-    $list = Get-PageLineText -Line @($rows | ForEach-Object { '{0} {1}' -f $_.Name, $_.SoftwareVersion })
+    $list = @($rows | ForEach-Object { '{0} {1}' -f $_.Name, $_.SoftwareVersion }) -join $nl
     Invoke-DeviceAction -Name ('{0} user applications' -f $Operation) -Function 'Invoke-DeviceInspectorUserApplicationAction' `
         -Parameters @{ Operation = $Operation; ApplicationId = [string[]]@($rows | ForEach-Object { [string]$_.Id }); UserName = [string]$data.UserName } `
-        -Message ('The client {0} these {1} applications for the user {2}.{3}{3}{4}' -f $verb, $rows.Count, $data.UserName, $nl, $list) `
+        -Message ('The client {0} {1} for the user {2}.{3}{3}{4}' -f $verb, (Format-PageCount -These -Count $rows.Count -One 'application' -Many 'applications'), $data.UserName, $nl, $list) `
         -Detail @('User: {0}. Applications: {1}.' -f $data.UserName, (@($rows | ForEach-Object { [string]$_.Name }) -join ', ')) `
         -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'User Applications') { Invoke-UserAppList } }
 }
 
-function Invoke-UserAppRequest {
-    param([Parameter(Mandatory)][ValidateSet('Approve', 'Deny')][string]$Operation)
+# The client does not list an application before its approval, so the user picks it from the site.
+$script:ApproveUser = ''
+function Invoke-UserAppApprove {
+    $gate = Get-ActionBlockText -Kind Site
+    if ($gate) { Add-LogLine ('Approve application request: {0}' -f $gate); return }
     $data = Get-PageData -Key 'UserApps'
-    $rows = @($gridUserApps.SelectedItems)
-    if ($rows.Count -ne 1 -or -not $data) { Add-LogLine 'User applications: select one row of the inspected device.'; return }
-    $row = $rows[0]
-    $message = $(if ($Operation -eq 'Approve') { 'The site gets an approved application request for the user. The client installs the application after its next user policy.' } else { 'The site takes back the approval of the application request of the user.' })
+    if (-not $data -or -not $data.UserName) { Add-LogLine 'Approve application request: list the applications of the user first.'; return }
+    $script:ApproveUser = [string]$data.UserName
+    $parameters = @{
+        SiteServer = [string]$script:Inspection.SiteServer; SiteCode = [string]$script:Inspection.SiteCode; UserName = $script:ApproveUser
+        ExcludeModelName = [string[]]@($data.Items | ForEach-Object { [string]$_.Id })
+    }
+    Start-PageRead -Label 'User applications' -Title 'Reading the applications of the site' -Calls @{ Site = @{ Function = 'Get-DeviceInspectorUserApplicationCandidate'; Parameters = $parameters; NoComputer = $true } } -OnResult {
+        param($r)
+        $null = Write-PageProblem -Label 'User applications' -Result $r.Site
+        $current = Get-PageData -Key 'UserApps'
+        if (-not $current -or $current.UserName -ne $script:ApproveUser) { return }
+        $byLabel = [ordered]@{}
+        foreach ($item in @($r.Site.Items | Where-Object { $_ })) {
+            $label = ('{0} {1}' -f $item.Name, $item.SoftwareVersion).Trim()
+            if ($byLabel.Contains($label)) { $label = '{0} ({1})' -f $label, $item.ModelName }
+            $byLabel[$label] = $item
+        }
+        if ($byLabel.Count -eq 0) {
+            $unread = [bool]@($r.Site.Problems | Where-Object { $_ }).Count
+            Add-LogLine $(if ($unread) { 'Approve application request: the applications of the site were not read. The log file has the reason.' } else { 'Approve application request: the site offers the user no application that the client does not list.' })
+            return
+        }
+        $answer = Show-ValueDialog -Title 'Approve Request' -Prompt ('Application to approve for {0}. The site offers each one to this user, and the client does not list it.' -f $script:ApproveUser) -Value '' `
+            -Choices @($byLabel.Keys) -ChoiceTip 'The application to approve.' -OkTip 'Show the confirmation of the approval.' -NoValue
+        if (-not $answer) { return }
+        $pick = $byLabel[[string]$answer.Choice]
+        if (-not $pick) { return }
+        Invoke-UserAppRequest -Operation Approve -ModelName ([string]$pick.ModelName) -Application ([string]$answer.Choice) -UserName $script:ApproveUser
+    } -OnFail { Add-LogLine 'Approve application request: the applications of the site were not read.' }
+}
+
+function Invoke-UserAppRequest {
+    param(
+        [Parameter(Mandatory)][ValidateSet('Approve', 'Deny')][string]$Operation,
+        [Parameter(Mandatory)][string]$ModelName,
+        [Parameter(Mandatory)][string]$Application,
+        [Parameter(Mandatory)][string]$UserName
+    )
+    $message = $(if ($Operation -eq 'Approve') { 'The site gets an approved application request for the user. The client installs the application after its next user policy.' } else { 'The site removes the approval of the application request of the user.' })
     Invoke-DeviceAction -SiteAction -Name ('{0} application request' -f $Operation) -Function 'Invoke-DeviceInspectorUserApplicationRequest' `
-        -Parameters @{ ModelName = [string]$row.Id; UserName = [string]$data.UserName; Operation = $Operation } `
-        -Message ('{0}{1}{1}{2} {3}{1}User: {4}' -f $message, [Environment]::NewLine, $row.Name, $row.SoftwareVersion, $data.UserName) `
-        -Detail @('User: {0}. Application: {1}.' -f $data.UserName, $row.Name) `
+        -Parameters @{ ModelName = $ModelName; UserName = $UserName; Operation = $Operation } `
+        -Message ('{0}{1}{1}{2}{1}User: {3}' -f $message, [Environment]::NewLine, $Application, $UserName) `
+        -Detail @('User: {0}. Application: {1}.' -f $UserName, $Application) `
         -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'User Applications') { Invoke-UserAppList } }
 }
 
+function Invoke-UserAppDeny {
+    $data = Get-PageData -Key 'UserApps'
+    $rows = @($gridUserApps.SelectedItems)
+    if ($rows.Count -ne 1 -or -not $data) { Add-LogLine 'User applications: select one row of the inspected device.'; return }
+    Invoke-UserAppRequest -Operation Deny -ModelName ([string]$rows[0].Id) -Application (('{0} {1}' -f $rows[0].Name, $rows[0].SoftwareVersion).Trim()) -UserName ([string]$data.UserName)
+}
+
 $btnUserAppsRefresh.Add_Click({ Invoke-UserAppList })
+$btnUserAppsApprove.Add_Click({ Invoke-UserAppApprove })
 # The list belongs to one user. The choice of another user clears it.
 $cboUserAppUser.Add_SelectionChanged({
     $data = Get-PageData -Key 'UserApps'
@@ -310,7 +359,7 @@ $gridUserApps.Add_SelectionChanged({
     $txtUserAppsDetail.Text = $(if ($row) { ConvertTo-DeviceInspectorFieldText -Row $row -Field ([ordered]@{ Application = 'Name'; Publisher = 'Publisher'; Version = 'SoftwareVersion'; 'Install State' = 'InstallState'; 'Allowed Actions' = 'AllowedActions'; 'Pending Job' = 'InProgressActions'; Error = 'ErrorText'; 'Application ID' = 'Id'; Revision = 'Revision' }) } else { '' })
 })
 Register-PageRowSelect -Grid $gridUserApps
-$menuUserItems = Get-PageMenuTable -Grid $gridUserApps -Name 'menuUserInstall', 'menuUserUninstall', 'menuUserRepair', 'menuUserCancel', 'menuUserApprove', 'menuUserDeny', 'menuUserCopy'
+$menuUserItems = Get-PageMenuTable -Grid $gridUserApps -Name 'menuUserInstall', 'menuUserUninstall', 'menuUserRepair', 'menuUserCancel', 'menuUserDeny', 'menuUserCopy'
 $gridUserApps.ContextMenu.Add_Opened({
     $rows = @($gridUserApps.SelectedItems)
     $gate = Get-PageGate -Rows $rows
@@ -323,16 +372,14 @@ $gridUserApps.ContextMenu.Add_Opened({
     }
     $site = Get-ActionBlockText -Kind Site
     if (-not $site -and $rows.Count -ne 1) { $site = 'Select one row.' }
-    Set-PageMenuGate -Item $menuUserItems.menuUserApprove -Why $site -Tip 'Approve the selected application for the user on the site.'
-    Set-PageMenuGate -Item $menuUserItems.menuUserDeny -Why $site -Tip 'Take back the approval of the selected application on the site.'
+    Set-PageMenuGate -Item $menuUserItems.menuUserDeny -Why $site -Tip 'Remove the approval of the selected application on the site.'
     Set-PageCopyGate -Item $menuUserItems.menuUserCopy -Rows $rows
 })
 $menuUserItems.menuUserInstall.Add_Click({ Invoke-UserAppAction -Operation Install })
 $menuUserItems.menuUserUninstall.Add_Click({ Invoke-UserAppAction -Operation Uninstall })
 $menuUserItems.menuUserRepair.Add_Click({ Invoke-UserAppAction -Operation Repair })
 $menuUserItems.menuUserCancel.Add_Click({ Invoke-UserAppAction -Operation Cancel })
-$menuUserItems.menuUserApprove.Add_Click({ Invoke-UserAppRequest -Operation Approve })
-$menuUserItems.menuUserDeny.Add_Click({ Invoke-UserAppRequest -Operation Deny })
+$menuUserItems.menuUserDeny.Add_Click({ Invoke-UserAppDeny })
 $menuUserItems.menuUserCopy.Add_Click({ Copy-PageText -Label 'User applications' -Text (ConvertTo-PageJson -Rows @($gridUserApps.SelectedItems)) })
 
 # === Execution history ===
@@ -352,7 +399,7 @@ function Show-HistoryList {
     }
     if (-not $history) {
         $gridHistoryBackups.ItemsSource = @($data.Items)
-        $txtHistorySummary.Text = ('{0} saved copies on {1}.{2}' -f @($data.Items).Count, (Get-ActionTargetName), $data.Note)
+        $txtHistorySummary.Text = ('{0} on {1}.{2}' -f (Format-PageCount -Count @($data.Items).Count -One 'saved copy' -Many 'saved copies'), (Get-ActionTargetName), $data.Note)
         return
     }
     $users = Get-PageData -Key 'HistoryUsers'
@@ -363,7 +410,7 @@ function Show-HistoryList {
     $rows = @()
     if (@($data.Items).Count -gt 0) { $rows = @(Select-DeviceInspectorExecutionHistory -Item @($data.Items) -Filter ([string]$txtHistoryFilter.Text)) }
     $gridHistory.ItemsSource = $rows
-    $txtHistorySummary.Text = ('{0} of {1} history entries of {2}.{3}' -f $rows.Count, @($data.Items).Count, (Get-ActionTargetName), $data.Note)
+    $txtHistorySummary.Text = ('{0} of {1} of {2}.{3}' -f $rows.Count, (Format-PageCount -Count @($data.Items).Count -One 'history entry' -Many 'history entries'), (Get-ActionTargetName), $data.Note)
 }
 
 function Clear-HistoryView {
@@ -387,7 +434,7 @@ function Invoke-HistoryList {
         if ($script:HistoryReadKind -eq 'Backups') { foreach ($row in $rows) { Add-PageRowText -Row $row -Name 'CompleteText' -Value $(if ($row.Complete) { 'Yes' } else { 'No' }) } }
         Set-PageData -Key $script:HistoryReadKind -Data @{ Items = $rows; Note = $note }
         Show-HistoryList
-        Add-LogLine ('Execution history: {0} rows.' -f $rows.Count)
+        Add-LogLine ('Execution history: {0}.' -f (Format-PageCount -Count $rows.Count -One 'row' -Many 'rows'))
     } -OnFail { Clear-HistoryView -Message 'The execution history was not read. Check that the device is on, that WinRM is on and that the client is installed. The log file has the reason.' }
 }
 
@@ -413,11 +460,11 @@ function Invoke-HistoryDelete {
     $blocked = @($rows | Where-Object { $_.DeleteBlockedReason }) | Select-Object -First 1
     if ($blocked) { Add-LogLine ('Execution history: {0} {1}: {2}' -f $blocked.PackageId, $blocked.ProgramId, $blocked.DeleteBlockedReason); return }
     $nl = [Environment]::NewLine
-    $lines = Get-PageLineText -Line @($rows | ForEach-Object { '{0}, {1}, {2}, started {3}' -f $_.UserText, $_.PackageId, $_.ProgramId, $_.Started })
+    $lines = @($rows | ForEach-Object { '{0}, {1}, {2}, started {3}' -f $_.UserText, $_.PackageId, $_.ProgramId, $_.Started }) -join $nl
     # The four values name one entry. The device compares them again before it deletes.
     $entry = [object[]]@($rows | ForEach-Object { [pscustomobject]@{ Context = [string]$_.Context; PackageId = [string]$_.PackageId; EntryName = [string]$_.EntryName; StartedRaw = [string]$_.StartedRaw } })
     Invoke-DeviceAction -Name 'Delete execution history' -Function 'Remove-DeviceInspectorExecutionHistory' -Parameters @{ Entry = $entry } `
-        -Message ('The device saves a copy of these {0} entries and deletes them. Without an entry the client can run the program again.{1}{1}{2}' -f $rows.Count, $nl, $lines) `
+        -Message ('The device saves a copy of {0} and deletes {1}. Without an entry the client can run the program again.{2}{2}{3}' -f (Format-PageCount -These -Count $rows.Count -One 'entry' -Many 'entries'), $(if ($rows.Count -eq 1) { 'it' } else { 'them' }), $nl, $lines) `
         -Detail @('Entries: {0}.' -f (@($rows | ForEach-Object { '{0} {1}' -f $_.PackageId, $_.ProgramId }) -join ', ')) `
         -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Execution History') { Invoke-HistoryList } }
 }
@@ -428,10 +475,10 @@ function Invoke-HistoryRestore {
     if ($rows.Count -gt 200) { Add-LogLine 'Execution history: select 200 rows or fewer.'; return }
     if (@($rows | Where-Object { -not $_.Complete }).Count -gt 0) { Add-LogLine 'Execution history: a selected copy is not complete.'; return }
     $nl = [Environment]::NewLine
-    $lines = Get-PageLineText -Line @($rows | ForEach-Object { '{0}, {1}, saved {2}' -f $_.PackageId, $_.ProgramId, $_.SavedAt })
+    $lines = @($rows | ForEach-Object { '{0}, {1}, saved {2}' -f $_.PackageId, $_.ProgramId, $_.SavedAt }) -join $nl
     Invoke-DeviceAction -Name 'Restore execution history' -Function 'Restore-DeviceInspectorExecutionHistory' `
         -Parameters @{ BackupId = [string[]]@($rows | ForEach-Object { [string]$_.BackupId }) } `
-        -Message ('The device puts these {0} saved entries back. An entry that exists with other data stays as it is.{1}{1}{2}' -f $rows.Count, $nl, $lines) `
+        -Message ('The device puts {0} back. An entry that exists with other data stays as it is.{1}{1}{2}' -f (Format-PageCount -These -Count $rows.Count -One 'saved entry' -Many 'saved entries'), $nl, $lines) `
         -Detail @('Saved copies: {0}.' -f (@($rows | ForEach-Object { [string]$_.BackupId }) -join ', ')) `
         -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Execution History') { Invoke-HistoryList } }
 }
@@ -469,7 +516,7 @@ $gridHistoryBackups.ContextMenu.Add_Opened({
 $menuBackupItems.menuBackupRestore.Add_Click({ Invoke-HistoryRestore })
 $menuBackupItems.menuBackupCopy.Add_Click({ Copy-PageText -Label 'Execution history' -Text (ConvertTo-PageJson -Rows @($gridHistoryBackups.SelectedItems)) })
 
-# === Software updates ===
+# === Client updates ===
 function Show-ClientUpdateList {
     $kind = Get-PageChoice -Combo $cboClientUpdatesShow
     $updates = $kind -eq 'Updates'
@@ -491,7 +538,7 @@ function Show-ClientUpdateList {
         else { $rows = @(Select-DeviceInspectorUpdateStatus -Item $all -Filter ([string]$txtClientUpdatesFilter.Text) -MissingOnly:([bool]$chkMissingOnly.IsChecked) -HideDuplicates:([bool]$chkHideDuplicates.IsChecked)) }
     }
     $(if ($updates) { $gridClientUpdates } else { $gridUpdateStatus }).ItemsSource = $rows
-    $txtClientUpdatesSummary.Text = ('{0} of {1} rows of {2}.{3}{4}' -f $rows.Count, $all.Count, (Get-ActionTargetName), $data.Status, $data.Note)
+    $txtClientUpdatesSummary.Text = ('{0} of {1} of {2}.{3}{4}' -f $rows.Count, (Format-PageCount -Count $all.Count -One 'row' -Many 'rows'), (Get-ActionTargetName), $data.Status, $data.Note)
 }
 
 function Clear-ClientUpdateView {
@@ -507,10 +554,10 @@ $script:ClientUpdateReadKind = 'Updates'
 function Invoke-ClientUpdateList {
     $script:ClientUpdateReadKind = Get-PageChoice -Combo $cboClientUpdatesShow
     $function = $(if ($script:ClientUpdateReadKind -eq 'Updates') { 'Get-DeviceInspectorSoftwareUpdate' } else { 'Get-DeviceInspectorUpdateStatus' })
-    Start-PageRead -Label 'Software updates' -Title 'Reading software updates' -Calls @{ List = @{ Function = $function; Parameters = @{} } } -OnResult {
+    Start-PageRead -Label 'Client updates' -Title 'Reading software updates' -Calls @{ List = @{ Function = $function; Parameters = @{} } } -OnResult {
         param($r)
         $list = $r.List
-        $note = Write-PageProblem -Label 'Software updates' -Result $list
+        $note = Write-PageProblem -Label 'Client updates' -Result $list
         $rows = @($list.Items | Where-Object { $_ })
         $status = ''
         if ($script:ClientUpdateReadKind -eq 'Updates') {
@@ -519,7 +566,7 @@ function Invoke-ClientUpdateList {
         }
         Set-PageData -Key ('Client' + $script:ClientUpdateReadKind) -Data @{ Items = $rows; Note = $note; Status = $status }
         Show-ClientUpdateList
-        Add-LogLine ('Software updates: {0} rows.' -f $rows.Count)
+        Add-LogLine ('Client updates: {0}.' -f (Format-PageCount -Count $rows.Count -One 'row' -Many 'rows'))
     } -OnFail { Clear-ClientUpdateView -Message 'The software updates were not read. Check that the device is on, that WinRM is on and that the client is installed. The log file has the reason.' }
 }
 
@@ -537,13 +584,13 @@ function Invoke-ClientUpdateInstall {
     if ($rows.Count -eq 0) { Add-LogLine $(if ($Set -eq 'Selected') { 'Install updates: select a row.' } else { 'Install updates: the list has no update of this kind.' }); return }
     if (@($rows | Where-Object { -not $_.IsRequired }).Count -gt 0) { Add-LogLine 'Install updates: a selected update is not required by the device.'; return }
     $nl = [Environment]::NewLine
-    $lines = Get-PageLineText -Line @($rows | ForEach-Object { '{0} {1}' -f $_.ArticleId, $_.Title })
+    $lines = @($rows | ForEach-Object { '{0} {1}' -f $_.ArticleId, $_.Title }) -join $nl
     $name = @{ Selected = 'Install selected updates'; Required = 'Install all required updates'; Mandatory = 'Install all mandatory updates' }[$Set]
     Invoke-DeviceAction -Name $name -Function 'Install-DeviceInspectorSoftwareUpdate' `
         -Parameters @{ Scope = 'Selected'; UpdateId = [string[]]@($rows | ForEach-Object { [string]$_.UpdateId }) } `
-        -Message ('The client on the device installs these {0} updates. The device can restart, as the deployments set.{1}{1}{2}' -f $rows.Count, $nl, $lines) `
+        -Message ('The client on the device installs {0}. The device can restart, as the deployments set.{1}{1}{2}' -f (Format-PageCount -These -Count $rows.Count -One 'update' -Many 'updates'), $nl, $lines) `
         -Detail @('Updates: {0}.' -f (@($rows | ForEach-Object { [string]$_.UpdateId }) -join ', ')) `
-        -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Software Updates') { Invoke-ClientUpdateList } }
+        -Context @{ AlwaysRefresh = $true; ActionName = $name } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Client Updates') { Invoke-ClientUpdateList } }
 }
 
 $btnClientUpdatesList.Add_Click({ Invoke-ClientUpdateList })
@@ -569,14 +616,14 @@ $gridClientUpdates.ContextMenu.Add_Opened({
     Set-PageMenuGate -Item $menuUpdItems.menuUpdLogs -Why '' -Tip 'Show a client log of software updates.'
 })
 $menuUpdItems.menuUpdInstall.Add_Click({ Invoke-ClientUpdateInstall -Set Selected })
-$menuUpdItems.menuUpdCopy.Add_Click({ Copy-PageText -Label 'Software updates' -Text (Join-PageJson -Text @($gridClientUpdates.SelectedItems | ForEach-Object { ConvertTo-DeviceInspectorSoftwareUpdateJson -Item $_ })) })
+$menuUpdItems.menuUpdCopy.Add_Click({ Copy-PageText -Label 'Client updates' -Text (Join-PageJson -Text @($gridClientUpdates.SelectedItems | ForEach-Object { ConvertTo-DeviceInspectorSoftwareUpdateJson -Item $_ })) })
 foreach ($item in @($menuUpdItems.menuUpdLogs.Items)) {
     $item.IsEnabled = $true
     $item.Add_Click({ param($s, $e) Open-ClientLog -Name ([string]$s.Header) })
 }
 Register-PageCopyMenu -Grid $gridUpdateStatus -ItemName 'menuStatusCopy' -Label 'Scan status'
 
-# === Service windows ===
+# === Maintenance windows ===
 function Show-WindowList {
     $kind = Get-PageChoice -Combo $cboWindowsShow
     Set-PageVisible -Control $gridWindows -Visible ($kind -eq 'Windows')
@@ -589,7 +636,7 @@ function Show-WindowList {
     $grid = @{ Windows = $gridWindows; Calendar = $gridWindowCalendar; Backups = $gridWindowBackups }[$kind]
     if (-not $data) {
         $grid.ItemsSource = @()
-        $txtWindowsSummary.Text = Get-PageSummaryHint -Button 'List Windows'
+        $txtWindowsSummary.Text = Get-PageSummaryHint -Button 'List Maintenance Windows'
         return
     }
     if ($kind -eq 'Calendar') {
@@ -602,12 +649,12 @@ function Show-WindowList {
             Add-PageRowText -Row $row -Name 'SourceText' -Value $(if ($row.IsLocal) { 'Local' } else { 'Site' })
         }
         $grid.ItemsSource = $rows
-        $txtWindowsSummary.Text = ('{0} open times in {1} days from today on {2}.{3}' -f $rows.Count, $days, (Get-ActionTargetName), $data.Note)
+        $txtWindowsSummary.Text = ('{0} in {1} from today on {2}.{3}' -f (Format-PageCount -Count $rows.Count -One 'open time' -Many 'open times'), (Format-PageCount -Count $days -One 'day' -Many 'days'), (Get-ActionTargetName), $data.Note)
         return
     }
     $grid.ItemsSource = @($data.Items)
-    $what = $(if ($kind -eq 'Backups') { 'saved windows' } else { 'service windows' })
-    $txtWindowsSummary.Text = ('{0} {1} on {2}.{3}' -f @($data.Items).Count, $what, (Get-ActionTargetName), $data.Note)
+    $noun = $(if ($kind -eq 'Backups') { 'saved window' } else { 'maintenance window' })
+    $txtWindowsSummary.Text = ('{0} on {1}.{2}' -f (Format-PageCount -Count @($data.Items).Count -One $noun -Many ($noun + 's')), (Get-ActionTargetName), $data.Note)
 }
 
 function Clear-WindowView {
@@ -622,10 +669,10 @@ $script:WindowReadKind = 'Windows'
 function Invoke-WindowList {
     $script:WindowReadKind = Get-PageChoice -Combo $cboWindowsShow
     $function = $(if ($script:WindowReadKind -eq 'Backups') { 'Get-DeviceInspectorServiceWindowBackup' } else { 'Get-DeviceInspectorServiceWindow' })
-    Start-PageRead -Label 'Service windows' -Title 'Reading service windows' -Calls @{ List = @{ Function = $function; Parameters = @{} } } -OnResult {
+    Start-PageRead -Label 'Maintenance windows' -Title 'Reading maintenance windows' -Calls @{ List = @{ Function = $function; Parameters = @{} } } -OnResult {
         param($r)
         $list = $r.List
-        $note = Write-PageProblem -Label 'Service windows' -Result $list
+        $note = Write-PageProblem -Label 'Maintenance windows' -Result $list
         $rows = @($list.Items | Where-Object { $_ })
         if ($script:WindowReadKind -eq 'Backups') {
             $names = @{ '1' = 'All Programs'; '2' = 'Program'; '3' = 'Restart Required'; '4' = 'Software Update'; '5' = 'Task Sequence'; '6' = 'Business Hours' }
@@ -642,37 +689,43 @@ function Invoke-WindowList {
             Set-PageData -Key 'Windows' -Data @{ Items = $rows; Note = $note }
         }
         Show-WindowList
-        Add-LogLine ('Service windows: {0} rows.' -f $rows.Count)
-    } -OnFail { Clear-WindowView -Message 'The service windows were not read. Check that the device is on, that WinRM is on and that the client is installed. The log file has the reason.' }
+        Add-LogLine ('Maintenance windows: {0}.' -f (Format-PageCount -Count $rows.Count -One 'row' -Many 'rows'))
+    } -OnFail { Clear-WindowView -Message 'The maintenance windows were not read. Check that the device is on, that WinRM is on and that the client is installed. The log file has the reason.' }
 }
 
-$script:WindowAfterRun = { param($r, $ctx) if (Test-PageShown -View 'Service Windows') { Invoke-WindowList } }
+$script:WindowAfterRun = { param($r, $ctx) if (Test-PageShown -View 'Maintenance Windows') { Invoke-WindowList } }
+
+# The rows of Delete All Local Maintenance Windows. Business Hours (type 6) is a setting of the user and stays.
+function Get-LocalWindowRow {
+    param([AllowNull()][object[]]$Item)
+    return @($Item | Where-Object { $_ -and $_.IsLocal -and $_.Type -ne 6 })
+}
 
 function Invoke-WindowDelete {
     param([switch]$AllLocal)
     $data = Get-PageData -Key 'Windows'
-    if (-not $data) { Add-LogLine 'Delete windows: list the service windows of the inspected device first.'; return }
-    $rows = @(if ($AllLocal) { $data.Items | Where-Object { $_.IsLocal } } else { $gridWindows.SelectedItems })
-    if ($rows.Count -eq 0) { Add-LogLine $(if ($AllLocal) { 'Delete windows: the list has no local window.' } else { 'Delete windows: select a row.' }); return }
-    if (@($rows | Where-Object { -not $_.IsLocal }).Count -gt 0) { Add-LogLine 'Delete windows: only a local window can be deleted. A window of the site comes back with the policy.'; return }
+    if (-not $data) { Add-LogLine 'Delete maintenance windows: list the maintenance windows of the inspected device first.'; return }
+    $rows = @(if ($AllLocal) { Get-LocalWindowRow -Item $data.Items } else { $gridWindows.SelectedItems })
+    if ($rows.Count -eq 0) { Add-LogLine $(if ($AllLocal) { 'Delete maintenance windows: the list has no local maintenance window.' } else { 'Delete maintenance windows: select a row.' }); return }
+    if (@($rows | Where-Object { -not $_.IsLocal }).Count -gt 0) { Add-LogLine 'Delete maintenance windows: only a local window can be deleted. The policy creates a site window again.'; return }
     $nl = [Environment]::NewLine
-    $lines = Get-PageLineText -Line @($rows | ForEach-Object { '{0}, {1}, ID {2}' -f $_.TypeName, $_.RecurrenceText, $_.ServiceWindowId })
-    Invoke-DeviceAction -Name 'Delete service windows' -Function 'Remove-DeviceInspectorServiceWindow' `
+    $lines = @($rows | ForEach-Object { '{0}, {1}, ID {2}' -f $_.TypeName, $_.RecurrenceText, $_.ServiceWindowId }) -join $nl
+    Invoke-DeviceAction -Name 'Delete maintenance windows' -Function 'Remove-DeviceInspectorServiceWindow' `
         -Parameters @{ ServiceWindowId = [string[]]@($rows | ForEach-Object { [string]$_.ServiceWindowId }) } `
-        -Message ('The device saves a copy of these {0} local windows and deletes them.{1}{1}{2}' -f $rows.Count, $nl, $lines) `
+        -Message ('The device saves a copy of {0} and deletes {1}.{2}{2}{3}' -f (Format-PageCount -These -Count $rows.Count -One 'local maintenance window' -Many 'local maintenance windows'), $(if ($rows.Count -eq 1) { 'it' } else { 'them' }), $nl, $lines) `
         -Detail @('Windows: {0}.' -f (@($rows | ForEach-Object { [string]$_.ServiceWindowId }) -join ', ')) `
         -Context @{ AlwaysRefresh = $true } -AfterRun $script:WindowAfterRun
 }
 
 function Invoke-WindowRestore {
     $rows = @($gridWindowBackups.SelectedItems)
-    if ($rows.Count -eq 0 -or -not (Get-PageData -Key 'WindowBackups')) { Add-LogLine 'Restore windows: select a saved window of the inspected device.'; return }
-    if (@($rows | Where-Object { -not $_.Complete }).Count -gt 0) { Add-LogLine 'Restore windows: a selected copy is not complete.'; return }
+    if ($rows.Count -eq 0 -or -not (Get-PageData -Key 'WindowBackups')) { Add-LogLine 'Restore maintenance windows: select a saved window of the inspected device.'; return }
+    if (@($rows | Where-Object { -not $_.Complete }).Count -gt 0) { Add-LogLine 'Restore maintenance windows: a selected copy is not complete.'; return }
     $nl = [Environment]::NewLine
-    $lines = Get-PageLineText -Line @($rows | ForEach-Object { '{0}, ID {1}, saved {2}' -f $_.TypeName, $_.ServiceWindowId, $_.SavedAt })
-    Invoke-DeviceAction -Name 'Restore service windows' -Function 'Restore-DeviceInspectorServiceWindow' `
+    $lines = @($rows | ForEach-Object { '{0}, ID {1}, saved {2}' -f $_.TypeName, $_.ServiceWindowId, $_.SavedAt }) -join $nl
+    Invoke-DeviceAction -Name 'Restore maintenance windows' -Function 'Restore-DeviceInspectorServiceWindow' `
         -Parameters @{ BackupId = [string[]]@($rows | ForEach-Object { [string]$_.BackupId }) } `
-        -Message ('The device creates these {0} saved windows again.{1}{1}{2}' -f $rows.Count, $nl, $lines) `
+        -Message ('The device creates {0} again.{1}{1}{2}' -f (Format-PageCount -These -Count $rows.Count -One 'saved window' -Many 'saved windows'), $nl, $lines) `
         -Detail @('Saved copies: {0}.' -f (@($rows | ForEach-Object { [string]$_.BackupId }) -join ', ')) `
         -Context @{ AlwaysRefresh = $true } -AfterRun $script:WindowAfterRun
 }
@@ -686,9 +739,9 @@ function Invoke-WindowCreate {
     if (-not [int]::TryParse(([string]$txtWindowMinutes.Text).Trim(), [ref]$minutes) -or $minutes -lt 5 -or $minutes -gt 1439) { Add-LogLine 'Create window: enter 5 to 1439 minutes.'; return }
     $type = Get-PageChoice -Combo $cboWindowType
     $label = [string]$cboWindowType.SelectedItem.Content
-    Invoke-DeviceAction -Name 'Create service window' -Function 'New-DeviceInspectorServiceWindow' `
+    Invoke-DeviceAction -Name 'Create maintenance window' -Function 'New-DeviceInspectorServiceWindow' `
         -Parameters @{ Start = $start; DurationMinutes = $minutes; Type = $type } `
-        -Message ('The tool creates a local service window on the device.{0}{0}Type: {1}{0}Start (device time): {2}{0}Minutes: {3}' -f [Environment]::NewLine, $label, ([string]$txtWindowStart.Text).Trim(), $minutes) `
+        -Message ('The tool creates a local maintenance window on the device.{0}{0}Type: {1}{0}Start (device time): {2}{0}Minutes: {3}' -f [Environment]::NewLine, $label, ([string]$txtWindowStart.Text).Trim(), $minutes) `
         -Detail @('Window: {0}, {1}, {2} minutes.' -f $type, ([string]$txtWindowStart.Text).Trim(), $minutes) `
         -Context @{ AlwaysRefresh = $true } -AfterRun $script:WindowAfterRun
 }
@@ -712,13 +765,13 @@ $gridWindows.ContextMenu.Add_Opened({
     Set-PageMenuGate -Item $menuWindowItems.menuWindowDelete -Why $why -Tip 'Delete the selected local windows.'
     $all = Get-ActionGateText
     $data = Get-PageData -Key 'Windows'
-    if (-not $all -and (-not $data -or @($data.Items | Where-Object { $_.IsLocal }).Count -eq 0)) { $all = 'The list has no local window.' }
-    Set-PageMenuGate -Item $menuWindowItems.menuWindowDeleteAll -Why $all -Tip 'Delete every local window of the list.'
+    if (-not $all -and (-not $data -or @(Get-LocalWindowRow -Item $data.Items).Count -eq 0)) { $all = 'The list has no local maintenance window.' }
+    Set-PageMenuGate -Item $menuWindowItems.menuWindowDeleteAll -Why $all -Tip 'Delete every local maintenance window of the list. Business Hours stays.'
     Set-PageCopyGate -Item $menuWindowItems.menuWindowCopy -Rows $rows
 })
 $menuWindowItems.menuWindowDelete.Add_Click({ Invoke-WindowDelete })
 $menuWindowItems.menuWindowDeleteAll.Add_Click({ Invoke-WindowDelete -AllLocal })
-$menuWindowItems.menuWindowCopy.Add_Click({ Copy-PageText -Label 'Service windows' -Text (ConvertTo-PageJson -Rows @($gridWindows.SelectedItems)) })
+$menuWindowItems.menuWindowCopy.Add_Click({ Copy-PageText -Label 'Maintenance windows' -Text (ConvertTo-PageJson -Rows @($gridWindows.SelectedItems)) })
 $menuWindowBackupItems = Get-PageMenuTable -Grid $gridWindowBackups -Name 'menuWindowRestore', 'menuWindowBackupCopy'
 $gridWindowBackups.ContextMenu.Add_Opened({
     $rows = @($gridWindowBackups.SelectedItems)
@@ -726,7 +779,7 @@ $gridWindowBackups.ContextMenu.Add_Opened({
     Set-PageCopyGate -Item $menuWindowBackupItems.menuWindowBackupCopy -Rows $rows
 })
 $menuWindowBackupItems.menuWindowRestore.Add_Click({ Invoke-WindowRestore })
-$menuWindowBackupItems.menuWindowBackupCopy.Add_Click({ Copy-PageText -Label 'Service windows' -Text (ConvertTo-PageJson -Rows @($gridWindowBackups.SelectedItems)) })
+$menuWindowBackupItems.menuWindowBackupCopy.Add_Click({ Copy-PageText -Label 'Maintenance windows' -Text (ConvertTo-PageJson -Rows @($gridWindowBackups.SelectedItems)) })
 Register-PageCopyMenu -Grid $gridWindowCalendar -ItemName 'menuCalendarCopy' -Label 'Calendar'
 
 # === Status messages ===
@@ -761,7 +814,7 @@ function Invoke-MessageList {
         $rows = @($list.Items | Where-Object { $_ })
         foreach ($row in $rows) { Add-PageRowText -Row $row -Name 'MessageText' -Value '' }
         $summary = [string]$list.Summary
-        if (-not $summary) { $summary = '{0} status messages of {1}.' -f $rows.Count, (Get-ActionTargetName) }
+        if (-not $summary) { $summary = '{0} of {1}.' -f (Format-PageCount -Count $rows.Count -One 'status message' -Many 'status messages'), (Get-ActionTargetName) }
         Set-PageData -Key 'Messages' -Data @{ Items = $rows; Summary = $summary + $note }
         Show-MessageList
         Add-LogLine ('Status messages: {0}' -f $summary)
@@ -794,7 +847,7 @@ function Invoke-MessageTextRead {
             Add-PageRowText -Row $row -Name 'Attributes' -Value (@($item.Attributes | ForEach-Object { [string]$_ }) -join ', ')
         }
         $txtMessageDetail.Text = Get-MessageDetailText -Row $gridMessages.SelectedItem
-        Add-LogLine ('Status messages: the text of {0} messages was read.' -f $byId.Count)
+        Add-LogLine ('Status messages: the text of {0} was read.' -f (Format-PageCount -Count $byId.Count -One 'message' -Many 'messages'))
     } -OnFail { Add-LogLine 'Status messages: the message text was not read.' }
 }
 
@@ -850,7 +903,7 @@ function Invoke-WmiClassList {
         Clear-WmiInstanceView
         Set-PageData -Key 'WmiClasses' -Data @{ Namespace = $script:WmiReadNamespace; Items = $rows }
         Show-WmiClassList
-        $txtWmiSummary.Text = ('{0} classes of {1} on {2}.{3}' -f $rows.Count, $script:WmiReadNamespace, (Get-ActionTargetName), $note)
+        $txtWmiSummary.Text = ('{0} of {1} on {2}.{3}' -f (Format-PageCount -Count $rows.Count -One 'class' -Many 'classes'), $script:WmiReadNamespace, (Get-ActionTargetName), $note)
     } -OnFail { Clear-WmiView -Message 'The classes were not listed. Check that the device is on and that WinRM is on. The log file has the reason.' }
 }
 
@@ -867,8 +920,8 @@ function Invoke-WmiInstanceList {
         $rows = @($list.Items | Where-Object { $_ })
         Set-PageData -Key 'WmiInstances' -Data @{ Items = $rows }
         $gridWmiInstances.ItemsSource = $rows
-        $more = $(if ($list.Truncated) { ' There are more instances. Choose a larger number.' } else { '' })
-        $txtWmiSummary.Text = ('{0} instances of {1}.{2}{3}' -f $rows.Count, $list.ClassName, $more, $note)
+        $more = $(if ($list.Truncated) { ' There are more instances. Select a larger number.' } else { '' })
+        $txtWmiSummary.Text = ('{0} of {1}.{2}{3}' -f (Format-PageCount -Count $rows.Count -One 'instance' -Many 'instances'), $list.ClassName, $more, $note)
     } -OnFail { Clear-WmiInstanceView; $txtWmiSummary.Text = 'The instances were not listed. The log file has the reason.' }
 }
 
@@ -891,10 +944,12 @@ function Invoke-WmiInstanceReread {
 
 function Invoke-WmiQueryRun {
     $name = [string]$cboWmiQuery.SelectedItem
-    if (-not $name) { Add-LogLine 'WMI: choose a query.'; return }
+    if (-not $name) { Add-LogLine 'WMI: select a query.'; return }
     Start-PageRead -Label 'WMI' -Title 'Running the query' -Calls @{ Query = @{ Function = 'Invoke-DeviceInspectorAdhocQuery'; Parameters = @{ Name = $name } } } -OnResult {
         param($r)
         $note = Write-PageProblem -Label 'WMI' -Result $r.Query
+        # So a click on any instance shows its properties again.
+        $gridWmiInstances.UnselectAll()
         Show-WmiText -Text ('{0} of {1}:{2}{3}' -f $r.Query.Name, $r.Query.ComputerName, [Environment]::NewLine, $r.Query.Text)
         $txtWmiSummary.Text = ('Query {0} ran on {1}.{2}' -f $r.Query.Name, $r.Query.ComputerName, $note)
     } -OnFail { Show-WmiText -Text ''; $txtWmiSummary.Text = 'The query did not run. The log file has the reason.' }
@@ -937,7 +992,8 @@ Register-PageCopyMenu -Grid $gridWmiProperties -ItemName 'menuWmiPropertyCopy' -
 $script:GpResultHtml = ''
 function Invoke-GpResultRead {
     if (-not (Get-ActionTargetName)) { Add-LogLine 'Group Policy result: inspect a device first.'; return }
-    $answer = Show-ValueDialog -Title 'Group Policy Result' -Prompt 'User as DOMAIN\name, or empty for the computer part only. The device keeps its policy.' -Value ''
+    $answer = Show-ValueDialog -Title 'Group Policy Result' -Prompt 'User as DOMAIN\name, or empty for the computer part only. The device keeps its policy.' -Value '' `
+        -ValueTip 'The user of the report, as DOMAIN\name. Empty gives the computer part only.' -OkTip 'Get the Group Policy result of the device.'
     if (-not $answer) { return }
     $user = [string]$answer.Value
     if ($user -notmatch '^(|([A-Za-z0-9_.-]{1,64}\\)?[A-Za-z0-9_.$][A-Za-z0-9_.$ -]{0,103})$') { Add-LogLine 'Group Policy result: enter the user as DOMAIN\name.'; return }
@@ -968,6 +1024,7 @@ function Update-ToolPageControlState {
     $idle = -not $script:IsBusy
     $has = [bool]$script:Inspection
     foreach ($button in $btnRemoteRead, $btnUserAppsRefresh, $btnHistoryList, $btnClientUpdatesList, $btnWindowsList, $btnGpResult, $btnWmiClasses, $btnWmiQuery) { $button.IsEnabled = $idle -and $has }
+    $btnUserAppsApprove.IsEnabled = $idle -and [bool](Get-PageData -Key 'UserApps') -and -not (Get-ActionBlockText -Kind Site)
     $btnMessagesList.IsEnabled = $idle -and $has -and [bool]$script:Inspection.SiteServer
     $btnMessageText.IsEnabled = $idle -and $has -and $gridMessages.SelectedItems.Count -gt 0
     $btnWmiInstances.IsEnabled = $idle -and $has -and [bool]$gridWmiClasses.SelectedItem
@@ -998,8 +1055,8 @@ function Update-ToolPageControlState {
 $btnViewRemote.Add_Click({ Set-ActiveView -View 'Remote Access' })
 $btnViewUserApps.Add_Click({ Set-ActiveView -View 'User Applications' })
 $btnViewHistory.Add_Click({ Set-ActiveView -View 'Execution History' })
-$btnViewClientUpdates.Add_Click({ Set-ActiveView -View 'Software Updates' })
-$btnViewWindows.Add_Click({ Set-ActiveView -View 'Service Windows' })
+$btnViewClientUpdates.Add_Click({ Set-ActiveView -View 'Client Updates' })
+$btnViewWindows.Add_Click({ Set-ActiveView -View 'Maintenance Windows' })
 $btnViewMessages.Add_Click({ Set-ActiveView -View 'Status Messages' })
 $btnViewWmi.Add_Click({ Set-ActiveView -View 'WMI Browser' })
 
