@@ -45,6 +45,10 @@ All notable changes to Device Inspector are documented in this file.
 
 - Show correct maintenance window, deadline and evaluation times for devices outside UTC.
 - Make the Problems view readable in the dark theme.
+- Device Details shows the signed-in user of a remote or enhanced session.
+- User Policy Evaluation on the Deployments page runs the schedule of each signed-in user. Before, it always failed with Not found.
+- The scripts Reset the restart countdown and Make pending restart not forced change nothing when the client has no restart deadline. Before, Reset the restart countdown could force a restart on a device with no pending restart.
+- Start Application Deployment Evaluation no longer ends with errors. It does not use the user policy schedule, and it reports a schedule that the client does not have.
 
 ## [2026.12.14.0028] - 2026-12-14
 
