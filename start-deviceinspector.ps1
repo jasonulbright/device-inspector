@@ -904,6 +904,7 @@ function Invoke-CancelWork {
     $script:BgRunspace = $null
     $script:BgState = $null
     $script:IsBusy = $false
+    $script:PendingLogName = ''
     $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
     Update-ControlState
     if ($script:LogReadRunning) {
@@ -1367,7 +1368,10 @@ function Show-ActionConfirmDialog {
             <TextBlock x:Name="txtDeviceCount" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold"
                        Foreground="{DynamicResource MahApps.Brushes.IdealForeground}"/>
         </Border>
-        <TextBlock x:Name="txtActionMessage" Grid.Row="1" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,12"/>
+        <!-- A long list of rows scrolls, so the buttons stay on the screen. -->
+        <ScrollViewer x:Name="scrollActionMessage" Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,12">
+            <TextBlock x:Name="txtActionMessage" TextWrapping="Wrap" FontSize="13"/>
+        </ScrollViewer>
         <TextBlock Grid.Row="2" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,16"
                    Foreground="{DynamicResource MahApps.Brushes.Gray1}"
                    Text="Dry run reads the current state and lists the steps. It changes nothing. Run and Dry run both go to the action log."/>
@@ -2120,7 +2124,8 @@ function Complete-DeviceActionRun {
         }
         catch { Write-Log -Message ('Action {0}: the result window could not open: {1}' -f $run.ActionId, $_.Exception.Message) -Level ERROR -Quiet }
     }
-    if ($record.Succeeded -and -not $record.DryRun -and $Job.AfterRun) {
+    # A page asks for its refresh after a failed run too (AlwaysRefresh): a part of the change can have happened.
+    if (($record.Succeeded -or ($Job.Context -and $Job.Context['AlwaysRefresh'])) -and -not $record.DryRun -and $Job.AfterRun) {
         try {
             # The same device is the device of the run by its key or by its site resource ID.
             $onScreen = [bool]($script:Inspection -and (Get-DeviceInspectorRunningAction -Run @($run) -ComputerName (Get-ActionTargetName) -ResourceId (Get-ActionTargetResourceId)))

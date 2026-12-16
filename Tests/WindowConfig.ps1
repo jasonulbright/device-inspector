@@ -71,11 +71,11 @@ $script:SampleRows = @{
         [PSCustomObject]@{ Name = 'CcmFramework'; DisplayName = 'CCM Framework'; Version = '5.00.9146.1000'; EnabledText = 'Yes' }
     )
     gridClientActions = @(
-        [PSCustomObject]@{ Name = 'RequestMachinePolicy'; Title = 'Machine policy request'; LogText = 'PolicyAgent.log'; Warning = '' }
-        [PSCustomObject]@{ Name = 'RestartDevice'; Title = 'Device restart'; LogText = ''; Warning = 'Forced restart. Signed-in users lose unsaved work.' }
+        [PSCustomObject]@{ Name = 'RequestMachinePolicy'; Title = 'Machine Policy Request'; LogText = 'PolicyAgent.log'; Warning = '' }
+        [PSCustomObject]@{ Name = 'RestartDevice'; Title = 'Device Restart'; LogText = ''; Warning = 'Forced restart. Signed-in users lose unsaved work.' }
     )
     gridActionHistory = @(
-        [PSCustomObject]@{ StartedAt = '2026-12-13T15:02:11Z'; Action = 'Machine policy request'; Mode = 'Run'; Outcome = 'Succeeded'; Account = 'contoso\admin'; Summary = 'The client accepted the request.'; ActionId = 'a1b2c3d4' }
+        [PSCustomObject]@{ StartedAt = '2026-12-13T15:02:11Z'; Action = 'Machine Policy Request'; Mode = 'Run'; Outcome = 'Succeeded'; Account = 'contoso\admin'; Summary = 'The client accepted the request.'; ActionId = 'a1b2c3d4' }
     )
     gridProcesses   = @(
         [PSCustomObject]@{ Name = 'CcmExec.exe'; ProcessId = 4120; ParentProcessId = 812; Owner = 'NT AUTHORITY\SYSTEM'; SessionId = 0; ThreadCount = 48; WorkingSetBytes = 73400320; MemoryText = '70.0 MB'; StartedAt = '2026-12-13T15:02:11.000000Z'; StartedText = '2026-12-13T15:02:11Z'; RecentText = 'No'; ExecutablePath = 'C:\Windows\CCM\CcmExec.exe'; CommandLine = 'C:\Windows\CCM\CcmExec.exe'; ProtectedReason = '' }

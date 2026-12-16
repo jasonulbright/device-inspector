@@ -65,7 +65,7 @@ BeforeAll {
         function Show-ValueDialog { param($Title, $Prompt, $Value, $Choices, $CheckText) [pscustomobject]@{ Value = '8530'; Choice = 'ADV_RetryCount'; Checked = $true } }
         function Invoke-DeviceAction {
             param($Name, $Message, $Function, $Parameters = @{}, $AfterRun, $Context, $Detail)
-            [void]$global:DiCall.Add([pscustomobject]@{ Name = $Name; Message = $Message; Function = $Function; Parameters = $Parameters })
+            [void]$global:DiCall.Add([pscustomobject]@{ Name = $Name; Message = $Message; Function = $Function; Parameters = $Parameters; Context = $Context })
         }
         function Start-BackgroundWork {
             param($Title, $Step, $Work, $Arguments, $OnDone)
@@ -133,6 +133,7 @@ BeforeAll {
         }
         function Get-DeviceInspectorDeployedApplication {
             param($ComputerName)
+            if ($global:DiFailDeployment) { return [pscustomobject]@{ Items = @(); Problems = @('Applications were not read.'); ProblemDetail = @() } }
             $rows = @(
                 [pscustomobject]@{ Id = 'ScopeId_1/Application_1'; Revision = '3'; IsMachineTarget = $true; Name = 'Device app'; Publisher = 'p'; SoftwareVersion = '2'; Description = 'd'; ApplicabilityState = 'Applicable'; ResolvedState = 'Available'; InstallState = 'NotInstalled'; EvaluationState = 1; ErrorText = ''; Deadline = ''; LastEvaluation = $script:at; UserUIExperience = $true; AllowedActions = @('Install'); InProgressActions = @() }
                 [pscustomobject]@{ Id = 'ScopeId_1/Application_2'; Revision = '1'; IsMachineTarget = $false; Name = 'User app'; Publisher = 'p'; SoftwareVersion = '1'; Description = ''; ApplicabilityState = 'Applicable'; ResolvedState = 'Installed'; InstallState = 'Installed'; EvaluationState = 1; ErrorText = ''; Deadline = ''; LastEvaluation = $script:at; UserUIExperience = $true; AllowedActions = @('Uninstall'); InProgressActions = @() })
@@ -149,7 +150,7 @@ BeforeAll {
 
         foreach ($view in 'Services', 'Health', 'Actions', 'Processes', 'Baselines', 'Facts', 'Deployments') { Set-Variable -Name ('btnView{0}' -f $view) -Value $window.FindName('btnView{0}' -f $view) }
 
-        $gridLogFiles = $window.FindName('gridLogFiles')
+        Set-Variable -Name gridLogFiles -Value $window.FindName('gridLogFiles')
         . (Join-Path $Root 'DeviceInspector.Pages.ps1')
 
         $out = @{}
@@ -229,6 +230,9 @@ BeforeAll {
         $out.ItemCount = RowCount 'gridBaselineItems'
         Press 'btnBaselineEvaluate'
         $out.BaselineCall = LastCall
+        $window.FindName('txtBaselineFilter').Text = 'Baseline'
+        $out.FilterKeepsItems = @([int][bool]$window.FindName('gridBaselines').SelectedItem, (RowCount 'gridBaselineItems'))
+        $window.FindName('txtBaselineFilter').Text = ''
 
         # Device facts
         $combo = $window.FindName('cboFactsShow')
@@ -278,11 +282,27 @@ BeforeAll {
         $out.FailLog = $global:DiLog -join "`n"
         $global:DiFail = $false
 
+        # A deployment read that returns problems and no row is a failed read.
+        $global:DiFailDeployment = $true
+        $window.FindName('cboDeploymentShow').SelectedIndex = 0
+        Press 'btnDeploymentsRefresh'
+        $out.DeploymentFail = BoxText 'txtDeploymentSummary'
+        $global:DiFailDeployment = $false
+
         # The inspection of another device clears the pages.
         Press 'btnServicesRefresh'
         $script:Inspection = [pscustomobject]@{ ComputerName = 'WS02'; SiteServer = ''; SiteCode = ''; Site = $null; Device = [pscustomobject]@{ Name = 'WS02' } }
         Clear-PageView -ComputerName (Get-ActionTargetName)
         $out.AfterOtherDevice = @((RowCount 'gridServices'), (RowCount 'gridHealthChecks'), (RowCount 'gridProcesses'), (RowCount 'gridBaselines'), (RowCount 'gridProductDetail'))
+        # A failure text of one device does not stay for the next, and a pending log name does not either.
+        $global:DiFail = $true
+        Press 'btnServicesRefresh'
+        $global:DiFail = $false
+        $script:PendingLogName = 'PolicyAgent.log'
+        $script:Inspection = [pscustomobject]@{ ComputerName = 'WS03'; SiteServer = ''; SiteCode = ''; Site = $null; Device = [pscustomobject]@{ Name = 'WS03' } }
+        Clear-PageView -ComputerName (Get-ActionTargetName)
+        $out.FailThenOther = BoxText 'txtServiceSummary'
+        $out.PendingLog = [string]$script:PendingLogName
         [pscustomobject]$out
         }
         finally { $window.Close() }
@@ -415,11 +435,14 @@ Describe 'Processes page' -Skip:(-not $script:WindowGuard.Allowed) {
 }
 
 Describe 'Compliance baselines page' -Skip:(-not $script:WindowGuard.Allowed) {
-    It 'lists the baselines, shows the items and evaluates by name' {
+    It 'lists the baselines, shows the items and evaluates the selected instance' {
         $script:Result.BaselineCount | Should -Be 1
         $script:Result.ItemCount | Should -Be 1
         $script:Result.BaselineCall.Function | Should -Be 'Invoke-DeviceInspectorBaselineEvaluation'
-        @($script:Result.BaselineCall.Parameters.Name) | Should -Be @('ScopeId_1/Baseline_1')
+        @($script:Result.BaselineCall.Parameters.Baseline).Count | Should -Be 1
+        $script:Result.BaselineCall.Parameters.Baseline[0].Name | Should -Be 'ScopeId_1/Baseline_1'
+        $script:Result.BaselineCall.Parameters.Baseline[0].Version | Should -Be '3'
+        $script:Result.BaselineCall.Parameters.Baseline[0].IsMachineTarget | Should -BeTrue
     }
 }
 
@@ -463,6 +486,24 @@ Describe 'Deployments page' -Skip:(-not $script:WindowGuard.Allowed) {
 }
 
 Describe 'Page state' -Skip:(-not $script:WindowGuard.Allowed) {
+    It 'keeps the items of the selected baseline when the filter changes' {
+        $script:Result.FilterKeepsItems[1] | Should -Be $script:Result.FilterKeepsItems[0]
+    }
+
+    It 'shows the failure text when a deployment read returns no row and a problem' {
+        $script:Result.DeploymentFail | Should -Match '^The deployments were not listed\.'
+    }
+
+    It 'asks for the refresh of the page after a failed change too' {
+        $script:Result.BaselineCall.Context.AlwaysRefresh | Should -BeTrue
+        $script:Result.RerunCall.Context.AlwaysRefresh | Should -BeTrue
+    }
+
+    It 'clears a failure text and a pending log name of the previous device' {
+        $script:Result.FailThenOther | Should -Be 'Inspect a device, then select List Services.'
+        $script:Result.PendingLog | Should -BeNullOrEmpty
+    }
+
     It 'clears every page when another device is inspected' {
         $script:Result.AfterOtherDevice | Should -Be @(0, 0, 0, 0, 0)
     }

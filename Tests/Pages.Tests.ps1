@@ -85,14 +85,14 @@ Describe 'Detail texts' {
             RequiredServices = @([pscustomobject]@{ Name = 'Winmgmt'; State = 'Running' }); DependentServices = @() }
         $text = ConvertTo-DeviceInspectorServiceDetailText -Service $service
         $text | Should -Match 'Needs: Winmgmt \(Running\)'
-        $text | Should -Match 'Needed by: none'
+        $text | Should -Match 'Needed By: none'
         $text | Should -Match 'Path: C:\\Windows\\CCM\\CcmExec\.exe'
     }
 
     It 'lists the command line and the policy properties of a program, sorted by name' {
         $program = [pscustomobject]@{ CommandLine = 'setup.exe /quiet'; Type = 'Package'; Source = 'Machine policy'; Version = '1'; RepeatRunBehavior = 'RerunNever'; RestartRequired = $false; Expires = ''; Policy = @{ PRG_MaxExecTime = 120; ADV_RepeatRunBehavior = 'RerunNever' } }
         $lines = (ConvertTo-DeviceInspectorProgramDetailText -Program $program) -split "`r?`n"
-        $lines[0] | Should -Be 'Command line: setup.exe /quiet'
+        $lines[0] | Should -Be 'Command Line: setup.exe /quiet'
         $lines[3] | Should -Be 'ADV_RepeatRunBehavior: RerunNever'
         $lines[4] | Should -Be 'PRG_MaxExecTime: 120'
     }
@@ -100,19 +100,19 @@ Describe 'Detail texts' {
     It 'shows the path, the command line, the parent ID and the threads of a process' {
         $process = [pscustomobject]@{ Name = 'a.exe'; ParentProcessId = 7; ThreadCount = 3; ExecutablePath = 'C:\a.exe'; CommandLine = 'a.exe /x' }
         $lines = (ConvertTo-DeviceInspectorProcessDetailText -Process $process) -split "`r?`n"
-        $lines | Should -Be @('a.exe    Parent ID: 7    Threads: 3', 'Path: C:\a.exe', 'Command line: a.exe /x')
+        $lines | Should -Be @('a.exe    Parent ID: 7    Threads: 3', 'Path: C:\a.exe', 'Command Line: a.exe /x')
     }
 
     It 'shows the values of a deployed application that the grid does not show, and leaves empty lines out' {
         $app = [pscustomobject]@{ Name = 'App'; Publisher = 'p'; Revision = '2'; ApplicabilityState = 'Applicable'; EvaluationState = 1; LastEvaluation = 't'; Description = ''; ErrorText = 'broken' }
         $lines = (ConvertTo-DeviceInspectorApplicationDetailText -Application $app) -split "`r?`n"
-        $lines | Should -Be @('App', 'Publisher: p    Revision: 2    Applicability: Applicable', 'Evaluation state: 1    Last evaluation (UTC): t', 'broken')
+        $lines | Should -Be @('App', 'Publisher: p    Revision: 2    Applicability: Applicable', 'Evaluation State: 1    Last Evaluation (UTC): t', 'broken')
     }
 
     It 'shows the registry key and the folders of an installed product' {
         $product = [pscustomobject]@{ Name = 'P'; View = '64-bit'; KeyName = 'k'; InstallLocation = 'C:\p'; InstallSource = 'C:\s' }
         $lines = (ConvertTo-DeviceInspectorProductDetailText -Product $product) -split "`r?`n"
-        $lines | Should -Be @('P', 'View: 64-bit    Registry key: k', 'Install location: C:\p', 'Install source: C:\s')
+        $lines | Should -Be @('P', 'View: 64-bit    Registry Key: k', 'Install Location: C:\p', 'Install Source: C:\s')
     }
 }
 

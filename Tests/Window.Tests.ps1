@@ -117,6 +117,18 @@ Describe 'Dialog text' {
         $script:DialogXaml[4] | Should -Match 'x:Name="txtValue"'
     }
 
+    It 'scrolls a long action message, so the buttons of the confirmation stay on the screen' {
+        [xml]$x = $script:DialogXaml[1]
+        $scroll = $x.SelectSingleNode("//*[local-name()='ScrollViewer'][*[local-name()='TextBlock']/@*[local-name()='Name']='txtActionMessage']")
+        $scroll | Should -Not -BeNullOrEmpty
+        $scroll.GetAttribute('MaxHeight') | Should -Be '320'
+    }
+
+    It 'clears the pending log name on Cancel' {
+        $cancel = $script:ShellAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-CancelWork' }, $true)
+        $cancel.Extent.Text | Should -Match '\$script:PendingLogName = '''''
+    }
+
     It 'has every control that the dialog code looks up' {
         $lookups = @([regex]::Matches($script:ShellText, "\`$dlg\.FindName\('([^']+)'\)") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
         $lookups.Count | Should -BeGreaterThan 5

@@ -1934,6 +1934,7 @@ Describe 'Background device actions' {
             $strText | Should -Match '\$onScreen = .*?Get-DeviceInspectorRunningAction -Run @\(\$run\) -ComputerName \(Get-ActionTargetName\) -ResourceId \(Get-ActionTargetResourceId\)'
             $strText.IndexOf('$onScreen') | Should -BeLessThan $strText.IndexOf('& $Job.AfterRun')
             $strText | Should -Match 'is not the device on screen'
+            $strText | Should -Match "\(\`$record\.Succeeded -or \(\`$Job\.Context -and \`$Job\.Context\['AlwaysRefresh'\]\)\) -and -not \`$record\.DryRun"
         }
 
         It 'shows the result in a window that does not take the focus' {

@@ -285,7 +285,7 @@ function ConvertTo-DeviceInspectorServiceDetailText {
             ('Account: {0}    Process ID: {1}' -f $Service.StartName, $Service.ProcessId),
             ('Path: {0}' -f $Service.PathName),
             ('Needs: {0}' -f (& $scriptBlockList @($Service.RequiredServices))),
-            ('Needed by: {0}' -f (& $scriptBlockList @($Service.DependentServices)))
+            ('Needed By: {0}' -f (& $scriptBlockList @($Service.DependentServices)))
         ) -join [Environment]::NewLine
     }
 }
@@ -323,7 +323,7 @@ function ConvertTo-DeviceInspectorProgramDetailText {
 
     process {
         $listLine = New-Object -TypeName 'System.Collections.Generic.List[string]'
-        $listLine.Add(('Command line: {0}' -f $Program.CommandLine))
+        $listLine.Add(('Command Line: {0}' -f $Program.CommandLine))
         $listLine.Add(('Type: {0}    Source: {1}    Version: {2}' -f $Program.Type, $Program.Source, $Program.Version))
         $listLine.Add(('Repeat: {0}    Restart: {1}    Expires (UTC): {2}' -f $Program.RepeatRunBehavior, $(if ($Program.RestartRequired) { 'Yes' } else { 'No' }), $Program.Expires))
         $objPolicy = $Program.Policy
@@ -376,7 +376,7 @@ function ConvertTo-DeviceInspectorProcessDetailText {
         @(
             ('{0}    Parent ID: {1}    Threads: {2}' -f $Process.Name, $Process.ParentProcessId, $Process.ThreadCount),
             ('Path: {0}' -f $Process.ExecutablePath),
-            ('Command line: {0}' -f $Process.CommandLine)
+            ('Command Line: {0}' -f $Process.CommandLine)
         ) -join [Environment]::NewLine
     }
 }
@@ -415,7 +415,7 @@ function ConvertTo-DeviceInspectorApplicationDetailText {
         $arrLine = @(
             [string]$Application.Name,
             ('Publisher: {0}    Revision: {1}    Applicability: {2}' -f $Application.Publisher, $Application.Revision, $Application.ApplicabilityState),
-            ('Evaluation state: {0}    Last evaluation (UTC): {1}' -f $Application.EvaluationState, $Application.LastEvaluation),
+            ('Evaluation State: {0}    Last Evaluation (UTC): {1}' -f $Application.EvaluationState, $Application.LastEvaluation),
             [string]$Application.Description,
             [string]$Application.ErrorText
         )
@@ -456,9 +456,9 @@ function ConvertTo-DeviceInspectorProductDetailText {
     process {
         @(
             [string]$Product.Name,
-            ('View: {0}    Registry key: {1}' -f $Product.View, $Product.KeyName),
-            ('Install location: {0}' -f $Product.InstallLocation),
-            ('Install source: {0}' -f $Product.InstallSource)
+            ('View: {0}    Registry Key: {1}' -f $Product.View, $Product.KeyName),
+            ('Install Location: {0}' -f $Product.InstallLocation),
+            ('Install Source: {0}' -f $Product.InstallSource)
         ) -join [Environment]::NewLine
     }
 }

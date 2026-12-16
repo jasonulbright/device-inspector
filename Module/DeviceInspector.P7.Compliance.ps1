@@ -47,7 +47,7 @@ $script:scriptBlockBaselineRead = {
 $script:scriptBlockBaselineEvaluation = {
     param (
         [Parameter(Mandatory = $true)][bool]$DryRun,
-        [Parameter(Mandatory = $true)][string[]]$Name,
+        [Parameter(Mandatory = $true)][object[]]$Baseline,
         [Parameter(Mandatory = $true)][int]$TimeoutSecond
     )
 
@@ -79,26 +79,26 @@ $script:scriptBlockBaselineEvaluation = {
 
     $listTarget = New-Object -TypeName 'System.Collections.Generic.List[object]'
     $intMissing = 0
-    foreach ($strName in @($Name | Select-Object -Unique)) {
-        $arrMatch = @($arrAll | Where-Object { [string]$_.Name -eq $strName })
+    # An instance is one name, one version and one target. Only the instances that were asked for are evaluated.
+    foreach ($objWanted in $Baseline) {
+        $arrMatch = @($arrAll | Where-Object { [string]$_.Name -eq [string]$objWanted.Name -and [string]$_.Version -eq [string]$objWanted.Version -and [bool]$_.IsMachineTarget -eq [bool]$objWanted.IsMachineTarget })
         if ($arrMatch.Count -eq 0) {
             $intMissing++
-            $listStep.Add(('The client has no baseline {0}.' -f $strName))
+            $listStep.Add(('The client has no baseline {0}, version {1}.' -f $objWanted.Name, $objWanted.Version))
             continue
         }
-        foreach ($objMatch in $arrMatch) {
-            $listTarget.Add([pscustomobject]@{
-                    Name            = [string]$objMatch.Name
-                    DisplayName     = [string]$objMatch.DisplayName
-                    Version         = [string]$objMatch.Version
-                    IsMachineTarget = [bool]$objMatch.IsMachineTarget
-                    Before          = $objMatch.LastComplianceStatus
-                    BeforeTime      = $objMatch.LastEvalTime
-                    Started         = $false
-                    Busy            = $false
-                    Done            = $false
-                })
-        }
+        $objMatch = $arrMatch[0]
+        $listTarget.Add([pscustomobject]@{
+                Name            = [string]$objMatch.Name
+                DisplayName     = [string]$objMatch.DisplayName
+                Version         = [string]$objMatch.Version
+                IsMachineTarget = [bool]$objMatch.IsMachineTarget
+                Before          = $objMatch.LastComplianceStatus
+                BeforeTime      = $objMatch.LastEvalTime
+                Started         = $false
+                Busy            = $false
+                Done            = $false
+            })
     }
     if ($listTarget.Count -eq 0) {
         return (& $scriptBlockEnd $false 'Nothing to evaluate: the client has none of these baselines. List the baselines again.')
@@ -568,7 +568,7 @@ function Invoke-DeviceInspectorBaselineEvaluation {
     #
     # .DESCRIPTION
     # Runs on the device over WinRM and calls SMS_DesiredConfiguration.TriggerEvaluation
-    # for each baseline with the Name, Version and IsMachineTarget of the client. It
+    # for each given instance, which the Name, Version and IsMachineTarget identify. It
     # does not set IsEnforced. An evaluation that starts this way can leave the
     # remediation script of a deployment unrun, also when remediation is on. Treat
     # the call as a change all the same: the client decides what it runs. The function then
@@ -578,8 +578,8 @@ function Invoke-DeviceInspectorBaselineEvaluation {
     # .PARAMETER ComputerName
     # The device name.
     #
-    # .PARAMETER Name
-    # The Name property (not the display name) of one or more baseline rows.
+    # .PARAMETER Baseline
+    # One or more baseline rows. Each row gives Name (not the display name), Version and IsMachineTarget.
     #
     # .PARAMETER TimeoutSecond
     # How long to wait for the result. 0 starts the evaluation and does not wait.
@@ -591,7 +591,7 @@ function Invoke-DeviceInspectorBaselineEvaluation {
     # An optional credential for the WinRM connection.
     #
     # .EXAMPLE
-    # Invoke-DeviceInspectorBaselineEvaluation -ComputerName 'WS01' -Name $objRow.Name -DryRun
+    # Invoke-DeviceInspectorBaselineEvaluation -ComputerName 'WS01' -Baseline $objRow -DryRun
     #
     # # Lists the baseline and its compliance. Nothing changes.
     #
@@ -616,7 +616,7 @@ function Invoke-DeviceInspectorBaselineEvaluation {
 
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [string[]]$Name,
+        [psobject[]]$Baseline,
 
         [Parameter(Mandatory = $false)]
         [ValidateRange(0, 900)]
@@ -637,8 +637,8 @@ function Invoke-DeviceInspectorBaselineEvaluation {
             ArgumentList = [object[]]::new(2)
             DryRun       = $DryRun
         }
-        # Set by index, so the name list stays one argument.
-        $hashtableAction['ArgumentList'][0] = [string[]]$Name
+        # Set by index, so the baseline list stays one argument.
+        $hashtableAction['ArgumentList'][0] = [object[]]@($Baseline | ForEach-Object { @{ Name = [string]$_.Name; Version = [string]$_.Version; IsMachineTarget = [bool]$_.IsMachineTarget } })
         $hashtableAction['ArgumentList'][1] = $TimeoutSecond
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableAction['Credential'] = $Credential

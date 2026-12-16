@@ -415,7 +415,7 @@ function Get-DeviceInspectorClientAction {
     # .EXAMPLE
     # Get-DeviceInspectorClientAction -Name UpdateScan
     #
-    # # Title 'Software updates scan', LogName ScanAgent.log.
+    # # Title 'Software Updates Scan', LogName ScanAgent.log.
     #
     # .INPUTS
     # None. You can't pipe objects to this function.
@@ -436,28 +436,28 @@ function Get-DeviceInspectorClientAction {
 
     process {
         $arrRow = @(
-            @('RequestMachinePolicy', 'Machine policy request', 'Schedule', '021', '', 'PolicyAgent.log'),
-            @('EvaluateMachinePolicy', 'Machine policy evaluation', 'Schedule', '022', 'Applies policy. A required deployment can start.', 'PolicyEvaluator.log'),
-            @('MachinePolicyCleanup', 'Machine policy agent cleanup', 'Schedule', '040', '', 'PolicyAgent.log'),
-            @('ValidateMachinePolicy', 'Machine policy validation', 'Schedule', '042', '', 'PolicyAgent.log'),
-            @('RequestUserPolicy', 'User policy request', 'UserSchedule', '026', '', 'PolicyAgent.log'),
-            @('EvaluateUserPolicy', 'User policy evaluation', 'UserSchedule', '027', 'Applies user policy. A required deployment can start.', 'PolicyEvaluator.log'),
-            @('UserPolicyCleanup', 'User policy agent cleanup', 'UserSchedule', '041', '', 'PolicyAgent.log'),
-            @('ValidateUserPolicy', 'User policy validation', 'UserSchedule', '043', '', 'PolicyAgent.log'),
-            @('ApplicationEvaluation', 'Application deployment evaluation', 'Schedule', '121', 'Can start installs.', 'AppIntentEval.log;execmgr.log'),
-            @('UpdateScan', 'Software updates scan', 'Schedule', '113', '', 'ScanAgent.log'),
-            @('UpdateEvaluation', 'Software updates deployment evaluation', 'Schedule', '108', 'Can start update installation.', 'UpdatesDeployment.log'),
-            @('HardwareInventory', 'Hardware inventory', 'Schedule', '001', '', 'InventoryAgent.log'),
-            @('SoftwareInventory', 'Software inventory', 'Schedule', '002', '', 'InventoryAgent.log'),
-            @('FullSoftwareInventory', 'Full software inventory', 'FullInventory', '002', 'Resets the software inventory state. The client sends a full report.', 'InventoryAgent.log'),
-            @('DiscoveryData', 'Discovery data record (heartbeat)', 'Schedule', '003', '', 'InventoryAgent.log'),
-            @('FileCollection', 'File collection', 'Schedule', '010', 'Uploads files to the site.', 'InventoryAgent.log'),
-            @('IdmifCollection', 'IDMIF collection', 'Schedule', '011', '', 'InventoryAgent.log'),
-            @('ResetPolicy', 'Policy reset', 'PolicyReset', '', 'Deletes all local policy. The client can run deployed programs again.', 'PolicyAgent.log'),
-            @('RestartClientService', 'SMS Agent Host restart', 'ServiceRestart', '', 'Stops client work that is in progress.', 'CcmExec.log'),
-            @('GroupPolicyUpdate', 'Group Policy update (computer)', 'GroupPolicy', '', '', ''),
-            @('RestartDevice', 'Device restart', 'Restart', '', 'Forced restart. Signed-in users lose unsaved work.', ''),
-            @('RepairClient', 'Client repair', 'Repair', '', 'Repairs the Configuration Manager client. The client is not available during the repair.', 'CcmRepair.log')
+            @('RequestMachinePolicy', 'Machine Policy Request', 'Schedule', '021', '', 'PolicyAgent.log'),
+            @('EvaluateMachinePolicy', 'Machine Policy Evaluation', 'Schedule', '022', 'Applies policy. A required deployment can start.', 'PolicyEvaluator.log'),
+            @('MachinePolicyCleanup', 'Machine Policy Agent Cleanup', 'Schedule', '040', '', 'PolicyAgent.log'),
+            @('ValidateMachinePolicy', 'Machine Policy Validation', 'Schedule', '042', '', 'PolicyAgent.log'),
+            @('RequestUserPolicy', 'User Policy Request', 'UserSchedule', '026', '', 'PolicyAgent.log'),
+            @('EvaluateUserPolicy', 'User Policy Evaluation', 'UserSchedule', '027', 'Applies user policy. A required deployment can start.', 'PolicyEvaluator.log'),
+            @('UserPolicyCleanup', 'User Policy Agent Cleanup', 'UserSchedule', '041', '', 'PolicyAgent.log'),
+            @('ValidateUserPolicy', 'User Policy Validation', 'UserSchedule', '043', '', 'PolicyAgent.log'),
+            @('ApplicationEvaluation', 'Application Deployment Evaluation', 'Schedule', '121', 'Can start installs.', 'AppIntentEval.log;execmgr.log'),
+            @('UpdateScan', 'Software Updates Scan', 'Schedule', '113', '', 'ScanAgent.log'),
+            @('UpdateEvaluation', 'Software Updates Deployment Evaluation', 'Schedule', '108', 'Can start update installation.', 'UpdatesDeployment.log'),
+            @('HardwareInventory', 'Hardware Inventory', 'Schedule', '001', '', 'InventoryAgent.log'),
+            @('SoftwareInventory', 'Software Inventory', 'Schedule', '002', '', 'InventoryAgent.log'),
+            @('FullSoftwareInventory', 'Full Software Inventory', 'FullInventory', '002', 'Resets the software inventory state. The client sends a full report.', 'InventoryAgent.log'),
+            @('DiscoveryData', 'Discovery Data Record (Heartbeat)', 'Schedule', '003', '', 'InventoryAgent.log'),
+            @('FileCollection', 'File Collection', 'Schedule', '010', 'Uploads files to the site.', 'InventoryAgent.log'),
+            @('IdmifCollection', 'IDMIF Collection', 'Schedule', '011', '', 'InventoryAgent.log'),
+            @('ResetPolicy', 'Policy Reset', 'PolicyReset', '', 'Deletes all local policy. The client can run deployed programs again.', 'PolicyAgent.log'),
+            @('RestartClientService', 'SMS Agent Host Restart', 'ServiceRestart', '', 'Stops client work that is in progress.', 'CcmExec.log'),
+            @('GroupPolicyUpdate', 'Group Policy Update (Computer)', 'GroupPolicy', '', '', ''),
+            @('RestartDevice', 'Device Restart', 'Restart', '', 'Forced restart. Signed-in users lose unsaved work.', ''),
+            @('RepairClient', 'Client Repair', 'Repair', '', 'Repairs the Configuration Manager client. The client is not available during the repair.', 'CcmRepair.log')
         )
         foreach ($arrValue in $arrRow) {
             if ($Name -and $arrValue[0] -ne $Name) {

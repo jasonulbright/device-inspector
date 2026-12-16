@@ -132,10 +132,12 @@ function ConvertTo-DeviceInspectorClientCheckRow {
             $strName = $hashtableRule.Name
             $arrId = @(('{0}.Exists' -f $strName), ('{0}.StartType' -f $strName))
             if ($hashtableRule.Run) { $arrId += ('{0}.Running' -f $strName) }
+            # A description that ends in Service does not say the word twice.
+            $strSubject = $hashtableRule.Text -replace ' Service$', ''
             $arrText = @(
-                ('{0} service exists' -f $hashtableRule.Text)
-                ('{0} start type is {1}' -f $hashtableRule.Text, (@($hashtableRule.Mode | ForEach-Object { $hashtableModeText[$_] }) -join ' or '))
-                ('{0} service runs' -f $hashtableRule.Text)
+                ('{0} Service Exists' -f $strSubject)
+                ('{0} Start Type Is {1}' -f $hashtableRule.Text, (@($hashtableRule.Mode | ForEach-Object { $hashtableModeText[$_] }) -join ' or '))
+                ('{0} Service Runs' -f $strSubject)
             )
             if ($null -eq $Fact.Service) {
                 for ($intIndex = 0; $intIndex -lt $arrId.Count; $intIndex++) {
@@ -160,13 +162,13 @@ function ConvertTo-DeviceInspectorClientCheckRow {
 
         if ($null -eq $Fact.ClientVersion -or [string]::IsNullOrEmpty([string]$Fact.ClientVersion)) {
             # A read that fails does not tell a missing client from a broken WMI.
-            & $scriptBlockRow 'Client.Wmi' 'Client WMI provider answers' 'Unknown' 'root\ccm:SMS_Client gave no version.'
+            & $scriptBlockRow 'Client.Wmi' 'Client WMI Provider Answers' 'Unknown' 'root\ccm:SMS_Client gave no version.'
         } else {
-            & $scriptBlockRow 'Client.Wmi' 'Client WMI provider answers' 'Passed' ('Client version {0}.' -f $Fact.ClientVersion)
+            & $scriptBlockRow 'Client.Wmi' 'Client WMI Provider Answers' 'Passed' ('Client version {0}.' -f $Fact.ClientVersion)
         }
 
-        $strTaskText = 'Client health evaluation task exists'
-        $strRecentText = 'Client health evaluation ran in the past three days'
+        $strTaskText = 'Client Health Evaluation Task Exists'
+        $strRecentText = 'Client Health Evaluation Ran in the Past Three Days'
         switch ([string]$Fact.TaskState) {
             'Unknown' { & $scriptBlockRow 'CcmEval.Task' $strTaskText 'Unknown' 'The scheduled tasks cannot be read.' }
             'Missing' { & $scriptBlockRow 'CcmEval.Task' $strTaskText 'Failed' 'No task runs CcmEval.exe.' }
@@ -191,7 +193,7 @@ function ConvertTo-DeviceInspectorClientCheckRow {
             & $scriptBlockRow 'CcmEval.Recent' $strRecentText 'Unknown' 'No time of a last run was read.'
         }
 
-        $strDiskText = 'More than 1 percent of the system drive is free'
+        $strDiskText = 'More Than 1 Percent of the System Drive Is Free'
         if ($null -eq $Fact.DiskSize -or $null -eq $Fact.DiskFree -or [double]$Fact.DiskSize -le 0) {
             & $scriptBlockRow 'Disk.Free' $strDiskText 'Unknown' 'The system drive cannot be read.'
         } else {

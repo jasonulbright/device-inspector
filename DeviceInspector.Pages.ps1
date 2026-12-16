@@ -81,6 +81,7 @@ function Get-PageMenuItem {
 
 # What each page has read, and for which device. A page of another device is cleared at the next inspection.
 $script:PageData = @{}
+$script:PageComputer = ''
 $script:PendingLogName = ''
 
 function Get-PageData {
@@ -313,7 +314,7 @@ function Invoke-ServiceChange {
     $warnings = @(Get-DeviceInspectorServiceWarning -Name $names -Operation $Operation | Where-Object { $_ })
     $message = $text + $nl + $nl + $lines
     if ($warnings.Count -gt 0) { $message += $nl + $nl + ($warnings -join $nl) }
-    Invoke-DeviceAction -Name $title -Function $function -Parameters $parameters -Message $message -Detail @('Services: {0}.' -f ($names -join ', ')) -AfterRun $after
+    Invoke-DeviceAction -Name $title -Function $function -Parameters $parameters -Message $message -Detail @('Services: {0}.' -f ($names -join ', ')) -Context @{ AlwaysRefresh = $true } -AfterRun $after
 }
 
 $btnServicesRefresh.Add_Click({ Invoke-ServiceList })
@@ -464,7 +465,7 @@ function Invoke-ClientActionRun {
     $message = 'The tool runs this action on the device: {0}.' -f $action.Title
     if ($action.Warning) { $message += [Environment]::NewLine + [Environment]::NewLine + $action.Warning }
     Invoke-DeviceAction -Name ([string]$action.Title) -Function 'Invoke-DeviceInspectorClientAction' -Parameters @{ Name = [string]$action.Name } `
-        -Message $message -AfterRun { param($r, $ctx) Update-ActionHistory }
+        -Message $message -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) Update-ActionHistory }
 }
 
 function Open-ClientActionLog {
@@ -533,7 +534,7 @@ function Invoke-ProcessStop {
     Invoke-DeviceAction -Name 'Stop process' -Function 'Invoke-DeviceInspectorProcessStop' `
         -Parameters @{ ProcessId = [long]$row.ProcessId; Name = [string]$row.Name; StartedAt = [string]$row.StartedAt } `
         -Message $message -Detail @('Process: {0}, ID {1}.' -f $row.Name, $row.ProcessId) `
-        -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Processes') { Invoke-ProcessList } }
+        -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Processes') { Invoke-ProcessList } }
 }
 
 function Invoke-ProcessStart {
@@ -542,7 +543,7 @@ function Invoke-ProcessStart {
     $message = 'The tool starts this command line on the device as your account. The program has no window on the desktop of the device.' + [Environment]::NewLine + [Environment]::NewLine + $command
     Invoke-DeviceAction -Name 'Start process' -Function 'Invoke-DeviceInspectorProcessStart' -Parameters @{ CommandLine = $command } `
         -Message $message -Detail @('Command line: {0}' -f $command) `
-        -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Processes') { Invoke-ProcessList } }
+        -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Processes') { Invoke-ProcessList } }
 }
 
 $btnProcessRefresh.Add_Click({ Invoke-ProcessList })
@@ -579,7 +580,8 @@ function Show-BaselineList {
     if (-not $list) { return }
     $rows = @(Select-DeviceInspectorBaseline -Baseline @($list.Baselines) -Filter ([string]$txtBaselineFilter.Text))
     $gridBaselines.ItemsSource = $rows
-    $gridBaselineItems.ItemsSource = @()
+    # A kept selection raises no event, so the items are set here.
+    Show-BaselineItem
     $txtBaselineSummary.Text = ('{0}: {1} baselines, {2} compliant, {3} non-compliant, {4} other.' -f $list.ComputerName, $list.Total, $list.Compliant, $list.NonCompliant, $list.Other)
 }
 
@@ -620,11 +622,11 @@ function Invoke-BaselineEvaluation {
     $rows = @($gridBaselines.SelectedItems)
     if ($rows.Count -eq 0 -or -not (Get-PageData -Key 'Baselines')) { Add-LogLine 'Evaluate baselines: select a row of the inspected device.'; return }
     $nl = [Environment]::NewLine
-    $message = 'The client on the device evaluates these baselines now. A baseline with remediation can change the device.' + $nl + $nl + (($rows | ForEach-Object { '{0}, version {1}' -f $_.DisplayName, $_.Version }) -join $nl)
+    $message = 'The client on the device evaluates these baselines now. A baseline with remediation can change the device.' + $nl + $nl + (($rows | ForEach-Object { '{0}, version {1}, device target {2}' -f $_.DisplayName, $_.Version, $_.MachineText }) -join $nl)
     Invoke-DeviceAction -Name 'Evaluate compliance baselines' -Function 'Invoke-DeviceInspectorBaselineEvaluation' `
-        -Parameters @{ Name = [string[]]@($rows | ForEach-Object { [string]$_.Name }) } -Message $message `
+        -Parameters @{ Baseline = [object[]]@($rows | ForEach-Object { [pscustomobject]@{ Name = [string]$_.Name; Version = [string]$_.Version; IsMachineTarget = [bool]$_.IsMachineTarget } }) } -Message $message `
         -Detail @('Baselines: {0}.' -f (@($rows | ForEach-Object { [string]$_.DisplayName }) -join ', ')) `
-        -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Baselines') { Invoke-BaselineList } }
+        -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Baselines') { Invoke-BaselineList } }
 }
 
 $btnBaselineRefresh.Add_Click({ Invoke-BaselineList })
@@ -722,7 +724,7 @@ function Invoke-AgentSettingChange {
         -Parameters @{ Name = [string]$row.ChangeName; Value = [string]$answer.Value; RestartAgent = [bool]$answer.Checked } `
         -Message ('The tool writes this value on the device.{0}{0}{1}: {2}{3}' -f [Environment]::NewLine, $row.Name, $answer.Value, $(if ($answer.Checked) { [Environment]::NewLine + 'Then it restarts the SMS Agent Host service.' } else { '' })) `
         -Detail @('Agent setting {0}: {1}' -f $row.ChangeName, $answer.Value) `
-        -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Device Details') { $cboFactsShow.SelectedIndex = 2; Invoke-FactRead } }
+        -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Device Details') { $cboFactsShow.SelectedIndex = 2; Invoke-FactRead } }
 }
 
 $btnFactsRefresh.Add_Click({ Invoke-FactRead })
@@ -817,6 +819,7 @@ function Clear-DeploymentView {
 }
 
 $script:DeploymentReadKind = ''
+$script:DeploymentFailText = 'The deployments were not listed. Check that the device is on, that WinRM is on and that the client is installed. The log file has the reason.'
 function Invoke-DeploymentList {
     $kind = Get-DeploymentKind
     $script:DeploymentReadKind = $kind
@@ -839,10 +842,11 @@ function Invoke-DeploymentList {
             }
         }
         $note = Write-PageProblem -Label 'Deployments' -Result $list
+        if ($rows.Count -eq 0 -and $note) { Clear-DeploymentView -Message $script:DeploymentFailText; return }
         Set-PageData -Key ('Deployments' + $script:DeploymentReadKind) -Data @{ Rows = $rows; Note = $note }
         Show-DeploymentList
         Add-LogLine ('Deployments: {0} rows of the kind {1} on {2}.' -f $rows.Count, $script:DeploymentReadKind, (Get-ActionTargetName))
-    } -OnFail { Clear-DeploymentView -Message 'The deployments were not listed. Check that the device is on, that WinRM is on and that the client is installed. The log file has the reason.' }
+    } -OnFail { Clear-DeploymentView -Message $script:DeploymentFailText }
 }
 
 $script:DeploymentAfterRun = { param($r, $ctx) if (Test-PageShown -View 'Deployments') { Invoke-DeploymentList } }
@@ -861,7 +865,7 @@ function Invoke-ApplicationDeploymentAction {
     Invoke-DeviceAction -Name ('{0} deployed applications' -f $Operation) -Function 'Invoke-DeviceInspectorDeploymentAction' `
         -Parameters @{ Operation = $Operation; ApplicationId = [string[]]@($rows | ForEach-Object { [string]$_.Id }) } `
         -Message ('The client on the device {0} these applications. The device can restart, as the deployment sets.{1}{1}{2}' -f $verb, $nl, $list) `
-        -Detail @('Applications: {0}.' -f (@($rows | ForEach-Object { [string]$_.Name }) -join ', ')) -AfterRun $script:DeploymentAfterRun
+        -Detail @('Applications: {0}.' -f (@($rows | ForEach-Object { [string]$_.Name }) -join ', ')) -Context @{ AlwaysRefresh = $true } -AfterRun $script:DeploymentAfterRun
 }
 
 # The reason why a program action cannot start for this row, or an empty string.
@@ -882,7 +886,7 @@ function Invoke-ProgramRerun {
     Invoke-DeviceAction -Name 'Run deployment again' -Function 'Invoke-DeviceInspectorProgramRerun' `
         -Parameters @{ PackageId = [string]$row.PackageID; ProgramId = [string]$row.ProgramID } `
         -Message ('The client on the device runs this deployment again. The program can change the device and restart it.{0}{0}{1} ({2}, {3})' -f [Environment]::NewLine, $row.Name, $row.PackageID, $row.ProgramID) `
-        -Detail @('Deployment: {0}, package {1}, program {2}.' -f $row.Name, $row.PackageID, $row.ProgramID) -AfterRun $script:DeploymentAfterRun
+        -Detail @('Deployment: {0}, package {1}, program {2}.' -f $row.Name, $row.PackageID, $row.ProgramID) -Context @{ AlwaysRefresh = $true } -AfterRun $script:DeploymentAfterRun
 }
 
 function Invoke-ProgramPolicyChange {
@@ -896,7 +900,7 @@ function Invoke-ProgramPolicyChange {
     Invoke-DeviceAction -Name 'Change deployment policy value' -Function 'Set-DeviceInspectorDeploymentPolicyValue' `
         -Parameters @{ AdvertisementId = [string]$row.AdvertisementID; PackageId = [string]$row.PackageID; ProgramId = [string]$row.ProgramID; PropertyName = [string]$answer.Choice; Value = [string]$answer.Value } `
         -Message ('The tool writes this value in the local policy of the deployment on the device. The next machine policy from the site replaces it.{0}{0}{1}{0}{2}: {3}' -f [Environment]::NewLine, $row.Name, $answer.Choice, $answer.Value) `
-        -Detail @('Deployment {0}: {1} = {2}' -f $row.AdvertisementID, $answer.Choice, $answer.Value) -AfterRun $script:DeploymentAfterRun
+        -Detail @('Deployment {0}: {1} = {2}' -f $row.AdvertisementID, $answer.Choice, $answer.Value) -Context @{ AlwaysRefresh = $true } -AfterRun $script:DeploymentAfterRun
 }
 
 function Invoke-ApplicationCycle {
@@ -975,8 +979,10 @@ foreach ($pair in @(@{ Parent = $menuAppItems.menuAppLogs }, @{ Parent = $menuPr
 # A page shows one device. The inspection of another device clears it.
 function Clear-PageView {
     param([Parameter(Mandatory)][string]$ComputerName)
-    $old = @($script:PageData.Values | Where-Object { $_.Computer -ne $ComputerName })
-    if ($old.Count -gt 0) {
+    # The device name decides, not the page data: a failed read leaves a text and no data.
+    if ($script:PageComputer -ne $ComputerName) {
+        $script:PageComputer = $ComputerName
+        $script:PendingLogName = ''
         Clear-ServiceView
         Clear-HealthView
         Clear-ProcessView
