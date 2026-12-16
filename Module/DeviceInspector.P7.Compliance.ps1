@@ -42,8 +42,8 @@ $script:scriptBlockBaselineRead = {
 }
 
 # Runs on the device. Asks the client to evaluate the named baselines, then waits for
-# the result. The client can run a remediation script during an evaluation when the
-# deployment allows it, so this is a change of the device.
+# the result. The evaluation runs the scripts of the configuration items on the
+# device, so it counts as a change.
 $script:scriptBlockBaselineEvaluation = {
     param (
         [Parameter(Mandatory = $true)][bool]$DryRun,
@@ -101,7 +101,7 @@ $script:scriptBlockBaselineEvaluation = {
         }
     }
     if ($listTarget.Count -eq 0) {
-        return (& $scriptBlockEnd $false 'Nothing to evaluate: the client has none of these baselines. Read the list again.')
+        return (& $scriptBlockEnd $false 'Nothing to evaluate: the client has none of these baselines. List the baselines again.')
     }
 
     if ($DryRun) {
@@ -564,11 +564,12 @@ function Invoke-DeviceInspectorBaselineEvaluation {
     #
     # .DESCRIPTION
     # Runs on the device over WinRM and calls SMS_DesiredConfiguration.TriggerEvaluation
-    # for each baseline with the Name, Version and IsMachineTarget of the client. The
-    # function does not ask for remediation; what the client remediates during an
-    # evaluation follows the deployment. It then reads the baselines until each one is
-    # idle again, or until the time is over. With DryRun it lists the baselines that
-    # it would evaluate and changes nothing.
+    # for each baseline with the Name, Version and IsMachineTarget of the client. It
+    # does not set IsEnforced. In the lab, an evaluation started this way did not run
+    # the remediation script of a deployment that has remediation on. Treat the call
+    # as a change all the same: the client decides what it runs. The function then
+    # reads the baselines until each one is idle again, or until the time is over.
+    # With DryRun it lists the baselines that it would evaluate and changes nothing.
     #
     # .PARAMETER ComputerName
     # The device name.
