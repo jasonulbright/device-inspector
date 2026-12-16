@@ -21,6 +21,13 @@ BeforeAll {
             param ($Needed, $Needs)
             [pscustomobject]@{ Antecedent = [pscustomobject]@{ Name = $Needed }; Dependent = [pscustomobject]@{ Name = $Needs } }
         }
+        # A function comes before the program, so no test runs sc.exe.
+        function script:sc.exe {
+            $script:listCall.Add($args -join ' ')
+            $script:objTarget.StartMode = 'Auto'
+            $script:objTarget.DelayedAutoStart = $true
+            $global:LASTEXITCODE = 0
+        }
         # A CimInstance parameter does not take a test object, so this function replaces the cmdlet.
         function script:Invoke-CimMethod {
             param ($InputObject, $MethodName)
@@ -102,23 +109,29 @@ Describe 'Get-DeviceInspectorService' {
     }
 
     It 'returns every service sorted by display name' {
-        $objResult = Get-DeviceInspectorService -ComputerName 'WS01'
-        $objResult.Succeeded | Should -BeTrue
-        $objResult.Services.Name | Should -Be @('Spooler', 'CcmExec')
-        $objResult.Summary | Should -Be 'Services: 2. Running: 1.'
+        InModuleScope DeviceInspectorCommon {
+            $objResult = Get-DeviceInspectorService -ComputerName 'WS01'
+            $objResult.Succeeded | Should -BeTrue
+            $objResult.Services.Name | Should -Be @('Spooler', 'CcmExec')
+            $objResult.Summary | Should -Be 'Services: 2. Running: 1.'
+        }
     }
 
     It 'returns the named or the client related services' {
-        (Get-DeviceInspectorService -ComputerName 'WS01' -Name 'spooler').Services.Name | Should -Be 'Spooler'
-        (Get-DeviceInspectorService -ComputerName 'WS01' -ClientRelatedOnly).Services.Name | Should -Be 'CcmExec'
+        InModuleScope DeviceInspectorCommon {
+            (Get-DeviceInspectorService -ComputerName 'WS01' -Name 'spooler').Services.Name | Should -Be 'Spooler'
+            (Get-DeviceInspectorService -ComputerName 'WS01' -ClientRelatedOnly).Services.Name | Should -Be 'CcmExec'
+        }
     }
 
     It 'returns a failed result and does not throw when the device does not answer' {
         Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { throw 'WinRM cannot complete the operation.' }
-        $objResult = Get-DeviceInspectorService -ComputerName 'WS01'
-        $objResult.Succeeded | Should -BeFalse
-        $objResult.Summary | Should -Not -Match 'WinRM cannot'
-        $objResult.Detail | Should -Be 'WinRM cannot complete the operation.'
+        InModuleScope DeviceInspectorCommon {
+            $objResult = Get-DeviceInspectorService -ComputerName 'WS01'
+            $objResult.Succeeded | Should -BeFalse
+            $objResult.Summary | Should -Not -Match 'WinRM cannot'
+            $objResult.Detail | Should -Be 'WinRM cannot complete the operation.'
+        }
     }
 }
 
@@ -235,12 +248,6 @@ Describe 'Start type change on the device' {
             $script:objTarget = New-TestService 'Test' -StartMode 'Manual'
             $script:listCall = New-Object -TypeName 'System.Collections.Generic.List[string]'
             Mock Get-CimInstance { $script:objTarget, (New-TestService 'WinRM') }
-            Mock sc.exe {
-                $script:listCall.Add($args -join ' ')
-                $script:objTarget.StartMode = 'Auto'
-                $script:objTarget.DelayedAutoStart = $true
-                $global:LASTEXITCODE = 0
-            }
         }
     }
 
@@ -249,7 +256,7 @@ Describe 'Start type change on the device' {
             $objRaw = & $script:scriptBlockServiceStartType $true @('Test') 'Disabled'
             $objRaw.Succeeded | Should -BeTrue
             $objRaw.Steps | Should -Be 'Dry run: would change the start type of Test from Manual to Disabled.'
-            Should -Invoke sc.exe -Times 0 -Exactly
+            $script:listCall.Count | Should -Be 0
         }
     }
 
@@ -272,7 +279,7 @@ Describe 'Start type change on the device' {
     It 'does not disable WinRM' {
         InModuleScope DeviceInspectorCommon {
             (& $script:scriptBlockServiceStartType $false @('WinRM') 'Disabled').Succeeded | Should -BeFalse
-            Should -Invoke sc.exe -Times 0 -Exactly
+            $script:listCall.Count | Should -Be 0
         }
     }
 }
