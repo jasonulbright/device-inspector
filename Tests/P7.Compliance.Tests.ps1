@@ -11,6 +11,12 @@ BeforeAll {
     $script:strFeatureFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P7.Compliance.ps1'
     $objModule = Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force -PassThru
     . $objModule { . $args[0] } $script:strFeatureFile
+    # The module does not export these names until its manifest lists them. The copies
+    # keep the module as their scope, so the module mocks still apply.
+    foreach ($strName in 'Get-DeviceInspectorBaselineList', 'Select-DeviceInspectorBaseline', 'ConvertFrom-DeviceInspectorComplianceReport', 'ConvertTo-DeviceInspectorBaselineJson', 'Invoke-DeviceInspectorBaselineEvaluation') {
+        $objCommand = & $objModule { Get-Command -Name $args[0] -CommandType Function } $strName
+        Set-Item -Path ('function:script:{0}' -f $strName) -Value $objCommand.ScriptBlock
+    }
 
     # The form of a report that the client of a lab device gave, cut to the parts
     # that the parser reads.
