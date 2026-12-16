@@ -5,13 +5,13 @@
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4)](#requirements)
 [![License](https://img.shields.io/github/license/jasonulbright/device-inspector)](LICENSE)
 
-View the operating system, client health, discovery data, hardware inventory, installed applications, updates, collections and deployments of one device in one window. The data comes from a Configuration Manager site and from the device itself. Export the result as JSON or as an HTML report. The inspection is read only. Actions, such as the Machine Policy Retrieval & Evaluation Cycle, run only when **Enable Actions** is on, after a confirmation with a dry run, and each one goes to an action log.
+View the operating system, client health, discovery data, hardware inventory, installed applications, deployments, updates, collections, baselines, services and processes of one device in one window. The data comes from a Configuration Manager site and from the device itself. Export the result as JSON or as an HTML report. The inspection is read only. Actions, such as the Machine Policy Retrieval & Evaluation Cycle, run only when **Enable Actions** is on, after a confirmation with a dry run, and each one goes to an action log.
 
 ![Device Inspector](docs/images/device-panel.png)
 
 ## User guide
 
-The user guide is in [docs/index.md](docs/index.md). It has one page for each part of the window, a settings page, the command line, reference pages and troubleshooting. Every image in it is a capture of the running window.
+The user guide is in [docs/index.md](docs/index.md). It has one page for each part of the window, a settings page, the command line, reference pages and troubleshooting. Every image in it is a capture of the running window. The module also holds functions for tasks that have no page in the window: see [Module functions](docs/reference/module-functions.md).
 
 ## Features
 
@@ -23,7 +23,7 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 - Lists the collections of the device and the deployments that target them.
 - Keeps going when one part fails. A part that fails (a device that is off, a device the site does not know) is listed under Problems. The other parts still run.
 - Exports the inspection as JSON or as a self-contained HTML report.
-- Read only. The tool reads the site with ConfigurationManager cmdlets (and `SELECT` queries through `Invoke-CMWmiQuery` where no cmdlet exists) and reads the device with one remote script block. The inspection never changes the site or the device. A test checks the inspection code and the window script for state-changing commands.
+- The inspection is read only. The tool reads the site with ConfigurationManager cmdlets (and `SELECT` queries through `Invoke-CMWmiQuery` where no cmdlet exists) and reads the device with one remote script block. The inspection never changes the site or the device. A test checks the inspection code and the window script for state-changing commands.
 - Actions behind a switch. **Enable Actions** is off at each start. Each action asks for a confirmation that shows the device count, offers a dry run, and writes to the action log with an action ID. An action on a device runs in the background, so you can work on other devices; a device runs one action at a time. See [docs/core/actions.md](docs/core/actions.md).
 - Dark and light themes with a runtime toggle, like the other tools of the AppPackager Suite.
 
@@ -61,8 +61,8 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 - **Logs** -- the client logs of the device, read over WinRM, with the text of each error code.
 - **Cache** -- the content in the client cache of the device, with a delete of one item behind **Enable Actions**.
 - **Problems** -- the parts that failed.
-- **Device Details** -- hardware, client events, client agent settings, power settings and collection variables, read one part at a time.
-- **Deployments** -- application, package and task sequence deployments of the client and the installed software details, with install, uninstall, repair, cancel, run again and policy changes behind **Enable Actions**.
+- **Device Details** -- hardware, client events, client agent settings, power settings and collection variables, one part at a time, with a change of some client agent settings behind **Enable Actions**.
+- **Deployments** -- application, package and task sequence deployments of the client and the installed software details, with install, uninstall, repair, cancel, run again, evaluation and policy changes behind **Enable Actions**.
 - **Baselines** -- compliance baselines and their configuration items, with an evaluation behind **Enable Actions**.
 - **Services** -- the Windows services of the device, with start, stop, restart and startup type behind **Enable Actions**.
 - **Processes** -- the processes with their owner, with stop and start behind **Enable Actions**.
@@ -77,7 +77,7 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 
 ![Problems](docs/images/problems-unreachable.png)
 
-The right-click menus of the Applications, Updates and Collections grids are in place for later actions. They are disabled. See [docs/core/actions.md](docs/core/actions.md).
+The right-click menus of the Applications, Updates and Collections grids hold the actions. They are off until you turn on **Enable Actions**. See [docs/core/actions.md](docs/core/actions.md).
 
 ## Command line
 
@@ -124,6 +124,7 @@ The script runs PSScriptAnalyzer with the shared settings, then the Pester tests
 ```
 device-inspector/
 +- start-deviceinspector.ps1         # WPF shell
++- DeviceInspector.Pages.ps1         # Pages for services, health, client actions, processes, baselines, details, deployments
 +- MainWindow.xaml                   # Main window layout
 +- Invoke-DeviceInspector.ps1        # Command line entry point
 +- Invoke-Checks.ps1                 # Linter and tests
@@ -131,7 +132,10 @@ device-inspector/
 |  \- SuiteCommon/                   # Vendored shared core: logging, settings, theme, dialogs
 +- Module/
 |  +- DeviceInspectorCommon.psd1     # Module manifest
-|  \- DeviceInspectorCommon.psm1     # Inspection logic and window support
+|  +- DeviceInspectorCommon.psm1     # Inspection logic and window support
+|  \- DeviceInspector*.ps1           # Actions and the functions of each area
++- PackTools/                        # Write, check and install an action pack
++- Scripts/                          # Scripts that come with the tool
 +- Tests/                            # Pester 5 tests
 +- tools/guide-capture/              # Capture scripts for the guide images (see docs/index.md)
 +- docs/reference/read-only-design.md          # Scope, read-only design, limits

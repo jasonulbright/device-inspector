@@ -6,58 +6,36 @@ All notable changes to Device Inspector are documented in this file.
 
 ### Added
 
-- Pages for services, health, client actions, processes, compliance baselines, device details and deployments, with their menus. Each change asks for a confirmation and offers a dry run, behind Enable Actions.
-- Services page: list, filter and change the services of the device.
-- Health page: the client health report, the client checks and the client components. It repairs nothing.
-- Client Actions page: start a client action and see the action history of the device.
-- Processes page: list the processes, stop one and start a command line.
-- Baselines page: list the compliance baselines, see the configuration items and evaluate.
-- Device Details page: hardware, client events, client agent settings, power settings and collection variables.
-- Deployments page: application, package and task sequence deployments and the installed software details.
-- Logs panel: list the client logs of the inspected device and read the last lines of one log, with the type, the component and the text of each error code. It reads only.
-- Cache panel: list the content in the client cache of the inspected device, with the cache location and size.
-- Delete from Cache, behind Enable Actions: delete one cache item through the client, never forced. Content that persists in the cache or is in use is not deleted.
-- Module functions for Windows services: list them, start, stop, restart and set the start type, with a dry run.
-- Module functions for client actions: policy, inventory, software update cycles, policy reset, restarts, gpupdate for the computer and client repair, with a dry run and the action history of a device.
-- Module functions for processes: list, stop and start, with a dry run. A critical Windows process is not stopped.
-- Module functions for compliance baselines: list, read the report and start an evaluation.
-- Module functions for device data: the hardware of the device, client events, power settings, collection variable names, and read and change of client agent settings.
-- Module functions for deployments: list the deployed applications and programs, install, uninstall, repair or cancel an application, run a program again and start an application evaluation.
-- Module functions for client health: the report of the client health check, the installed components and read-only client checks.
-- Module functions for WinRM: test it, turn it on over DCOM on a device that has none, and put the earlier state back.
-- Module functions for applications of a user: list them, install or uninstall as the signed-in user, and send or take back an application request.
-- Module functions for remote control: find the viewer, read the policy of the device and start the viewer, with a dry run.
-- Module functions for the execution history: list the entries, delete entries and put deleted entries back.
-- Module function for the group policy result of a device as an HTML report.
-- Module function for the resource record that the site holds for a device.
-- Module functions for the status messages of a device.
-- Module functions for WMI: browse namespaces, classes and instances, and run named queries. A class of the Windows Installer provider, such as Win32_Product, is not read, because a read of it can repair installed products.
-- Module functions for software updates: list, install the selected, required or mandatory updates, wait, read the update status and open a remote console.
-- Module functions for maintenance windows: list them with a calendar, create and delete a local window and put a deleted window back. A delete that leaves no window, and a restore of a window that is open, give a warning.
-- Module functions for client maintenance: run the client schedules, reset single client states, disconnect or sign out users and shut the device down, with a dry run.
-- Module functions for repairs: the WMI repository, the client namespace, the message queue, the client certificate and the DCOM permissions, and client install and uninstall.
-- Module functions for collections and devices: list collections and members, add or remove a list of devices, find a device, mark it for reimage and delete the device in the site.
-- Module functions for scripts: saved scripts, script libraries with the signing rules, and a run on one or several devices. A set of scripts comes with the tool.
-- Module functions for the action catalog and action packs that the machine policy trusts, with three tools in PackTools to write, check and install a pack.
-- Module functions for admin tools: start a tool for a device and open its folders.
-- Module functions for the workstation report: read it and write it as HTML or text.
-- Module functions to watch the client events of a device and to read the policy of a download event.
-- Module functions for Microsoft Defender Antivirus: state, scan and real-time protection.
-- Module functions for the RuckZuck software catalog and for the update check and update of the tool.
-- Module functions for the start of the application: the command line with no account argument, the connection warnings, the window title and ping.
-- Module functions for the settings: WinRM port and SSL, theme, script signer trust, recent devices, pinned pages, page search, site, first setup and log retention.
-- Module functions for the connection: a probe of the device and its client, a dossier with the computer, BIOS, disk, BitLocker and network data, and a share session with a given account.
-- Module functions for the About page, the prerequisites and the project pages.
-- Module functions that add Device Inspector to the device menus of the Configuration Manager console and remove it.
-
-### Changed
-
-- The agent setting change restarts the SMS Agent Host service with the same code as the service restart.
+- Add pages for services, processes, client health, client actions, baselines, device details, deployments.
+- Start, stop and restart services, and change their startup type.
+- List processes with their owner, stop one, or start a command line.
+- View the client health report, client checks and client components.
+- Start client actions, and view the action history of a device.
+- List configuration baselines with their configuration items, and evaluate them.
+- View hardware, client events, power settings and collection variables.
+- Change some client agent settings.
+- Install, uninstall, repair, cancel and rerun deployments, and change policy values.
+- View client logs with the text of each error code.
+- View the client cache, and delete one item.
+- Add a dry run to each new change in the window.
+- Add functions to turn on WinRM over DCOM and restore it.
+- Add functions for applications that are available to a signed-in user.
+- Add functions to start the Remote Control viewer.
+- Add functions for execution history, Group Policy results and resource records.
+- Add functions for status messages and WMI browsing.
+- Add functions for software updates and maintenance windows.
+- Add functions for client maintenance, repair, installation and removal.
+- Add functions for collection membership, device search and device deletion.
+- Add functions for script libraries, an action catalog and action packs.
+- Add functions for admin tools, workstation reports and client event monitoring.
+- Add functions for Microsoft Defender Antivirus, a software catalog and tool updates.
+- Add functions for settings and connection tests.
+- Document the new pages and functions in the user guide.
 
 ### Fixed
 
-- The maintenance window times, the update deadlines and the application evaluation times of a device that is not at UTC are now correct, also in the module functions for deployments, software updates and the WMI browser. They showed the local clock time of the device as UTC, so the update verdict could call a future deadline passed, or a closed maintenance window open.
-- The text in the Problems view is readable in the dark theme.
+- Show correct maintenance window, deadline and evaluation times for devices outside UTC.
+- Make the Problems view readable in the dark theme.
 
 ## [2026.12.14.0028] - 2026-12-14
 
