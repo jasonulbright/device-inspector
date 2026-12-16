@@ -6,12 +6,19 @@ param ()
 # The catalog, the parameters and the run. No test reaches a device: the remote run is mocked.
 # Local pack actions run in a real child process on the test computer and only return text.
 
-BeforeAll {
-    $script:strRepo = Split-Path -Path $PSScriptRoot -Parent
-    foreach ($strFile in 'DeviceInspectorActions.ps1', 'DeviceInspector.P23.PackTrust.ps1', 'DeviceInspector.P23.Pack.ps1', 'DeviceInspector.P23.Parameters.ps1', 'DeviceInspector.P23.Catalog.ps1') {
-        . (Join-Path -Path $script:strRepo -ChildPath ('Module\' + $strFile))
-    }
+BeforeDiscovery {
+    $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
+    Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
+}
 
+AfterAll {
+    Remove-Module -Name DeviceInspectorCommon -Force -ErrorAction SilentlyContinue
+}
+
+# The tests call private functions and mock calls inside the module.
+InModuleScope -ModuleName DeviceInspectorCommon {
+
+BeforeAll {
     $script:strRoot = Join-Path -Path $TestDrive -ChildPath 'pack'
     $null = New-Item -ItemType Directory -Path (Join-Path -Path $script:strRoot -ChildPath 'actions') -Force
     $scriptBlockWrite = { param($Name, $Text) Set-Content -LiteralPath (Join-Path -Path $script:strRoot -ChildPath $Name) -Value $Text -Encoding UTF8 }
@@ -217,4 +224,6 @@ Describe 'Parameters' {
         @($objForm.Fields | Where-Object Browse).Name | Should -Be 'F'
         ($objForm.Fields | Where-Object Name -EQ 'T').Label | Should -Be 'T (required)'
     }
+}
+
 }

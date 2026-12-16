@@ -45,6 +45,9 @@ function Test-DeviceInspectorParameterValue {
     #
     # .OUTPUTS
     # [pscustomobject] Valid, Values (hashtable), Errors (one line for each problem).
+    #
+    # .EXAMPLE
+    # Test-DeviceInspectorParameterValue -Definition $objAction.Parameters -Value @{ Text = 'a' }
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -120,6 +123,9 @@ function Test-DeviceInspectorParameterValue {
 function Get-DeviceInspectorParameterForm {
     # .SYNOPSIS
     # Returns what the parameter dialog of an action shows.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorParameterForm -Action $objAction -ComputerName 'WS01'
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (

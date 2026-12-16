@@ -51,20 +51,20 @@ Describe 'P20 schedule' {
         Mock -ModuleName DeviceInspectorCommon Invoke-CimMethod { [pscustomobject]@{ ReturnValue = $null } }
     }
     It 'does not trigger in a dry run' {
-        (Invoke-TestBlock -BlockName 'scriptBlockP20Schedule' -ArgumentList @($true, '{X}', 'Title')).Succeeded | Should -BeTrue
+        (Invoke-TestBlock -BlockName 'scriptBlockMachineSchedule' -ArgumentList @($true, '{X}', 'Title', $false, $false)).Succeeded | Should -BeTrue
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 0 -Exactly
     }
     It 'triggers once' {
-        (Invoke-TestBlock -BlockName 'scriptBlockP20Schedule' -ArgumentList @($false, '{X}', 'Title')).Succeeded | Should -BeTrue
+        (Invoke-TestBlock -BlockName 'scriptBlockMachineSchedule' -ArgumentList @($false, '{X}', 'Title', $false, $false)).Succeeded | Should -BeTrue
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 1 -Exactly
     }
     It 'reports a failed return value' {
         Mock -ModuleName DeviceInspectorCommon Invoke-CimMethod { [pscustomobject]@{ ReturnValue = 5 } }
-        (Invoke-TestBlock -BlockName 'scriptBlockP20Schedule' -ArgumentList @($false, '{X}', 'Title')).Succeeded | Should -BeFalse
+        (Invoke-TestBlock -BlockName 'scriptBlockMachineSchedule' -ArgumentList @($false, '{X}', 'Title', $false, $false)).Succeeded | Should -BeFalse
     }
     It 'says when the client does not have the schedule' {
         Mock -ModuleName DeviceInspectorCommon Invoke-CimMethod { $objError = New-Object -TypeName 'System.Exception' -ArgumentList 'x'; $objError | Add-Member -NotePropertyName NativeErrorCode -NotePropertyValue 'NotFound'; throw $objError }
-        (Invoke-TestBlock -BlockName 'scriptBlockP20Schedule' -ArgumentList @($false, '{X}', 'Title')).Summary | Should -Match 'does not have the schedule'
+        (Invoke-TestBlock -BlockName 'scriptBlockMachineSchedule' -ArgumentList @($false, '{X}', 'Title', $false, $false)).Summary | Should -Match 'does not have the schedule'
     }
 }
 

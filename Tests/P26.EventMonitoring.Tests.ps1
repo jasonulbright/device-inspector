@@ -7,8 +7,6 @@ param ()
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    # The module does not load the file yet, so load it into the module scope.
-    . (Get-Module -Name DeviceInspectorCommon) { param($strPath) . $strPath } (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P26.EventMonitoring.ps1')
 
     function New-FakeWatch {
         [pscustomobject]@{ SourceIdentifier = 'P26.Test.{0}' -f [guid]::NewGuid().ToString('N'); CimSession = 'session'; IsActive = $true }

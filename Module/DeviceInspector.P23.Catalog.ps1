@@ -280,6 +280,9 @@ function Get-DeviceInspectorActionCatalog {
 function Get-DeviceInspectorPackSetting {
     # .SYNOPSIS
     # Returns the settings of the first trusted pack, or the defaults when no pack is trusted.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorPackSetting
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param ([Parameter()][string]$PackRoot)
@@ -292,6 +295,9 @@ function Get-DeviceInspectorPackSetting {
 function Get-DeviceInspectorActionConfirmText {
     # .SYNOPSIS
     # Returns the confirmation question of an action, or an empty text for the level none.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorActionConfirmText -Action $objAction -ComputerName 'WS01'
     [CmdletBinding()]
     [OutputType([string])]
     param (
@@ -311,6 +317,9 @@ function Get-DeviceInspectorActionConfirmText {
 function Get-DeviceInspectorActionHistory {
     # .SYNOPSIS
     # Returns the last 5 catalog runs of this session, newest first.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorActionHistory
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param ()
@@ -333,9 +342,7 @@ function Protect-DeviceInspectorPackText {
         $strPassword = $Credential.GetNetworkCredential().Password
         if ($strPassword) { $strText = $strText.Replace($strPassword, '***') }
     }
-    $strText = [regex]::Replace($strText, '(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|\z)', '***')
-    $strText = [regex]::Replace($strText, '(?i)\b((?:password|passwd|pwd|secret|client_secret|api[_-]?key|access[_-]?key|token)["'']?\s*[:=]\s*)("[^"\r\n]*"|''[^''\r\n]*''|[^\s;,&]+)', '${1}***')
-    [regex]::Replace($strText, '(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}', '${1} ***')
+    Protect-DeviceInspectorScriptText -Text $strText
 }
 
 # The fixed text of the child process. It reads one request from standard input, runs the

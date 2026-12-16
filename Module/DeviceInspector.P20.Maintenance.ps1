@@ -3,47 +3,14 @@ Set-StrictMode -Version Latest
 # Client maintenance: the maintenance schedules of the client (Z-068 to Z-084), the
 # resets of single client states (Z-085 to Z-090) and the session and power actions
 # (Z-273, Z-274, Z-276). The device restart (Z-275) and the client repair (Z-256) are
-# client actions of their own and are not repeated here. The file is dot-sourced in the
-# module scope after DeviceInspectorActions.ps1 and DeviceInspector.P20.Guard.ps1.
+# client actions of their own and are not repeated here. A schedule runs with the trigger
+# block of DeviceInspector.P5.ClientActions.ps1. The file is dot-sourced in the module
+# scope after DeviceInspectorActions.ps1 and DeviceInspector.P20.Guard.ps1.
 #
 # Every change block takes the dry run as the first argument. A reset acts only when the
 # state that it resets is there, and reads the state again after the change.
 
 #region Remote script blocks
-
-# Triggers one schedule with SMS_Client.TriggerSchedule.
-$script:scriptBlockP20Schedule = {
-    param (
-        [Parameter(Mandatory = $true)][bool]$DryRun,
-        [Parameter(Mandatory = $true)][string]$ScheduleId,
-        [Parameter(Mandatory = $true)][string]$Title
-    )
-
-    $ErrorActionPreference = 'Stop'
-    $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
-    try {
-        $objClient = Get-CimInstance -Namespace 'root\ccm' -ClassName 'SMS_Client'
-        if ($null -eq $objClient) {
-            return [pscustomobject]@{ Succeeded = $false; Summary = 'The Configuration Manager client is not installed on the device.'; Steps = @($listStep) }
-        }
-        $listStep.Add(('Client version {0} answers.' -f [string]$objClient.ClientVersion))
-        if ($DryRun) {
-            $listStep.Add(('Dry run: would trigger {0} {1}.' -f $Title, $ScheduleId))
-            return [pscustomobject]@{ Succeeded = $true; Summary = 'Dry run: the client answers. Nothing changed.'; Steps = @($listStep) }
-        }
-        $objReturn = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = $ScheduleId }
-    } catch {
-        if ($null -ne $_.Exception.PSObject.Properties['NativeErrorCode'] -and [string]$_.Exception.NativeErrorCode -eq 'NotFound') {
-            return [pscustomobject]@{ Succeeded = $false; Summary = ('This client does not have the schedule of {0}. Nothing changed.' -f $Title); Steps = @($listStep); Detail = @('TriggerSchedule {0}: {1}' -f $ScheduleId, $_.Exception.Message) }
-        }
-        return [pscustomobject]@{ Succeeded = $false; Summary = ('The client did not start {0}. The action log has the reason.' -f $Title); Steps = @($listStep); Detail = @('TriggerSchedule: {0}' -f $_.Exception.Message) }
-    }
-    if ($null -ne $objReturn -and $null -ne $objReturn.PSObject.Properties['ReturnValue'] -and $null -ne $objReturn.ReturnValue -and [int64]$objReturn.ReturnValue -ne 0) {
-        return [pscustomobject]@{ Succeeded = $false; Summary = ('The client did not start {0} (return value {1}).' -f $Title, $objReturn.ReturnValue); Steps = @($listStep) }
-    }
-    $listStep.Add(('Triggered {0} {1}.' -f $Title, $ScheduleId))
-    [pscustomobject]@{ Succeeded = $true; Summary = ('The client started {0}. The client log shows the result.' -f $Title); Steps = @($listStep) }
-}
 
 # Resets one client state. The state is read first. No state to reset means no change.
 $script:scriptBlockP20StateReset = {
@@ -377,8 +344,9 @@ function Invoke-DeviceInspectorMaintenanceAction {
         $objAction = $arrAction[0]
         switch ($objAction.Kind) {
             'Schedule' {
-                $objBlock = $script:scriptBlockP20Schedule
-                $arrArgument = @($objAction.ScheduleId, $objAction.Title)
+                # The trigger block of the client actions, without the client policy check.
+                $objBlock = $script:scriptBlockMachineSchedule
+                $arrArgument = @($objAction.ScheduleId, $objAction.Title, $false, $false)
             }
             'State' {
                 $objBlock = $script:scriptBlockP20StateReset

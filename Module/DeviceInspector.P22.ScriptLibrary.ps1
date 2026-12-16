@@ -9,6 +9,9 @@ $script:strP22ShippedScriptRoot = Join-Path -Path (Split-Path -Path $PSScriptRoo
 function Get-DeviceInspectorScriptFolder {
     # .SYNOPSIS
     # Returns the folder of one script library.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorScriptFolder -Tier User
     [CmdletBinding()]
     [OutputType([string])]
     param (
@@ -28,6 +31,9 @@ function Get-DeviceInspectorScriptFolder {
 function Get-DeviceInspectorOrgScriptWarning {
     # .SYNOPSIS
     # Returns the warning about the organization library.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorOrgScriptWarning
     [CmdletBinding()]
     [OutputType([string])]
     param ()
@@ -128,6 +134,9 @@ function Get-DeviceInspectorScriptLibrary {
     # One entry for each .ps1 file. Folder is the sub-folder below the library, for a menu.
     # Status is the signature status of the file. Sha256 identifies the content that the
     # person chose. A shipped entry also has the description and the risk marks of the catalog.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorScriptLibrary -Tier Shipped
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -176,6 +185,9 @@ function Get-DeviceInspectorScriptLibrary {
 function New-DeviceInspectorEditorScript {
     # .SYNOPSIS
     # Describes the text of the editor as a script that can run.
+    #
+    # .EXAMPLE
+    # New-DeviceInspectorEditorScript -Name 'Editor' -Text 'Get-Date'
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -198,6 +210,9 @@ function New-DeviceInspectorEditorScript {
 function Get-DeviceInspectorScriptPreview {
     # .SYNOPSIS
     # Returns the text of a library script, only when the file is still the chosen one.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorScriptPreview -Script $objScript
     [CmdletBinding()]
     [OutputType([string])]
     param ([Parameter(Mandatory = $true)][pscustomobject]$Script)
@@ -210,6 +225,9 @@ function Get-DeviceInspectorScriptPreview {
 function New-DeviceInspectorScriptPolicy {
     # .SYNOPSIS
     # Describes the signing settings that decide which script can run.
+    #
+    # .EXAMPLE
+    # New-DeviceInspectorScriptPolicy -AllowUnsigned
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -234,6 +252,9 @@ function Test-DeviceInspectorScriptRun {
     # library folder, when the content is not the chosen one, or when the signature does not
     # satisfy the policy. A shipped script needs no signature. MultiDevice accepts only a
     # shipped script or a script with a valid signature.
+    #
+    # .EXAMPLE
+    # Test-DeviceInspectorScriptRun -Script $objScript -Policy (New-DeviceInspectorScriptPolicy)
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -292,6 +313,9 @@ function Open-DeviceInspectorScriptFolder {
     #
     # .DESCRIPTION
     # The organization folder is not created: an administrator manages it.
+    #
+    # .EXAMPLE
+    # Open-DeviceInspectorScriptFolder -Tier User
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (

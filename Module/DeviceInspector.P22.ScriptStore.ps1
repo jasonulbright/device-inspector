@@ -5,6 +5,9 @@ Set-StrictMode -Version Latest
 function Get-DeviceInspectorScriptStorePath {
     # .SYNOPSIS
     # Returns the default file of the saved scripts.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorScriptStorePath
     [CmdletBinding()]
     [OutputType([string])]
     param ()
@@ -14,6 +17,9 @@ function Get-DeviceInspectorScriptStorePath {
 function Get-DeviceInspectorScriptStoreWarning {
     # .SYNOPSIS
     # Returns the warning about the saved scripts.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorScriptStoreWarning
     [CmdletBinding()]
     [OutputType([string])]
     param ()
@@ -27,17 +33,15 @@ function Get-DeviceInspectorTextHash {
     [OutputType([string])]
     param ([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Text)
 
-    $objSha = [System.Security.Cryptography.SHA256]::Create()
-    try {
-        ([System.BitConverter]::ToString($objSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Text)))) -replace '-', ''
-    } finally {
-        $objSha.Dispose()
-    }
+    Get-DeviceInspectorBytesHash -Byte ([System.Text.Encoding]::UTF8.GetBytes($Text))
 }
 
 function Get-DeviceInspectorSavedScript {
     # .SYNOPSIS
     # Returns the saved scripts, or the one with the given name.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorSavedScript -Path $strStore
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -78,6 +82,9 @@ function Set-DeviceInspectorSavedScriptList {
 function Save-DeviceInspectorSavedScript {
     # .SYNOPSIS
     # Saves a script under a name. A script with the same name is replaced.
+    #
+    # .EXAMPLE
+    # Save-DeviceInspectorSavedScript -Path $strStore -Name 'Uptime' -Text 'Get-Uptime'
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -99,6 +106,9 @@ function Save-DeviceInspectorSavedScript {
 function Set-DeviceInspectorSavedScriptRun {
     # .SYNOPSIS
     # Records the time of the last run of a saved script.
+    #
+    # .EXAMPLE
+    # Set-DeviceInspectorSavedScriptRun -Path $strStore -Name 'Uptime'
     [CmdletBinding()]
     [OutputType([void])]
     param (
@@ -118,6 +128,9 @@ function Set-DeviceInspectorSavedScriptRun {
 function Remove-DeviceInspectorSavedScript {
     # .SYNOPSIS
     # Deletes a saved script. Returns $false when no script has the name.
+    #
+    # .EXAMPLE
+    # Remove-DeviceInspectorSavedScript -Path $strStore -Name 'Uptime'
     [CmdletBinding()]
     [OutputType([bool])]
     param (
@@ -135,6 +148,9 @@ function Remove-DeviceInspectorSavedScript {
 function Copy-DeviceInspectorSavedScript {
     # .SYNOPSIS
     # Duplicates a saved script under a free name.
+    #
+    # .EXAMPLE
+    # Copy-DeviceInspectorSavedScript -Path $strStore -Name 'Uptime'
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -157,6 +173,9 @@ function Copy-DeviceInspectorSavedScript {
 function Export-DeviceInspectorSavedScript {
     # .SYNOPSIS
     # Writes a saved script to a new .ps1 file.
+    #
+    # .EXAMPLE
+    # Export-DeviceInspectorSavedScript -Path $strStore -Name 'Uptime' -Destination 'C:\Temp\Uptime.ps1'
     [CmdletBinding()]
     [OutputType([string])]
     param (
@@ -178,6 +197,9 @@ function Export-DeviceInspectorSavedScript {
 function ConvertTo-DeviceInspectorSavedScriptJson {
     # .SYNOPSIS
     # Returns a saved script as JSON for the clipboard. The script text is replaced by its length and hash.
+    #
+    # .EXAMPLE
+    # ConvertTo-DeviceInspectorSavedScriptJson -Script $objScript
     [CmdletBinding()]
     [OutputType([string])]
     param ([Parameter(Mandatory = $true)][pscustomobject]$Script)

@@ -12,6 +12,9 @@ Set-StrictMode -Version Latest
 
 # Each read block gets no change command. The test file holds the guard.
 $script:scriptBlockHardwareFact = {
+    # The workstation report reads only the areas of its shown sections.
+    param ([string[]]$Area = @('Computer', 'Bios', 'Volumes', 'PhysicalDisks', 'BitLocker', 'Network'))
+
     $ErrorActionPreference = 'Stop'
     $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
@@ -23,144 +26,158 @@ $script:scriptBlockHardwareFact = {
     }
 
     $objComputer = $null
-    try {
-        $objSystem = Get-CimInstance -ClassName Win32_ComputerSystem
-        $arrProcessor = @(Get-CimInstance -ClassName Win32_Processor)
-        $intCore = 0
-        $intLogical = 0
-        foreach ($objProcessor in $arrProcessor) {
-            $intCore += [int]$objProcessor.NumberOfCores
-            $intLogical += [int]$objProcessor.NumberOfLogicalProcessors
+    if ($Area -contains 'Computer') {
+        try {
+            $objSystem = Get-CimInstance -ClassName Win32_ComputerSystem
+            $arrProcessor = @(Get-CimInstance -ClassName Win32_Processor)
+            $intCore = 0
+            $intLogical = 0
+            foreach ($objProcessor in $arrProcessor) {
+                $intCore += [int]$objProcessor.NumberOfCores
+                $intLogical += [int]$objProcessor.NumberOfLogicalProcessors
+            }
+            $objComputer = [pscustomobject]@{
+                HostName          = [string]$objSystem.DNSHostName
+                Domain            = [string]$objSystem.Domain
+                PartOfDomain      = [bool]$objSystem.PartOfDomain
+                Manufacturer      = [string]$objSystem.Manufacturer
+                Model             = [string]$objSystem.Model
+                TotalMemoryBytes  = [long]$objSystem.TotalPhysicalMemory
+                Processor         = [string](($arrProcessor | ForEach-Object { ([string]$_.Name).Trim() } | Select-Object -Unique) -join ', ')
+                ProcessorCount    = $arrProcessor.Count
+                CoreCount         = $intCore
+                LogicalCoreCount  = $intLogical
+                SignedInUser      = [string]$objSystem.UserName
+            }
+        } catch {
+            & $scriptBlockFail 'Computer' $_
         }
-        $objComputer = [pscustomobject]@{
-            HostName          = [string]$objSystem.DNSHostName
-            Domain            = [string]$objSystem.Domain
-            PartOfDomain      = [bool]$objSystem.PartOfDomain
-            Manufacturer      = [string]$objSystem.Manufacturer
-            Model             = [string]$objSystem.Model
-            TotalMemoryBytes  = [long]$objSystem.TotalPhysicalMemory
-            Processor         = [string](($arrProcessor | ForEach-Object { ([string]$_.Name).Trim() } | Select-Object -Unique) -join ', ')
-            ProcessorCount    = $arrProcessor.Count
-            CoreCount         = $intCore
-            LogicalCoreCount  = $intLogical
-            SignedInUser      = [string]$objSystem.UserName
-        }
-    } catch {
-        & $scriptBlockFail 'Computer' $_
     }
 
     $objBios = $null
-    try {
-        $objRawBios = Get-CimInstance -ClassName Win32_BIOS
-        $strRelease = $null
-        if ($null -ne $objRawBios.ReleaseDate) {
-            $strRelease = ([datetime]$objRawBios.ReleaseDate).ToUniversalTime().ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
-        }
-        # $null: the firmware is not UEFI, or the state cannot be read.
-        $boolSecureBoot = $null
+    if ($Area -contains 'Bios') {
         try {
-            $boolSecureBoot = [bool](Confirm-SecureBootUEFI)
+            $objRawBios = Get-CimInstance -ClassName Win32_BIOS
+            $strRelease = $null
+            if ($null -ne $objRawBios.ReleaseDate) {
+                $strRelease = ([datetime]$objRawBios.ReleaseDate).ToUniversalTime().ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+            }
+            # $null: the firmware is not UEFI, or the state cannot be read.
+            $boolSecureBoot = $null
+            try {
+                $boolSecureBoot = [bool](Confirm-SecureBootUEFI)
+            } catch {
+                $listDetail.Add(('Secure Boot: {0}' -f $_.Exception.Message))
+            }
+            $objBios = [pscustomobject]@{
+                Manufacturer = [string]$objRawBios.Manufacturer
+                Version      = [string]$objRawBios.SMBIOSBIOSVersion
+                ReleaseDate  = $strRelease
+                SerialNumber = [string]$objRawBios.SerialNumber
+                SecureBoot   = $boolSecureBoot
+            }
         } catch {
-            $listDetail.Add(('Secure Boot: {0}' -f $_.Exception.Message))
+            & $scriptBlockFail 'BIOS' $_
         }
-        $objBios = [pscustomobject]@{
-            Manufacturer = [string]$objRawBios.Manufacturer
-            Version      = [string]$objRawBios.SMBIOSBIOSVersion
-            ReleaseDate  = $strRelease
-            SerialNumber = [string]$objRawBios.SerialNumber
-            SecureBoot   = $boolSecureBoot
-        }
-    } catch {
-        & $scriptBlockFail 'BIOS' $_
     }
 
     $listVolume = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
-    try {
-        foreach ($objDisk in @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3')) {
-            $listVolume.Add([pscustomobject]@{
-                    Drive      = [string]$objDisk.DeviceID
-                    Label      = [string]$objDisk.VolumeName
-                    FileSystem = [string]$objDisk.FileSystem
-                    SizeBytes  = [long]$objDisk.Size
-                    FreeBytes  = [long]$objDisk.FreeSpace
-                })
+    if ($Area -contains 'Volumes') {
+        try {
+            foreach ($objDisk in @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3')) {
+                $listVolume.Add([pscustomobject]@{
+                        Drive      = [string]$objDisk.DeviceID
+                        Label      = [string]$objDisk.VolumeName
+                        FileSystem = [string]$objDisk.FileSystem
+                        SizeBytes  = [long]$objDisk.Size
+                        FreeBytes  = [long]$objDisk.FreeSpace
+                    })
+            }
+        } catch {
+            & $scriptBlockFail 'Volumes' $_
         }
-    } catch {
-        & $scriptBlockFail 'Volumes' $_
     }
 
     $listPhysicalDisk = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
-    try {
-        $hashtableMedia = @{ 0 = 'Unspecified'; 3 = 'HDD'; 4 = 'SSD'; 5 = 'SCM' }
-        $hashtableHealth = @{ 0 = 'Healthy'; 1 = 'Warning'; 2 = 'Unhealthy'; 5 = 'Unknown' }
-        foreach ($objDisk in @(Get-CimInstance -Namespace 'root\Microsoft\Windows\Storage' -ClassName MSFT_PhysicalDisk)) {
-            $listPhysicalDisk.Add([pscustomobject]@{
-                    Name      = [string]$objDisk.FriendlyName
-                    MediaType = [string]$hashtableMedia[[int]$objDisk.MediaType]
-                    Health    = [string]$hashtableHealth[[int]$objDisk.HealthStatus]
-                    SizeBytes = [long]$objDisk.Size
-                })
+    if ($Area -contains 'PhysicalDisks') {
+        try {
+            $hashtableMedia = @{ 0 = 'Unspecified'; 3 = 'HDD'; 4 = 'SSD'; 5 = 'SCM' }
+            $hashtableHealth = @{ 0 = 'Healthy'; 1 = 'Warning'; 2 = 'Unhealthy'; 5 = 'Unknown' }
+            foreach ($objDisk in @(Get-CimInstance -Namespace 'root\Microsoft\Windows\Storage' -ClassName MSFT_PhysicalDisk)) {
+                $listPhysicalDisk.Add([pscustomobject]@{
+                        Name      = [string]$objDisk.FriendlyName
+                        MediaType = [string]$hashtableMedia[[int]$objDisk.MediaType]
+                        Health    = [string]$hashtableHealth[[int]$objDisk.HealthStatus]
+                        SizeBytes = [long]$objDisk.Size
+                    })
+            }
+        } catch {
+            & $scriptBlockFail 'Physical disks' $_
         }
-    } catch {
-        & $scriptBlockFail 'Physical disks' $_
     }
 
     # Protector types only. No method that returns a key or a recovery password is called.
     $listBitLocker = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
     $boolBitLockerRead = $false
-    try {
-        $hashtableProtection = @{ 0 = 'Off'; 1 = 'On'; 2 = 'Unknown' }
-        $arrConversion = @('Fully decrypted', 'Fully encrypted', 'Encryption in progress', 'Decryption in progress', 'Encryption paused', 'Decryption paused')
-        $arrProtector = @('Unknown', 'TPM', 'External key', 'Numerical password', 'TPM and PIN', 'TPM and startup key', 'TPM, PIN and startup key', 'Public key', 'Passphrase', 'TPM certificate', 'SID')
-        foreach ($objVolume in @(Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume)) {
-            $objStatus = Invoke-CimMethod -InputObject $objVolume -MethodName 'GetConversionStatus'
-            $listType = New-Object -TypeName 'System.Collections.Generic.List[string]'
-            $objProtectorList = Invoke-CimMethod -InputObject $objVolume -MethodName 'GetKeyProtectors'
-            foreach ($strProtectorId in @($objProtectorList.VolumeKeyProtectorID)) {
-                if ([string]::IsNullOrEmpty($strProtectorId)) {
-                    continue
+    if ($Area -contains 'BitLocker') {
+        try {
+            $hashtableProtection = @{ 0 = 'Off'; 1 = 'On'; 2 = 'Unknown' }
+            $arrConversion = @('Fully decrypted', 'Fully encrypted', 'Encryption in progress', 'Decryption in progress', 'Encryption paused', 'Decryption paused')
+            $arrProtector = @('Unknown', 'TPM', 'External key', 'Numerical password', 'TPM and PIN', 'TPM and startup key', 'TPM, PIN and startup key', 'Public key', 'Passphrase', 'TPM certificate', 'SID')
+            foreach ($objVolume in @(Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume)) {
+                $objStatus = Invoke-CimMethod -InputObject $objVolume -MethodName 'GetConversionStatus'
+                $listType = New-Object -TypeName 'System.Collections.Generic.List[string]'
+                $objProtectorList = Invoke-CimMethod -InputObject $objVolume -MethodName 'GetKeyProtectors'
+                foreach ($strProtectorId in @($objProtectorList.VolumeKeyProtectorID)) {
+                    if ([string]::IsNullOrEmpty($strProtectorId)) {
+                        continue
+                    }
+                    $objType = Invoke-CimMethod -InputObject $objVolume -MethodName 'GetKeyProtectorType' -Arguments @{ VolumeKeyProtectorID = $strProtectorId }
+                    $intType = [int]$objType.KeyProtectorType
+                    if ($intType -ge 0 -and $intType -lt $arrProtector.Count) {
+                        $listType.Add($arrProtector[$intType])
+                    } else {
+                        $listType.Add(('Type {0}' -f $intType))
+                    }
                 }
-                $objType = Invoke-CimMethod -InputObject $objVolume -MethodName 'GetKeyProtectorType' -Arguments @{ VolumeKeyProtectorID = $strProtectorId }
-                $intType = [int]$objType.KeyProtectorType
-                if ($intType -ge 0 -and $intType -lt $arrProtector.Count) {
-                    $listType.Add($arrProtector[$intType])
-                } else {
-                    $listType.Add(('Type {0}' -f $intType))
+                $strConversion = 'Unknown'
+                if ($objStatus.ReturnValue -eq 0 -and [int]$objStatus.ConversionStatus -lt $arrConversion.Count) {
+                    $strConversion = $arrConversion[[int]$objStatus.ConversionStatus]
                 }
+                $listBitLocker.Add([pscustomobject]@{
+                        Drive             = [string]$objVolume.DriveLetter
+                        Protection        = [string]$hashtableProtection[[int]$objVolume.ProtectionStatus]
+                        Conversion        = $strConversion
+                        EncryptionPercent = [int]$objStatus.EncryptionPercentage
+                        KeyProtectors     = [string](($listType | Sort-Object -Unique) -join ', ')
+                    })
             }
-            $strConversion = 'Unknown'
-            if ($objStatus.ReturnValue -eq 0 -and [int]$objStatus.ConversionStatus -lt $arrConversion.Count) {
-                $strConversion = $arrConversion[[int]$objStatus.ConversionStatus]
-            }
-            $listBitLocker.Add([pscustomobject]@{
-                    Drive             = [string]$objVolume.DriveLetter
-                    Protection        = [string]$hashtableProtection[[int]$objVolume.ProtectionStatus]
-                    Conversion        = $strConversion
-                    EncryptionPercent = [int]$objStatus.EncryptionPercentage
-                    KeyProtectors     = [string](($listType | Sort-Object -Unique) -join ', ')
-                })
+            $boolBitLockerRead = $true
+        } catch {
+            & $scriptBlockFail 'BitLocker' $_
         }
-        $boolBitLockerRead = $true
-    } catch {
-        & $scriptBlockFail 'BitLocker' $_
     }
 
     $listAdapter = New-Object -TypeName 'System.Collections.Generic.List[pscustomobject]'
-    try {
-        foreach ($objAdapter in @(Get-CimInstance -ClassName Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE')) {
-            $listAdapter.Add([pscustomobject]@{
-                    Name       = [string]$objAdapter.Description
-                    MacAddress = [string]$objAdapter.MACAddress
-                    IPAddress  = [string](@($objAdapter.IPAddress) -join ', ')
-                    Gateway    = [string](@($objAdapter.DefaultIPGateway) -join ', ')
-                    DnsServer  = [string](@($objAdapter.DNSServerSearchOrder) -join ', ')
-                    DnsDomain  = [string]$objAdapter.DNSDomain
-                    Dhcp       = [bool]$objAdapter.DHCPEnabled
-                    DhcpServer = [string]$objAdapter.DHCPServer
-                })
+    if ($Area -contains 'Network') {
+        try {
+            # The adapter with a gateway and the lowest metric comes first.
+            foreach ($objAdapter in @(Get-CimInstance -ClassName Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |
+                        Sort-Object -Property @{ Expression = { if ($_.DefaultIPGateway) { 0 } else { 1 } } }, IPConnectionMetric, Index)) {
+                $listAdapter.Add([pscustomobject]@{
+                        Name       = [string]$objAdapter.Description
+                        MacAddress = [string]$objAdapter.MACAddress
+                        IPAddress  = [string](@($objAdapter.IPAddress) -join ', ')
+                        Gateway    = [string](@($objAdapter.DefaultIPGateway) -join ', ')
+                        DnsServer  = [string](@($objAdapter.DNSServerSearchOrder) -join ', ')
+                        DnsDomain  = [string]$objAdapter.DNSDomain
+                        Dhcp       = [bool]$objAdapter.DHCPEnabled
+                        DhcpServer = [string]$objAdapter.DHCPServer
+                    })
+            }
+        } catch {
+            & $scriptBlockFail 'Network' $_
         }
-    } catch {
-        & $scriptBlockFail 'Network' $_
     }
 
     [pscustomobject]@{

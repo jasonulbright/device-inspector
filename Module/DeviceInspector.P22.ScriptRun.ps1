@@ -20,37 +20,12 @@ function Protect-DeviceInspectorScriptText {
     [regex]::Replace($strText, '(?i)(\b[a-z][a-z0-9+.-]*://[^/\s:@]+:)[^/\s@]+@', '${1}***@')
 }
 
-function ConvertFrom-DeviceInspectorHostList {
-    # .SYNOPSIS
-    # Reads a host list, one host for each line, and applies the batch limit.
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param (
-        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Text,
-        [Parameter()][ValidateRange(1, 1000)][int]$BatchLimit = 50
-    )
-
-    $listTarget = New-Object -TypeName 'System.Collections.Generic.List[string]'
-    $listInvalid = New-Object -TypeName 'System.Collections.Generic.List[string]'
-    $objSeen = New-Object -TypeName 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($strLine in ($Text -split '\r?\n')) {
-        $strName = $strLine.Trim()
-        if (-not $strName) { continue }
-        if ($strName -notmatch '^[A-Za-z0-9_.-]{1,255}\z') { $listInvalid.Add($strName); continue }
-        if ($objSeen.Add($strName)) { $listTarget.Add($strName) }
-    }
-    [pscustomobject]@{
-        Targets    = $listTarget.ToArray()
-        Invalid    = $listInvalid.ToArray()
-        Count      = $listTarget.Count
-        BatchLimit = $BatchLimit
-        OverLimit  = ($listTarget.Count -gt $BatchLimit)
-    }
-}
-
 function Get-DeviceInspectorScriptConfirmText {
     # .SYNOPSIS
     # Returns the confirmation text of a run. It names the script and the number of devices.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorScriptConfirmText -Script $objScript -ComputerName 'WS01'
     [CmdletBinding()]
     [OutputType([string])]
     param (

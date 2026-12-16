@@ -8,8 +8,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P24.ToolLaunchers.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    # The module does not dot-source the file yet. Load it into the module scope.
-    . (Get-Module -Name DeviceInspectorCommon) { . $args[0] } $script:strFile
 }
 
 AfterAll {

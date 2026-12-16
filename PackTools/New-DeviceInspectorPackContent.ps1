@@ -13,10 +13,7 @@ param (
 )
 
 Set-StrictMode -Version Latest
-$strModule = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'Module'
-foreach ($strFile in 'DeviceInspector.P23.PackTrust.ps1', 'DeviceInspector.P23.Pack.ps1', 'DeviceInspector.P23.Parameters.ps1', 'DeviceInspector.P23.Catalog.ps1') {
-    . (Join-Path -Path $strModule -ChildPath $strFile)
-}
+Import-Module -Name (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
 $hashtableNew = @{ Path = $Path }
 if ($CertificateThumbprint) {
     $objCertificate = Get-ChildItem -Path 'Cert:\CurrentUser\My', 'Cert:\LocalMachine\My' -CodeSigningCert |

@@ -8,8 +8,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P25.WorkstationReport.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    # The module does not dot-source the file yet. Load it into the module scope.
-    . (Get-Module -Name DeviceInspectorCommon) { . $args[0] } $script:strFile
 
     function New-FakeReport {
         [pscustomobject]@{
@@ -43,12 +41,13 @@ Describe 'Workstation report device block' {
 
     It 'reads the sections of this computer and keeps a failed section alone' {
         InModuleScope DeviceInspectorCommon {
-            $arrResult = @(& $script:scriptBlockWorkstationReport @('Identity', 'OperatingSystem', 'Hardware', 'Uptime', 'InstalledSoftware', 'Nothing') 3 1)
+            $strHardware = $script:scriptBlockHardwareFact.ToString()
+            $arrResult = @(& $script:scriptBlockWorkstationReport @('Identity', 'OperatingSystem', 'Hardware', 'Uptime', 'InstalledSoftware', 'Nothing') 3 1 $strHardware '')
             $arrResult.Count | Should -Be 5
             foreach ($objResult in $arrResult) { $objResult.Error | Should -BeNullOrEmpty }
             ($arrResult | Where-Object { $_.Key -eq 'InstalledSoftware' }).Rows.Count | Should -BeLessOrEqual 4
             Mock Get-CimInstance { throw 'broken' }
-            $arrFailed = @(& $script:scriptBlockWorkstationReport @('Identity', 'PendingRestart') 1 1)
+            $arrFailed = @(& $script:scriptBlockWorkstationReport @('Identity', 'PendingRestart') 1 1 $strHardware '')
             $arrFailed[0].Error | Should -Be 'broken'
             $arrFailed[1].Error | Should -Not -Be 'broken'
         }

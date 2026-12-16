@@ -11,12 +11,19 @@ BeforeDiscovery {
     $script:boolNetworkLogon = [bool](@([System.Security.Principal.WindowsIdentity]::GetCurrent().Groups | ForEach-Object { $_.Value }) -contains 'S-1-5-2')
 }
 
-BeforeAll {
-    $script:strRepo = Split-Path -Path $PSScriptRoot -Parent
-    foreach ($strFile in 'DeviceInspectorActions.ps1', 'DeviceInspector.P23.PackTrust.ps1', 'DeviceInspector.P23.Pack.ps1', 'DeviceInspector.P23.Parameters.ps1', 'DeviceInspector.P23.Catalog.ps1') {
-        . (Join-Path -Path $script:strRepo -ChildPath ('Module\' + $strFile))
-    }
+BeforeDiscovery {
+    $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
+    Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
+}
 
+AfterAll {
+    Remove-Module -Name DeviceInspectorCommon -Force -ErrorAction SilentlyContinue
+}
+
+# The tests call private functions and mock calls inside the module.
+InModuleScope -ModuleName DeviceInspectorCommon {
+
+BeforeAll {
     function New-TestPack([string]$Root, [string]$Name = 'Test Pack', [object[]]$Action, [hashtable]$Extra = @{}) {
         $null = New-Item -ItemType Directory -Path (Join-Path -Path $Root -ChildPath 'actions') -Force
         Set-Content -LiteralPath (Join-Path -Path $Root -ChildPath 'actions\get.ps1') -Value "'hello'" -Encoding Ascii
@@ -284,4 +291,6 @@ Describe 'Pack secrets' {
         Remove-DeviceInspectorPackSecret -PackName $script:strSecretPack -Key 'api' | Should -BeTrue
         Remove-DeviceInspectorPackSecret -PackName $script:strSecretPack -Key 'api' | Should -BeFalse
     }
+}
+
 }

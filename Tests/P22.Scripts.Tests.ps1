@@ -5,12 +5,19 @@ param ()
 # The script store, the script libraries and the script run. No test reaches a device:
 # the job starter is mocked with local jobs or refuses the call.
 
-BeforeAll {
-    $script:strRepo = Split-Path -Path $PSScriptRoot -Parent
-    foreach ($strFile in 'DeviceInspectorActions.ps1', 'DeviceInspector.P22.ScriptStore.ps1', 'DeviceInspector.P22.ScriptLibrary.ps1', 'DeviceInspector.P22.ScriptRun.ps1') {
-        . (Join-Path -Path $script:strRepo -ChildPath ('Module\' + $strFile))
-    }
+BeforeDiscovery {
+    $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
+    Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
+}
 
+AfterAll {
+    Remove-Module -Name DeviceInspectorCommon -Force -ErrorAction SilentlyContinue
+}
+
+# The tests call private functions and mock calls inside the module.
+InModuleScope -ModuleName DeviceInspectorCommon {
+
+BeforeAll {
     function New-TestLibraryScript([string]$Name, [string]$Text) {
         $strFolder = Join-Path -Path $TestDrive -ChildPath 'user'
         $null = New-Item -ItemType Directory -Path $strFolder -Force
@@ -152,7 +159,7 @@ Describe 'Script libraries' {
     }
 }
 
-Describe 'Secrets and host lists' {
+Describe 'Secrets' {
     It 'removes the value from "<Text>"' -ForEach @(
         @{ Text = 'password=Hunter2abc' }
         @{ Text = 'Pwd: "Hunter2abc def"' }
@@ -164,12 +171,6 @@ Describe 'Secrets and host lists' {
         Protect-DeviceInspectorScriptText -Text $Text | Should -Not -Match 'Hunter2abc'
     }
 
-    It 'reads one host for each line, without duplicates, and applies the batch limit' {
-        $objList = ConvertFrom-DeviceInspectorHostList -Text "WS01`r`n ws01 `n`nWS02`nbad name`nWS03" -BatchLimit 2
-        $objList.Targets | Should -Be @('WS01', 'WS02', 'WS03')
-        $objList.Invalid | Should -Be @('bad name')
-        $objList.OverLimit | Should -BeTrue
-    }
 }
 
 Describe 'Script run' {
@@ -262,4 +263,6 @@ Describe 'Script run' {
         Get-DeviceInspectorScriptConfirmText -Script $objScript -ComputerName 'WS01', 'WS02' | Should -Match '2 devices.*restart'
         Should -Invoke Start-DeviceInspectorScriptJob -Times 0 -Exactly
     }
+}
+
 }

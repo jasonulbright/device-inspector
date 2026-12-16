@@ -186,6 +186,9 @@ function New-DeviceInspectorPackInventory {
 function Initialize-DeviceInspectorPackRoot {
     # .SYNOPSIS
     # Creates a pack folder that only administrators and the system can change. Users can read it.
+    #
+    # .EXAMPLE
+    # Initialize-DeviceInspectorPackRoot -Path 'C:\ProgramData\DeviceInspector\Packs'
     [CmdletBinding(SupportsShouldProcess = $true)]
     [OutputType([string])]
     param ([Parameter()][string]$Path = (Join-Path -Path $env:ProgramData -ChildPath 'DeviceInspector\Packs'))
@@ -212,6 +215,9 @@ function Install-DeviceInspectorPack {
     # .DESCRIPTION
     # The source must pass the trust rules of this computer. The function writes the verified
     # bytes, not a second read of the source, checks the written pack and then swaps it in.
+    #
+    # .EXAMPLE
+    # Install-DeviceInspectorPack -Source '\\server\share\Contoso'
     [CmdletBinding(SupportsShouldProcess = $true)]
     [OutputType([pscustomobject])]
     param (
@@ -261,6 +267,9 @@ function Test-DeviceInspectorPack {
     # ExitCode 0: passed. 1: the pack has problems. 2: the check did not run.
     # PolicyAbsent checks only the files and the actions, for a pack author. It is refused with
     # administrator rights. The report file must not exist.
+    #
+    # .EXAMPLE
+    # Test-DeviceInspectorPack -Path 'C:\Packs\Contoso'
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param (
@@ -318,6 +327,9 @@ function Test-DeviceInspectorPack {
 function Set-DeviceInspectorPackSecret {
     # .SYNOPSIS
     # Saves a secret of a pack for this user. Windows encrypts it (DPAPI).
+    #
+    # .EXAMPLE
+    # Set-DeviceInspectorPackSecret -PackName 'Contoso Pack' -Key 'api' -Value (Read-Host -AsSecureString)
     [CmdletBinding(SupportsShouldProcess = $true)]
     [OutputType([void])]
     param (
@@ -335,6 +347,9 @@ function Set-DeviceInspectorPackSecret {
 function Get-DeviceInspectorPackSecretName {
     # .SYNOPSIS
     # Returns the names of the saved secrets of a pack. It returns no value.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorPackSecretName -PackName 'Contoso Pack'
     [CmdletBinding()]
     [OutputType([string])]
     param ([Parameter(Mandatory = $true)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}\z')][string]$PackName)
@@ -346,6 +361,9 @@ function Get-DeviceInspectorPackSecretName {
 function Get-DeviceInspectorPackSecret {
     # .SYNOPSIS
     # Returns a saved secret of a pack as a secure string, or nothing.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorPackSecret -PackName 'Contoso Pack' -Key 'api'
     [CmdletBinding()]
     [OutputType([securestring])]
     param (
@@ -361,6 +379,9 @@ function Get-DeviceInspectorPackSecret {
 function Remove-DeviceInspectorPackSecret {
     # .SYNOPSIS
     # Deletes a saved secret of a pack. Returns $false when it does not exist.
+    #
+    # .EXAMPLE
+    # Remove-DeviceInspectorPackSecret -PackName 'Contoso Pack' -Key 'api'
     [CmdletBinding(SupportsShouldProcess = $true)]
     [OutputType([bool])]
     param (

@@ -2,8 +2,9 @@ Set-StrictMode -Version Latest
 
 # Workstation report: a one-page description of one device, with HTML and text
 # output. Dot-source this file in the module after DeviceInspectorActions.ps1: it
-# uses Invoke-ActionDeviceScript, New-DeviceInspectorActionRecord and
-# Write-DeviceInspectionFile.
+# uses Invoke-ActionDeviceScript, New-DeviceInspectorActionRecord,
+# Write-DeviceInspectionFile and the read blocks of DeviceInspector.P8.DeviceFacts.ps1
+# and DeviceInspector.P28.Defender.ps1.
 # The device script block only reads. The only writes are the report file and the
 # clipboard of this computer, and both have a dry run.
 
@@ -33,7 +34,7 @@ $script:hashtableReportSection = [ordered]@{
 
 # Runs on the device and reads only. Each section fails alone.
 $script:scriptBlockWorkstationReport = {
-    param ([string[]]$Section, [int]$SampleSize, [int]$EventDays)
+    param ([string[]]$Section, [int]$SampleSize, [int]$EventDays, [string]$HardwareText, [string]$DefenderText)
 
     $ErrorActionPreference = 'Stop'
     $objCulture = [System.Globalization.CultureInfo]::InvariantCulture
@@ -58,22 +59,34 @@ $script:scriptBlockWorkstationReport = {
         if ($null -eq $objValue) { return 'Not known' }
         if ([bool]$objValue) { 'Yes' } else { 'No' }
     }
-    $scriptBlockPrimary = {
-        @(Get-CimInstance -ClassName Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |
-                Sort-Object -Property @{ Expression = { if ($_.DefaultIPGateway) { 0 } else { 1 } } }, IPConnectionMetric, Index) |
-            Select-Object -First 1
+    # The computer, disk, BitLocker and network facts come from the block of
+    # Get-DeviceInspectorHardwareFact. It runs once, for the areas of the shown sections.
+    $hashtableArea = @{ Identity = 'Computer', 'Bios'; Hardware = 'Computer', 'Volumes'; PrimaryNetwork = 'Network'; BitLocker = 'BitLocker'; DiskHealth = 'PhysicalDisks' }
+    $arrArea = @($Section | Where-Object { $hashtableArea.ContainsKey($_) } | ForEach-Object { $hashtableArea[$_] } | Sort-Object -Unique)
+    $objFact = $null
+    if ($arrArea.Count -gt 0) {
+        $objFact = & ([scriptblock]::Create($HardwareText)) $arrArea
+    }
+    # A failed area fails the section that needs it, with the reason of the device.
+    $scriptBlockNeed = {
+        param([string[]]$arrLabel)
+        foreach ($strLabel in $arrLabel) {
+            $strPrefix = '{0}: ' -f $strLabel
+            foreach ($strProblem in @($objFact.ProblemDetail)) {
+                if ($strProblem.StartsWith($strPrefix)) { throw $strProblem.Substring($strPrefix.Length) }
+            }
+        }
     }
 
     $hashtableRead = @{
         Identity          = {
-            $objSystem = Get-CimInstance -ClassName Win32_ComputerSystem
-            $objBios = Get-CimInstance -ClassName Win32_BIOS
-            & $scriptBlockRow 'Host name' $objSystem.DNSHostName
-            & $scriptBlockRow 'Domain' $objSystem.Domain
-            & $scriptBlockRow 'Manufacturer' $objSystem.Manufacturer
-            & $scriptBlockRow 'Model' $objSystem.Model
-            & $scriptBlockRow 'Serial number' $objBios.SerialNumber
-            $strUser = [string]$objSystem.UserName
+            & $scriptBlockNeed 'Computer', 'BIOS'
+            & $scriptBlockRow 'Host name' $objFact.Computer.HostName
+            & $scriptBlockRow 'Domain' $objFact.Computer.Domain
+            & $scriptBlockRow 'Manufacturer' $objFact.Computer.Manufacturer
+            & $scriptBlockRow 'Model' $objFact.Computer.Model
+            & $scriptBlockRow 'Serial number' $objFact.Bios.SerialNumber
+            $strUser = [string]$objFact.Computer.SignedInUser
             if (-not $strUser) { $strUser = 'No user is signed in at the console' }
             & $scriptBlockRow 'Signed-in user' $strUser
         }
@@ -90,24 +103,24 @@ $script:scriptBlockWorkstationReport = {
             & $scriptBlockRow 'Architecture' $objOs.OSArchitecture
         }
         Hardware          = {
-            $objSystem = Get-CimInstance -ClassName Win32_ComputerSystem
-            $arrProcessor = @(Get-CimInstance -ClassName Win32_Processor)
-            & $scriptBlockRow 'Processor' (($arrProcessor | ForEach-Object { ([string]$_.Name).Trim() } | Select-Object -Unique) -join ', ')
-            & $scriptBlockRow 'Logical processors' $objSystem.NumberOfLogicalProcessors
-            & $scriptBlockRow 'Memory' (& $scriptBlockGigabyte $objSystem.TotalPhysicalMemory)
-            foreach ($objDisk in @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3')) {
-                & $scriptBlockRow ('Drive {0}' -f $objDisk.DeviceID) ('{0} free of {1}' -f (& $scriptBlockGigabyte $objDisk.FreeSpace), (& $scriptBlockGigabyte $objDisk.Size))
+            & $scriptBlockNeed 'Computer', 'Volumes'
+            & $scriptBlockRow 'Processor' $objFact.Computer.Processor
+            & $scriptBlockRow 'Logical processors' $objFact.Computer.LogicalCoreCount
+            & $scriptBlockRow 'Memory' (& $scriptBlockGigabyte $objFact.Computer.TotalMemoryBytes)
+            foreach ($objDisk in @($objFact.Volumes)) {
+                & $scriptBlockRow ('Drive {0}' -f $objDisk.Drive) ('{0} free of {1}' -f (& $scriptBlockGigabyte $objDisk.FreeBytes), (& $scriptBlockGigabyte $objDisk.SizeBytes))
             }
         }
         PrimaryNetwork    = {
-            $objAdapter = & $scriptBlockPrimary
+            & $scriptBlockNeed 'Network'
+            $objAdapter = @($objFact.NetworkAdapters) | Select-Object -First 1
             if ($null -eq $objAdapter) {
                 & $scriptBlockRow 'Adapter' 'No adapter has an IP address'
                 return
             }
-            & $scriptBlockRow 'Adapter' $objAdapter.Description
-            & $scriptBlockRow 'IP address' (@($objAdapter.IPAddress) -join ', ')
-            & $scriptBlockRow 'MAC address' $objAdapter.MACAddress
+            & $scriptBlockRow 'Adapter' $objAdapter.Name
+            & $scriptBlockRow 'IP address' $objAdapter.IPAddress
+            & $scriptBlockRow 'MAC address' $objAdapter.MacAddress
         }
         Uptime            = {
             $objOs = Get-CimInstance -ClassName Win32_OperatingSystem
@@ -135,16 +148,14 @@ $script:scriptBlockWorkstationReport = {
             & $scriptBlockRow 'Configuration Manager client' (& $scriptBlockYesNo $boolClient)
         }
         BitLocker         = {
-            # No method that returns a key or a recovery password is called.
-            $objVolume = @(Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume |
-                    Where-Object { $_.DriveLetter -eq $env:SystemDrive }) | Select-Object -First 1
+            & $scriptBlockNeed 'BitLocker'
+            $objVolume = @($objFact.BitLocker) | Where-Object { $_.Drive -eq $env:SystemDrive } | Select-Object -First 1
             if ($null -eq $objVolume) {
                 & $scriptBlockRow 'Protection' 'The system drive cannot be encrypted or BitLocker is not available'
                 return
             }
-            $hashtableProtection = @{ 0 = 'Off'; 1 = 'On'; 2 = 'Unknown' }
-            & $scriptBlockRow 'Drive' $objVolume.DriveLetter
-            & $scriptBlockRow 'Protection' $hashtableProtection[[int]$objVolume.ProtectionStatus]
+            & $scriptBlockRow 'Drive' $objVolume.Drive
+            & $scriptBlockRow 'Protection' $objVolume.Protection
         }
         ClientCache       = {
             $objConfig = @(Get-CimInstance -Namespace 'root\ccm\SoftMgmtAgent' -ClassName 'CacheConfig') | Select-Object -First 1
@@ -161,11 +172,12 @@ $script:scriptBlockWorkstationReport = {
             & $scriptBlockRow 'Limit' ('{0} MB' -f $objConfig.Size)
         }
         Defender          = {
-            $objStatus = Get-MpComputerStatus
+            # The block of Get-DeviceInspectorDefenderStatus.
+            $objStatus = & ([scriptblock]::Create($DefenderText))
             & $scriptBlockRow 'Antivirus enabled' (& $scriptBlockYesNo $objStatus.AntivirusEnabled)
             & $scriptBlockRow 'Real-time protection' (& $scriptBlockYesNo $objStatus.RealTimeProtectionEnabled)
-            & $scriptBlockRow 'Signature version' $objStatus.AntivirusSignatureVersion
-            & $scriptBlockRow 'Signature date' (& $scriptBlockUtc $objStatus.AntivirusSignatureLastUpdated)
+            & $scriptBlockRow 'Signature version' $objStatus.SignatureVersion
+            & $scriptBlockRow 'Signature date' (& $scriptBlockUtc $objStatus.SignatureLastUpdated)
         }
         Tpm               = {
             $objTpm = @(Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftTpm' -ClassName Win32_Tpm) | Select-Object -First 1
@@ -218,9 +230,9 @@ $script:scriptBlockWorkstationReport = {
             }
         }
         DiskHealth        = {
-            $hashtableHealth = @{ 0 = 'Healthy'; 1 = 'Warning'; 2 = 'Unhealthy'; 5 = 'Unknown' }
-            foreach ($objDisk in @(Get-CimInstance -Namespace 'root\Microsoft\Windows\Storage' -ClassName MSFT_PhysicalDisk)) {
-                & $scriptBlockRow $objDisk.FriendlyName ('{0}; {1}' -f $hashtableHealth[[int]$objDisk.HealthStatus], (& $scriptBlockGigabyte $objDisk.Size))
+            & $scriptBlockNeed 'Physical disks'
+            foreach ($objDisk in @($objFact.PhysicalDisks)) {
+                & $scriptBlockRow $objDisk.Name ('{0}; {1}' -f $objDisk.Health, (& $scriptBlockGigabyte $objDisk.SizeBytes))
             }
             # Most virtual disks and some controllers do not report a SMART prediction.
             try {
@@ -439,7 +451,7 @@ function Get-DeviceInspectorWorkstationReport {
             $hashtableArgument = @{
                 ComputerName = $ComputerName
                 ScriptBlock  = $script:scriptBlockWorkstationReport
-                ArgumentList = @($arrRead, $SoftwareSampleSize, $EventDays)
+                ArgumentList = @($arrRead, $SoftwareSampleSize, $EventDays, $script:scriptBlockHardwareFact.ToString(), $script:scriptBlockDefenderRead.ToString())
             }
             if ($PSBoundParameters.ContainsKey('Credential')) {
                 $hashtableArgument['Credential'] = $Credential

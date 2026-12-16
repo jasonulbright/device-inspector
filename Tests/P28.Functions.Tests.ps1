@@ -8,10 +8,6 @@ param ()
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    # The module does not load the files yet, so load them into the module scope.
-    foreach ($strName in 'Defender', 'RuckZuck', 'SelfUpdate') {
-        . (Get-Module -Name DeviceInspectorCommon) { param($strPath) . $strPath } (Join-Path -Path $strRepositoryPath -ChildPath ('Module\DeviceInspector.P28.{0}.ps1' -f $strName))
-    }
 
     # CM01 and CI hosts can lack the Defender cmdlets, so the tests define stand-ins to mock.
     function global:Get-MpComputerStatus { }

@@ -16,6 +16,7 @@ $script:scriptBlockDefenderRead = {
         RealTimeProtectionEnabled = [bool]$objStatus.RealTimeProtectionEnabled
         IsTamperProtected         = [bool]$objStatus.IsTamperProtected
         SignatureVersion          = [string]$objStatus.AntivirusSignatureVersion
+        SignatureLastUpdated      = $objStatus.AntivirusSignatureLastUpdated
         QuickScanStartTime        = $objStatus.QuickScanStartTime
         QuickScanEndTime          = $objStatus.QuickScanEndTime
         FullScanStartTime         = $objStatus.FullScanStartTime
