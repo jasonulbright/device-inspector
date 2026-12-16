@@ -52,7 +52,7 @@ Select **Open Log File** at the right of **Log Output**. The log file of this se
 
 ## Limits
 
-- The tool never deletes a log, the action log or an export.
+- At start, the tool deletes from `Logs` its session, start and crash logs that are older than 14 days. It never deletes the action log or an export.
 
 ## Troubleshooting
 

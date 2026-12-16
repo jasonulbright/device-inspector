@@ -26,7 +26,7 @@ Describe 'Compact density at 1080p' {
         [int]$w.GetAttribute('MinHeight') | Should -BeLessOrEqual 640
     }
 
-    It 'sizes the sidebar view buttons at 32 px, so that twenty-two of them fit a 1080p work area' {
+    It 'sizes the sidebar view buttons at 32 px, so that twenty-three of them fit a 1080p work area' {
         [double](Get-StyleValue 'ViewButtonStyle' 'Height') | Should -Be 32
     }
 

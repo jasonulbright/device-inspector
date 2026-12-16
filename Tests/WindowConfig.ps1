@@ -1,5 +1,5 @@
 # App-specific names for Window.Tests.ps1 and Show-ContrastViolations.ps1.
-# The main window has twenty-two view containers. The shell shows one container at a time
+# The main window has twenty-three view containers. The shell shows one container at a time
 # (Set-ActiveView). Each view lists the container, its sidebar button and the active
 # view name the theme uses.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The STA runspace hands state to WPF event handlers and theme getters through global variables.')]
@@ -13,6 +13,7 @@ $script:AppConfig = @{
     Views         = @(
         @{ Name = 'Device';       Container = 'viewDevice';      Button = 'btnViewDevice' }
         @{ Name = 'Device list';  Container = 'viewDeviceList';  Button = 'btnViewDeviceList' }
+        @{ Name = 'Home';         Container = 'viewHome';        Button = 'btnViewHome' }
         @{ Name = 'Applications'; Container = 'viewApps';        Button = 'btnViewApps' }
         @{ Name = 'Updates';      Container = 'viewUpdates';     Button = 'btnViewUpdates' }
         @{ Name = 'Collections';  Container = 'viewCollections'; Button = 'btnViewCollections' }
@@ -35,7 +36,7 @@ $script:AppConfig = @{
         @{ Name = 'WMI Browser'; Container = 'viewWmi'; Button = 'btnViewWmi' }
     )
     # The panes of the Options dialog, in the order of its category buttons.
-    DialogPanes   = @('paneConnection', 'paneAbout')
+    DialogPanes   = @('paneConnection', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneAbout')
 }
 
 # Rows of the shape that the panel functions of the module return, so the grids show real cell text.

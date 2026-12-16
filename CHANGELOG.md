@@ -15,6 +15,12 @@ All notable changes to Device Inspector are documented in this file.
 
 ### Added
 
+- Connection row: recent devices, WinRM port, Use SSL, Connect, Disconnect, Ping, a session line, warnings and the device in the window title.
+- Home page with pinned pages, page search (Ctrl+F), Back, and a button to hide the page list.
+- Options sections for the theme, the script trust and About, and a first setup.
+- Start arguments: a device name or `-ComputerName`, `/RegisterConsole`, `/UnRegisterConsole` and `/?`.
+- Log files older than 14 days are deleted at start.
+- A Client Reinstall section in Options: ccmsetup switches and client.msi properties for a client installation. An empty value keeps what the device already uses.
 - Add pages for services, processes, client health, client actions, baselines, device details, deployments.
 - Add pages for remote access, user applications, execution history, client updates, maintenance windows, status messages and WMI.
 - Turn on WinRM over DCOM and restore the earlier state. Start Remote Control or open a PowerShell console.

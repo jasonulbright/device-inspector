@@ -40,9 +40,9 @@ $script:MeasureFunctions = {
         while ($d) {
             if ($window -and $d -is [System.Windows.FrameworkElement] -and $d.Name -eq 'PART_TitleBar') {
                 # The title bar is painted from the window's title brush, not from a Background.
-                # Always the active title bar, so the result does not depend on whether the runner
-                # activated the window. Get-TitleBarContrast measures the inactive bar.
-                $tbBrush = $window.WindowTitleBrush
+                # The caption text follows the activation state of the window, so the bar of the same
+                # state is measured. Get-TitleBarContrast measures both states.
+                $tbBrush = if ($window.IsActive) { $window.WindowTitleBrush } else { $window.NonActiveWindowTitleBrush }
                 $tsc = Get-SolidColor $tbBrush
                 if ($tsc) { $layers.Add(@{ C = $tsc.Color; O = $tsc.Opacity }); break }
             }

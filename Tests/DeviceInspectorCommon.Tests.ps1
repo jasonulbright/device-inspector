@@ -1197,7 +1197,7 @@ Describe 'Module surface' {
                 'Select-DeviceInspectorRuckZuckPackage', 'Get-DeviceInspectorRuckZuckCategory', 'Open-DeviceInspectorRuckZuckProductPage', 'Get-DeviceInspectorUpdateState',
                 'Install-DeviceInspectorUpdate',
                 'ConvertTo-DeviceInspectorStartOption', 'Get-DeviceInspectorUsageText', 'Resolve-DeviceInspectorUserName', 'Get-DeviceInspectorConnectionWarning',
-                'Get-DeviceInspectorWindowTitle', 'Test-DeviceInspectorPing', 'Get-DeviceInspectorSettingDefault', 'Set-DeviceInspectorSetting',
+                'Get-DeviceInspectorWindowTitle', 'Test-DeviceInspectorPing', 'Get-DeviceInspectorSettingDefault', 'Set-DeviceInspectorSetting', 'Test-DeviceInspectorClientSetupText', 'Get-DeviceInspectorClientInstallCommand', 'Get-DeviceInspectorClientReinstallParameter',
                 'Add-DeviceInspectorRecentDevice', 'Set-DeviceInspectorPinnedPage', 'Select-DeviceInspectorPage', 'Resolve-DeviceInspectorTheme',
                 'Get-DeviceInspectorScriptTrust', 'Get-DeviceInspectorSignerCertificate', 'Resolve-DeviceInspectorSiteSetting', 'Set-DeviceInspectorSiteSetting',
                 'Get-DeviceInspectorFirstRunState', 'Complete-DeviceInspectorFirstRun', 'Remove-DeviceInspectorOldLog', 'Get-DeviceInspectorSettingFileProblem',

@@ -14,7 +14,7 @@ function Invoke-TestBlock {
     # Runs a device script block of the module here, so that the mocks apply.
     param (
         [Parameter(Mandatory = $true)][string]$BlockName,
-        [Parameter(Mandatory = $true)][AllowEmptyString()][AllowEmptyCollection()][object[]]$ArgumentList
+        [Parameter(Mandatory = $true)][AllowNull()][AllowEmptyString()][AllowEmptyCollection()][object[]]$ArgumentList
     )
     InModuleScope -ModuleName DeviceInspectorCommon -Parameters @{ BlockName = $BlockName; ArgumentList = $ArgumentList } {
         param($BlockName, $ArgumentList)

@@ -15,7 +15,7 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 
 ## Features
 
-- One window, twenty-two views: Device List, Device, Device Details, Applications, Deployments, User Applications, Execution History, Updates, Client Updates, Maintenance Windows, Collections, Baselines, Services, Processes, Health, Client Actions, Remote Access, Logs, Status Messages, WMI Browser, Cache, Problems.
+- One window, twenty-three views: Home, Device List, Device, Device Details, Applications, Deployments, User Applications, Execution History, Updates, Client Updates, Maintenance Windows, Collections, Baselines, Services, Processes, Health, Client Actions, Remote Access, Logs, Status Messages, WMI Browser, Cache, Problems.
 - The pages for services, processes, baselines, deployments, client actions and client agent settings change the device only behind Enable Actions, after a confirmation that offers a dry run.
 - Shows the applications that the device lists in its uninstall registry keys now (64-bit and 32-bit). Each row has a type, MSI or EXE. A right-click uninstalls or repairs an entry from its key, behind Enable Actions.
 - Lists the updates that the site requires for the device and the updates pending in the client policy on the device.
@@ -87,6 +87,8 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 The right-click menus of the Applications, Updates and Collections grids hold the actions. They are off until you turn on **Enable Actions**. See [docs/core/actions.md](docs/core/actions.md).
 
 ## Command line
+
+`start-deviceinspector.ps1 [device]` or `-ComputerName <device>` connects to the device at start. `/RegisterConsole` adds Device Inspector to the device menus of the Configuration Manager console (run as administrator), `/UnRegisterConsole` removes it, and `/?` shows the list. See [docs/core/window.md](docs/core/window.md).
 
 The window wraps the same module as the script `Invoke-DeviceInspector.ps1`. The script prints the text report and writes JSON with `-JsonPath`:
 

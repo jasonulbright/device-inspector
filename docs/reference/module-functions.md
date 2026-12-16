@@ -41,6 +41,7 @@ A call from PowerShell has no **Enable Actions** switch and no confirmation dial
 | `Get-DeviceInspectorMaintenanceAction`, `Invoke-DeviceInspectorMaintenanceAction` | Run client schedules, reset single client states, disconnect or sign out users and shut the device down. |
 | `Get-DeviceInspectorWmiRepositoryState`, `Invoke-DeviceInspectorRepair`, `Get-DeviceInspectorDcomPermission`, `Invoke-DeviceInspectorDcomPermissionReset` | Verify the WMI repository, repair the WMI repository, client namespace, message queue or client certificate, and reset one DCOM permission to the Windows default. |
 | `Invoke-DeviceInspectorClientInstall`, `Invoke-DeviceInspectorClientUninstall`, `Invoke-DeviceInspectorClientInstallScript` and related functions | Install, reinstall or remove the Configuration Manager client, or run an edited install script. |
+| `Get-DeviceInspectorClientInstallCommand`, `Get-DeviceInspectorClientReinstallParameter`, `Test-DeviceInspectorClientSetupText` | Show the ccmsetup command line of an installation, give the reinstall values of the settings as parameters, and check the further switches and properties. |
 | `Get-DeviceInspectorCollectionCatalog`, `Get-DeviceInspectorCollectionMemberList`, `Invoke-DeviceInspectorCollectionBatch` | List collections and members, and add or remove the direct membership rules of a list of devices. |
 | `Find-DeviceInspectorDevice`, `Set-DeviceInspectorReimageMark`, `Remove-DeviceInspectorSiteDevice` | Find a device by name, serial number or MAC address, add it to a reimage collection, or delete its device record from the site. |
 
@@ -71,15 +72,13 @@ The scripts in `PackTools` write (`New-DeviceInspectorPackContent.ps1`), check (
 | `Get-DeviceInspectorRuckZuckCatalog`, `Select-DeviceInspectorRuckZuckPackage`, `Get-DeviceInspectorRuckZuckCategory`, `Open-DeviceInspectorRuckZuckProductPage` | Read the software catalog of ruckzuck.tools and open a product page. |
 | `Get-DeviceInspectorUpdateState`, `Install-DeviceInspectorUpdate` | Check for a newer version, and install a newer suite release with its signed installer. |
 
-### Start, settings, connection and console
+### Connection
+
+The window uses the other start, settings, connection and console functions. See [The window](../core/window.md).
 
 | Functions | What they do |
 |---|---|
-| `ConvertTo-DeviceInspectorStartOption`, `Get-DeviceInspectorUsageText`, `Get-DeviceInspectorConnectionWarning`, `Test-DeviceInspectorPing` | Interpret a command line, give the connection warnings and send one ping. |
-| `Get-DeviceInspectorSettingDefault`, `Set-DeviceInspectorSetting` and related functions | Check and keep settings such as the script signer trust, recent devices, pinned pages, site, first setup and log retention. |
-| `Set-DeviceInspectorConnectionOption`, `Get-DeviceInspectorConnectionProbe`, `Get-DeviceInspectorDossier`, `Connect-DeviceInspectorShare` | Set the WinRM port and SSL, test a device and its client, and open a share session with a given credential. |
-| `Get-DeviceInspectorAbout`, `Get-DeviceInspectorPrerequisite`, `Open-DeviceInspectorProjectPage` | Give the About data and the prerequisites, and open the project pages. |
-| `Register-DeviceInspectorConsoleExtension`, `Unregister-DeviceInspectorConsoleExtension` | Add the tool to the device menus of the Configuration Manager console, and remove it. The registration writes nothing while the start script has no `ComputerName` parameter. |
+| `Get-DeviceInspectorDossier`, `Connect-DeviceInspectorShare` | Collect a summary of a device, and open a share session with a given credential. |
 
 ## Options and settings of this page
 

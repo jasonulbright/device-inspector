@@ -6,6 +6,7 @@ param ()
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'P20P21.TestHelpers.ps1')
     $script:strRead = "[pscustomobject]@{ ManagementPoint = 'mp01.contoso.com'; SiteCode = 'XYZ'; ClientVersion = '5.00'; ClientService = `$true; CacheSizeMB = 5120; UsePkiCert = `$false; NoCrlCheck = `$false; Property = [ordered]@{ SMSSITECODE = 'XYZ'; FSP = 'fsp.contoso.com' } }"
+    $script:strArgument = & (Get-Module -Name DeviceInspectorCommon) { $script:scriptBlockP27SetupArgument.ToString() }
 }
 
 AfterAll {
@@ -51,18 +52,18 @@ Describe 'P20 client setup' {
         Mock -ModuleName DeviceInspectorCommon Get-CimInstance { [pscustomobject]@{ ClientVersion = '5.00' } }
     }
     It 'runs nothing in a dry run and shows the command' {
-        $objResult = Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($true, 'Install', '', '', $false, 5, "''", $script:strRead)
+        $objResult = Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($true, 'Install', '', '', $false, 5, "''", $script:strRead, $null, $script:strArgument)
         ($objResult.Steps -join ' ') | Should -Match '/mp:mp01.contoso.com /forceinstall SMSSITECODE=XYZ FSP=fsp.contoso.com SMSCACHESIZE=5120'
         Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-WebRequest -Times 0 -Exactly
     }
     It 'keeps /UsePKICert and /NoCRLCheck on a reinstall' {
         $strRead = $script:strRead.Replace('UsePkiCert = $false; NoCrlCheck = $false', 'UsePkiCert = $true; NoCrlCheck = $true')
-        $objResult = Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($true, 'Install', '', '', $false, 5, "''", $strRead)
+        $objResult = Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($true, 'Install', '', '', $false, 5, "''", $strRead, $null, $script:strArgument)
         ($objResult.Steps -join ' ') | Should -Match '/mp:mp01.contoso.com /UsePKICert /NoCRLCheck /forceinstall'
     }
     It 'refuses when the device is busy' {
-        (Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($false, 'Install', '', '', $false, 5, "'a task sequence runs'", $script:strRead)).Succeeded | Should -BeFalse
+        (Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($false, 'Install', '', '', $false, 5, "'a task sequence runs'", $script:strRead, $null, $script:strArgument)).Succeeded | Should -BeFalse
         Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
     }
     It 'reads the return code of this run: <Code>' -ForEach @(
@@ -75,17 +76,17 @@ Describe 'P20 client setup' {
             $strLine = 'CcmSetup is exiting with return code {0}' -f $script:strP20Code
             [pscustomobject]@{ Line = $strLine; Matches = @([regex]::Match($strLine, 'CcmSetup is exiting with return code (\d+)|CcmSetup failed with error code (0x[0-9A-Fa-f]+)')) }
         }
-        $objResult = Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($false, 'Install', '', '', $false, 5, "''", $script:strRead)
+        $objResult = Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($false, 'Install', '', '', $false, 5, "''", $script:strRead, $null, $script:strArgument)
         $objResult.Succeeded | Should -Be $Ok
         Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 1 -Exactly
     }
     It 'runs no file without a Microsoft signature' {
         Mock -ModuleName DeviceInspectorCommon Get-AuthenticodeSignature { [pscustomobject]@{ Status = 'NotSigned'; SignerCertificate = $null } }
-        (Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($false, 'Install', '', '', $false, 5, "''", $script:strRead)).Succeeded | Should -BeFalse
+        (Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($false, 'Install', '', '', $false, 5, "''", $script:strRead, $null, $script:strArgument)).Succeeded | Should -BeFalse
         Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
     }
     It 'does not uninstall in a dry run' {
-        (Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($true, 'Uninstall', '', '', $false, 5, "''", $script:strRead)).Succeeded | Should -BeTrue
+        (Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($true, 'Uninstall', '', '', $false, 5, "''", $script:strRead, $null, $script:strArgument)).Succeeded | Should -BeTrue
         Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
     }
 }
@@ -123,6 +124,21 @@ Describe 'P20 setup public functions' {
         $null = Invoke-DeviceInspectorClientInstallScript -ComputerName 'WS01' -ScriptText 'Get-Date' -DryRun
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -ParameterFilter { $ArgumentList[1] -eq 'Install' }
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -ParameterFilter { $ArgumentList[1] -eq 'Uninstall' }
+    }
+    It 'sends the reinstall values and puts the switches first' {
+        $null = Invoke-DeviceInspectorClientInstall -ComputerName 'WS01' -UsePkiCert -Source '\\server01\client' -SetupArgument '/logon FSP=fsp02.contoso.com' -DryRun
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -ParameterFilter {
+            $hash = @($ArgumentList | Where-Object { $_ -is [hashtable] })[0]
+            $hash.UsePkiCert -and $hash.Source -eq '\\server01\client' -and $hash.Switch -contains '/logon' -and $hash.Property -contains 'FSP=fsp02.contoso.com'
+        }
+    }
+    It 'refuses a secret before anything runs' {
+        { Invoke-DeviceInspectorClientInstall -ComputerName 'WS01' -SetupArgument '/regtoken:abc' } | Should -Throw
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 0 -Exactly
+    }
+    It 'writes the chosen values into the install script' {
+        $strText = Get-DeviceInspectorClientInstallScript -ManagementPoint 'mp01.contoso.com' -SiteCode 'XYZ' -UsePkiCert -SetupArgument 'FSP=fsp.contoso.com'
+        $strText | Should -Match '/mp:mp01\.contoso\.com /UsePKICert /forceinstall SMSSITECODE=XYZ FSP=fsp\.contoso\.com'
     }
     It 'rejects a management point with other characters' {
         { Invoke-DeviceInspectorClientInstall -ComputerName 'WS01' -ManagementPoint 'a b' } | Should -Throw

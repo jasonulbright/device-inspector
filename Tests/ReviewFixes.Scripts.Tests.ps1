@@ -72,6 +72,16 @@ Describe 'Reinstall the client' {
         $global:diStubListStart[0] | Should -Not -Match '/uninstall'
     }
 
+    It 'puts the further switches before the properties' {
+        $null = & $script:strScript @script:hashtableCall -UsePkiCert -Source 'C:\client files' -SetupArgument '/logon FSP=fsp.contoso.com SMSSITECODE=AB1'
+        $global:diStubListStart[0] | Should -Match '/source:"C:\\client files" /mp:mp01\.contoso\.com /forceinstall /UsePKICert /logon RESETKEYINFORMATION=TRUE FSP=fsp\.contoso\.com SMSSITECODE=AB1$'
+    }
+
+    It 'runs nothing for <Text>' -ForEach @(@{ Text = '/regtoken:abc' }, @{ Text = '/uninstall' }, @{ Text = 'plain' }) {
+        { & $script:strScript @script:hashtableCall -SetupArgument $Text } | Should -Throw
+        $global:diStubListStart.Count | Should -Be 0
+    }
+
     It 'keeps the certificate switches of the last installation' {
         $null = New-ItemProperty -LiteralPath $script:strSetupKey -Name 'InitialCommandLine' -Value '"C:\ccmsetup.exe" /UsePKICert SMSSITECODE=XYZ'
         $null = New-ItemProperty -LiteralPath $script:strSetupKey -Name 'LastSuccessfulInstallParams' -Value '"/NoCRLCheck" "/mp:MP01"'
