@@ -131,6 +131,12 @@ $script:scriptBlockUserSchedule = {
         # The old values are saved on the device before the change. A later run puts them
         # back when a session ended before its own restore.
         $strRecord = 'HKLM:\SOFTWARE\DeviceInspector\Restore\UserSchedule_{0}_{1}' -f $strSid, $ScheduleId
+        # A SYSTEM task puts the saved values back when this process stops before its
+        # own restore, or when the device restarts.
+        $objHash = [System.Security.Cryptography.SHA256]::Create()
+        $byteHash = $objHash.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(('{0}|{1}' -f $strSid, $ScheduleId)))
+        $objHash.Dispose()
+        $strTask = 'DeviceInspector restore {0}' -f ([System.BitConverter]::ToString($byteHash) -replace '-', '').Substring(0, 32)
         if (($arrOld -join '|') -eq $strTemporary) {
             $objRecord = $null
             if (Test-Path -LiteralPath $strRecord) {
@@ -151,6 +157,7 @@ $script:scriptBlockUserSchedule = {
                 try {
                     Set-CimInstance -InputObject $objSchedule -Property @{ Triggers = $arrOld; LaunchConditions = $intOldCondition }
                     Remove-Item -LiteralPath $strRecord -Force
+                    Unregister-ScheduledTask -TaskName $strTask -Confirm:$false -ErrorAction SilentlyContinue
                     $objSchedule = @(Get-CimInstance -Namespace $strNamespace -ClassName 'CCM_Scheduler_ScheduledMessage' -Filter $strFilter) | Select-Object -First 1
                 } catch {
                     $listStep.Add(('User {0}: the saved trigger cannot be put back. Nothing ran.' -f $strSid))
@@ -179,6 +186,33 @@ $script:scriptBlockUserSchedule = {
             $null = New-ItemProperty -LiteralPath $strRecord -Name 'Triggers' -Value $arrOld -PropertyType MultiString -Force
             $null = New-ItemProperty -LiteralPath $strRecord -Name 'LaunchConditions' -Value ([int]$intOldCondition) -PropertyType DWord -Force
             $null = New-ItemProperty -LiteralPath $strRecord -Name 'SavedAt' -Value ([datetime]::UtcNow.ToString('o')) -PropertyType String -Force
+            $strRestore = @'
+$ErrorActionPreference = 'Stop'
+if (Test-Path -LiteralPath '__RECORD__') {
+    $objRecord = Get-ItemProperty -LiteralPath '__RECORD__'
+    $objNow = @(Get-CimInstance -Namespace '__NAMESPACE__' -ClassName 'CCM_Scheduler_ScheduledMessage' -Filter "__FILTER__") | Select-Object -First 1
+    # A schedule without the temporary trigger came from the site or a restore. It stays.
+    if ($null -ne $objNow -and (@($objNow.Triggers) -join '|') -eq '__TEMPORARY__') {
+        Set-CimInstance -InputObject $objNow -Property @{ Triggers = [string[]]@($objRecord.Triggers); LaunchConditions = [uint32]$objRecord.LaunchConditions }
+    }
+    Remove-Item -LiteralPath '__RECORD__' -Force
+}
+Unregister-ScheduledTask -TaskName '__TASK__' -Confirm:$false -ErrorAction SilentlyContinue
+'@
+            $strRestore = $strRestore.Replace('__RECORD__', $strRecord).Replace('__NAMESPACE__', $strNamespace).Replace('__FILTER__', $strFilter).Replace('__TEMPORARY__', $strTemporary).Replace('__TASK__', $strTask)
+            try {
+                $strEncoded = [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($strRestore))
+                $objAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {0}' -f $strEncoded)
+                $intDelay = [Math]::Max(600, $WaitSeconds + 120)
+                $arrTrigger = @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -Once -At (Get-Date).AddSeconds($intDelay)))
+                $objPrincipal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
+                $objSetting = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+                $null = Register-ScheduledTask -TaskName $strTask -Action $objAction -Trigger $arrTrigger -Principal $objPrincipal -Settings $objSetting -Force
+            } catch {
+                # Without the task the schedule stays as it is.
+                Remove-Item -LiteralPath $strRecord -Force
+                throw
+            }
             Set-CimInstance -InputObject $objSchedule -Property @{ Triggers = [string[]]@($strTemporary); LaunchConditions = [uint32]0 }
             try {
                 $objClock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -191,6 +225,7 @@ $script:scriptBlockUserSchedule = {
                     $objNow = @(Get-CimInstance -Namespace $strNamespace -ClassName 'CCM_Scheduler_ScheduledMessage' -Filter $strFilter) | Select-Object -First 1
                     Set-CimInstance -InputObject $objNow -Property @{ Triggers = $arrOld; LaunchConditions = $intOldCondition }
                     Remove-Item -LiteralPath $strRecord -Force
+                    Unregister-ScheduledTask -TaskName $strTask -Confirm:$false -ErrorAction SilentlyContinue
                 } catch {
                     $boolRan = $false
                     $listStep.Add(('User {0}: the schedule was NOT restored. Trigger was: {1}. Launch conditions were: {2}.' -f $strSid, ($arrOld -join ' | '), $intOldCondition))

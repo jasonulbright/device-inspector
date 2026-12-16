@@ -250,6 +250,26 @@ Describe 'Service action on the device' {
         }
     }
 
+    It 'starts again a service whose stop reports a time-out and ends later' {
+        InModuleScope DeviceInspectorCommon {
+            $script:intRead = 0
+            $script:listMethod = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            Mock Start-Sleep { }
+            Mock Invoke-CimMethod { $script:listMethod.Add($MethodName); [pscustomobject]@{ ReturnValue = $(if ($MethodName -eq 'StopService') { 7 } else { 0 }) } }
+            Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_DependentService' } { }
+            Mock Get-CimInstance -ParameterFilter { $ClassName -eq 'Win32_Service' } {
+                # The service still runs after the failed call and stops a few reads later.
+                if ($script:listMethod -contains 'StopService') { $script:intRead++ }
+                if ($script:listMethod -notcontains 'StartService' -and $script:intRead -ge 3) { New-TestService 'Slow' -State 'Stopped' }
+                else { New-TestService 'Slow' }
+            }
+            $objRaw = & $script:scriptBlockServiceAction $false 'Restart' @('Slow') $false 1
+            $objRaw.Succeeded | Should -BeFalse
+            @($script:listMethod) | Should -Be @('StopService', 'StartService')
+            $script:intRead | Should -BeGreaterOrEqual 3
+        }
+    }
+
     It 'counts return value 10 of a start as success when the service runs' {
         InModuleScope DeviceInspectorCommon {
             $script:boolAsked = $false

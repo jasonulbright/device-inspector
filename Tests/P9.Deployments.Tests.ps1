@@ -400,6 +400,24 @@ Describe 'Public change functions' {
 }
 
 Describe 'Secrets in the program rows' {
+    It 'masks a quoted argument up to its closing quote: <CommandLine>' -ForEach @(
+        @{ CommandLine = 'msiexec /i a.msi "PASSWORD=hidden one two" /q'; Expected = 'msiexec /i a.msi "PASSWORD=********" /q' }
+        @{ CommandLine = "setup.exe '/pwd:hidden one' -x"; Expected = "setup.exe '/pwd:********' -x" }
+        @{ CommandLine = 'setup.exe "SQLPASSWORD=hidden one'; Expected = 'setup.exe "SQLPASSWORD=********' }
+    ) {
+        InModuleScope DeviceInspectorCommon -Parameters @{ CommandLine = $CommandLine; Expected = $Expected } {
+            param($CommandLine, $Expected)
+            $script:strLine = $CommandLine
+            Mock Get-ChildItem { }
+            Mock Get-CimInstance { } -ParameterFilter { $ClassName -eq 'CCM_Program' }
+            Mock Get-CimInstance {
+                New-CimInstance -ClientOnly -ClassName 'CCM_SoftwareDistribution' -Property @{ PKG_PackageID = 'XYZ00001'; PRG_ProgramID = 'p'; PRG_CommandLine = $script:strLine }
+            } -ParameterFilter { $ClassName -eq 'CCM_SoftwareDistribution' }
+            $objRaw = & $script:scriptBlockReadDeployedProgram
+            $objRaw.Items[0].CommandLine | Should -BeExactly $Expected
+        }
+    }
+
     It 'masks password arguments and leaves out the task sequence' {
         InModuleScope DeviceInspectorCommon {
             Mock Get-ChildItem { }

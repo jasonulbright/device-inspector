@@ -182,6 +182,33 @@ Describe 'User schedule script on the device' {
         Mock -ModuleName DeviceInspectorCommon New-Item { }
         Mock -ModuleName DeviceInspectorCommon New-ItemProperty { }
         Mock -ModuleName DeviceInspectorCommon Remove-Item { }
+        # The restore task, in place of the task scheduler.
+        Mock -ModuleName DeviceInspectorCommon New-ScheduledTaskAction { $script:strTaskArgument = $Argument; New-CimInstance -ClientOnly -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ClassName 'MSFT_TaskAction' }
+        # Register-ScheduledTask binds only parts of its own CIM classes.
+        Mock -ModuleName DeviceInspectorCommon New-ScheduledTaskTrigger { New-CimInstance -ClientOnly -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ClassName 'MSFT_TaskTrigger' }
+        Mock -ModuleName DeviceInspectorCommon New-ScheduledTaskPrincipal { $script:strTaskUser = $UserId; New-CimInstance -ClientOnly -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ClassName 'MSFT_TaskPrincipal' }
+        Mock -ModuleName DeviceInspectorCommon New-ScheduledTaskSettingsSet { New-CimInstance -ClientOnly -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ClassName 'MSFT_TaskSettings' }
+        Mock -ModuleName DeviceInspectorCommon Register-ScheduledTask { }
+        Mock -ModuleName DeviceInspectorCommon Unregister-ScheduledTask { }
+    }
+
+    It 'registers a SYSTEM restore task and removes it after the restore' {
+        (Invoke-Block scriptBlockUserSchedule @($false, '{id}', 'Title', 1)).Succeeded | Should -BeTrue
+        Should -Invoke -ModuleName DeviceInspectorCommon Register-ScheduledTask -Times 1 -Exactly
+        Should -Invoke -ModuleName DeviceInspectorCommon Unregister-ScheduledTask -Times 1 -Exactly
+        # A mock body writes to the scope of this file, not to the scope of the module.
+        $script:strTaskUser | Should -Be 'S-1-5-18'
+        $strScript = [System.Text.Encoding]::Unicode.GetString([System.Convert]::FromBase64String(($script:strTaskArgument -split ' ')[-1]))
+        $strScript | Should -Match 'UserSchedule_S-1-5-21-1_\{id\}'
+        $strScript | Should -Match 'S_1_5_21_1\\ActualConfig'
+        $strScript | Should -Not -Match '__[A-Z]+__'
+        { [scriptblock]::Create($strScript) } | Should -Not -Throw
+    }
+
+    It 'changes no schedule when the restore task cannot be registered' {
+        Mock -ModuleName DeviceInspectorCommon Register-ScheduledTask { throw 'no task' }
+        (Invoke-Block scriptBlockUserSchedule @($false, '{id}', 'Title', 1)).Succeeded | Should -BeFalse
+        Should -Invoke -ModuleName DeviceInspectorCommon Set-CimInstance -Times 0 -Exactly
     }
 
     It 'saves the old values before the change and removes them after the restore' {

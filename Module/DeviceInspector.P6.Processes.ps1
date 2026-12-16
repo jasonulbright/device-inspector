@@ -252,10 +252,17 @@ $script:scriptBlockProcessStart = {
     $strProgram = ''
     if ($CommandLine -match '^\s*"([^"]+)"') {
         $strProgram = $Matches[1]
-    } elseif ($CommandLine -match '^\s*([A-Za-z]:\\(?:(?! [-/])[^"])*?\.(?:exe|com|bat|cmd))(?=\s|\z)') {
-        $strProgram = $Matches[1]
     } else {
+        # A path with spaces and no quotes counts only when that file is on the device.
+        # Otherwise the first word is the program, so no argument reaches the log.
         $strProgram = ($CommandLine.Trim() -split '\s+')[0]
+        foreach ($objMatch in [regex]::Matches($CommandLine, '(?i)\.(?:exe|com|bat|cmd)(?=\s|\z)')) {
+            $strPath = $CommandLine.Substring(0, $objMatch.Index + $objMatch.Length).TrimStart()
+            if ($strPath -match '^[A-Za-z]:\\[^"<>|*?]*\z' -and (Test-Path -LiteralPath $strPath -PathType Leaf)) {
+                $strProgram = $strPath
+                break
+            }
+        }
     }
     $listStep.Add(('Program: {0}' -f $strProgram))
     if ($DryRun) {

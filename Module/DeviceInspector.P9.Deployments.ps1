@@ -130,7 +130,9 @@ $script:scriptBlockReadDeployedProgram = {
         param([string]$strLine)
         $strName = '[A-Za-z0-9_.-]*(?:pass|pwd|pw|secret|token|apikey|productkey|licensekey|cred)[A-Za-z0-9_.-]*'
         $strQuoted = '"[^"]*"|''[^'']*'''
-        $strLine = [regex]::Replace($strLine, ('(?i)({0}\s*[=:]\s*)({1}|\S+)' -f $strName, $strQuoted), '$1********')
+        # A quoted "name=value" argument is a secret up to its closing quote.
+        $strLine = [regex]::Replace($strLine, ('(?i)(["''])((?:/|--?)?{0}\s*[=:]\s*)(?:(?!\1).)+(\1|\z)' -f $strName), '$1$2********$3')
+        $strLine = [regex]::Replace($strLine, ('(?i)({0}\s*[=:]\s*)(?!\*{{8}})({1}|\S+)' -f $strName, $strQuoted), '$1********')
         [regex]::Replace($strLine, ('(?i)((?<=\s)(?:/|--?){0}\s+)(?![-/])({1}|\S+)' -f $strName, $strQuoted), '$1********')
     }
 

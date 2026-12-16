@@ -194,14 +194,16 @@ $script:scriptBlockServiceAction = {
             return $true
         }
         try {
+            # Recorded before the call: a stop that reports a time-out, or a call that fails
+            # after the request left, can still stop the service later.
+            if ($Method -eq 'StopService') { $listStopped.Add($ServiceName) }
             $objReturn = Invoke-CimMethod -InputObject $hashtableService[$ServiceName] -MethodName $Method
+            if ($Method -eq 'StopService' -and [int]$objReturn.ReturnValue -notin 0, 7) { $null = $listRefused.Add($ServiceName) }
             # 10 of StartService means that the service already runs.
             if ([int]$objReturn.ReturnValue -ne 0 -and -not ($Method -eq 'StartService' -and [int]$objReturn.ReturnValue -eq 10)) {
                 $listStep.Add(('Cannot {0} {1}: return value {2} of {3}.' -f $Verb, $ServiceName, $objReturn.ReturnValue, $Method))
                 return $false
             }
-            # The stop is accepted. It can complete after the wait ends.
-            if ($Method -eq 'StopService') { $listStopped.Add($ServiceName) }
             $datetimeEnd = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
             do {
                 $objNow = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.Name -eq $ServiceName })[0]
@@ -223,6 +225,7 @@ $script:scriptBlockServiceAction = {
     $boolFailed = $false
     $listStopped = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $listStarted = New-Object -TypeName 'System.Collections.Generic.List[string]'
+    $listRefused = New-Object -TypeName 'System.Collections.Generic.List[string]'
     try {
         foreach ($strName in $listStop) {
             if (-not (& $scriptBlockChange $strName 'StopService' 'Stopped' 'stop')) { $boolFailed = $true; break }
@@ -243,9 +246,11 @@ $script:scriptBlockServiceAction = {
                 $datetimeEnd = [datetime]::UtcNow.AddSeconds($TimeoutSeconds + 120)
                 do {
                     $strState = [string]@(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.Name -eq $strName })[0].State
-                    if ($strState -ne 'Stop Pending') { break }
+                    # A refused stop leaves nothing to wait for. Each other stop can still come.
+                    if ($strState -eq 'Stopped' -or ($listRefused.Contains($strName) -and $strState -ne 'Stop Pending')) { break }
                     Start-Sleep -Milliseconds 500
                 } while ([datetime]::UtcNow -lt $datetimeEnd)
+                if ($listRefused.Contains($strName) -and $strState -eq 'Running') { continue }
                 if (-not (& $scriptBlockChange $strName 'StartService' 'Running' 'start')) { $boolFailed = $true }
             }
         }

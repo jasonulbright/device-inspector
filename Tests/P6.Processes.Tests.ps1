@@ -262,10 +262,13 @@ Describe 'Start a process' {
         @{ CommandLine = '"C:\Program Files\a b\tool.exe" /password=hidden'; Program = 'C:\Program Files\a b\tool.exe' }
         @{ CommandLine = 'C:\Program Files\a b\tool.exe -p hidden'; Program = 'C:\Program Files\a b\tool.exe' }
         @{ CommandLine = 'tool.exe hidden'; Program = 'tool.exe' }
+        @{ CommandLine = 'C:\tools\run hidden.bat'; Program = 'C:\tools\run' }
+        @{ CommandLine = 'C:\Program Files\a b\tool.exe hidden.cmd'; Program = 'C:\Program Files\a b\tool.exe' }
     ) {
         InModuleScope DeviceInspectorCommon -Parameters @{ CommandLine = $CommandLine; Program = $Program } {
             param($CommandLine, $Program)
             Mock Get-CimClass { }
+            Mock Test-Path { $LiteralPath -eq 'C:\Program Files\a b\tool.exe' }
             $objRaw = & $script:scriptBlockProcessStart $true $CommandLine
             $objRaw.Steps[0] | Should -BeExactly ('Program: {0}' -f $Program)
             $objRaw.Steps -join ' ' | Should -Not -Match 'hidden'
