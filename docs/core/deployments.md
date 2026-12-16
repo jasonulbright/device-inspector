@@ -4,7 +4,7 @@ The Deployments page lists the application, package and task sequence deployment
 
 ## What it does
 
-Pick **Applications**, **Packages and Programs** or **Installed Software Details**, then select **List Deployments**. The box below the list shows the details of the selected row.
+Select **Applications**, **Packages and Programs** or **Installed Software Details**, then select **List Deployments**. The box below the list shows the details of the selected row.
 
 | Kind | Columns |
 |---|---|
@@ -27,7 +27,7 @@ Use it to find why a deployment did not run, or to start it again on one device.
 
 1. Inspect the device.
 2. Select **Deployments** in the sidebar.
-3. Pick the kind, then select **List Deployments**.
+3. Select the kind, then select **List Deployments**.
 4. Narrow the list with the filter box (name or ID), **User Experience Only** (applications), **Not Installed Only** (applications and programs) or **Hide Task Sequences** (programs).
 
 ### Install, uninstall, repair or cancel an application
@@ -45,20 +45,20 @@ An entry is off when the client does not allow the action, or when the applicati
 2. Right-click one program row, then select **Run Again...**.
 3. Select **Dry Run** or **Run**. The program can change the device and restart it.
 
-For a required deployment, the tool sets the local policy to run the program again, starts the deployment and puts the old values back.
+For a required deployment, the tool sets the local policy to run the program again, starts the deployment and puts the old values back. During the run, the tool keeps the old values and a restore task on the device.
 
 ### Edit a policy value
 
 1. Turn on **Enable Actions**.
 2. Right-click a program row, then select **Edit Policy Value...**.
-3. Pick the property: `ADV_MandatoryAssignments`, `ADV_RepeatRunBehavior`, `ADV_RetryCount` or `ADV_RetryInterval`. Enter the value.
+3. In the **Edit Policy Value** dialog, select the property: `ADV_MandatoryAssignments`, `ADV_RepeatRunBehavior`, `ADV_RetryCount` or `ADV_RetryInterval`. Enter the value, then select **Continue**.
 4. Select **Dry Run** or **Run**.
 
 The value is in the local policy of the device only. The next machine policy from the site replaces it.
 
 ### Start an application evaluation
 
-With **Enable Actions** on, select **Machine Policy Evaluation...**, **User Policy Evaluation...** or **Global Evaluation...**. A required deployment can start.
+With **Enable Actions** on, select **Machine Policy Evaluation...**, **User Policy Evaluation...** or **Global Evaluation...**. A required deployment can start. These buttons start the application manager actions. They are not the client actions with similar names.
 
 ### Open a client log
 
@@ -84,4 +84,4 @@ Right-click a row, select **Open Log**, then select the log. Application rows of
 ## Links
 
 - [CCM_Application client WMI class](https://learn.microsoft.com/intune/configmgr/develop/reference/core/clients/sdk/ccm_application-client-wmi-class): Lists the methods and evaluation states of an application on the client.
-- [ExecutePrograms method in class CCM_ProgramsManager](https://learn.microsoft.com/intune/configmgr/develop/reference/core/clients/sdk/executeprograms-method-in-class-ccm_programsmanager): Describes the request to run programs.
+- [ExecutePrograms method in class CCM_ProgramsManager](https://learn.microsoft.com/intune/configmgr/develop/reference/core/clients/sdk/executeprograms-method-in-class-ccm_programsmanager): Describes the ExecutePrograms method.

@@ -55,7 +55,7 @@ An SMS Provider with no site code is an error. In Options, **OK** opens a messag
 
 ![The message of the Options dialog for an SMS Provider with no site code](images/options-needs-site-code.png)
 
-The sidebar shows the views. See [Documentation](index.md) for the page of each view, and [Inspect bar](core/inspect.md) for every control. Some views connect to the device only when you select their list or read button, for example **List Services**.
+The sidebar shows the views. A view is a panel or a page. See [Documentation](index.md) for the page of each view, and [Inspect bar](core/inspect.md) for every control. Some views connect to the device only when you select their list or read button, for example **List Services**.
 
 ### Leave one source out
 

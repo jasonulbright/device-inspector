@@ -49,7 +49,7 @@ None.
 - The tool does not stop a process that Windows needs, a process that Windows marks as critical, or the process that carries its own connection.
 - The device refuses a stop when the process ID now belongs to another process.
 - Give a full path when the program is not in the search path of the WMI service.
-- The action log holds the program path of a started command line, and not its arguments.
+- The action log holds the full command line of a run, with its arguments. Do not put a password in the command line.
 
 ## Troubleshooting
 

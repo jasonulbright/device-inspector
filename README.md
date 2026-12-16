@@ -124,7 +124,7 @@ The script runs PSScriptAnalyzer with the shared settings, then the Pester tests
 ```
 device-inspector/
 +- start-deviceinspector.ps1         # WPF shell
-+- DeviceInspector.Pages.ps1         # Pages for services, health, processes, baselines, details, deployments
++- DeviceInspector.Pages.ps1         # Pages for services, health, client actions, processes, baselines, details, deployments
 +- MainWindow.xaml                   # Main window layout
 +- Invoke-DeviceInspector.ps1        # Command line entry point
 +- Invoke-Checks.ps1                 # Linter and tests

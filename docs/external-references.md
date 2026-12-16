@@ -69,7 +69,7 @@ This page lists the Microsoft Learn pages for each feature of Device Inspector. 
 
 - [Plan for the SMS Provider](https://learn.microsoft.com/intune/configmgr/core/plan-design/hierarchy/plan-for-the-sms-provider): Explains what the SMS Provider is.
 
-### Pages added for services, health, client actions, processes, baselines, device details and deployments
+### Services, Health, Client Actions, Processes, Baselines, Device Details and Deployments
 
 These links were checked on 2026-12-16.
 

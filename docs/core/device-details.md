@@ -4,7 +4,7 @@ The Device Details page shows hardware, client events, client agent settings, po
 
 ## What it does
 
-Pick a part in the box, then select **Read Details**.
+Select a part in the box, then select **Read Details**.
 
 | Part | Content |
 |---|---|
@@ -29,14 +29,15 @@ Use it to check one part of a device without a remote desktop session.
 
 1. Inspect the device.
 2. Select **Device Details** in the sidebar.
-3. Pick the part, then select **Read Details**.
+3. Select the part, then select **Read Details**.
 
 ### Change a client agent setting
 
 1. Turn on **Enable Actions**.
 2. In **Client Agent Settings**, right-click a row, then select **Change Value...**.
-3. In the **Change Value** dialog, enter the new value. For automatic site assignment, enter True or False. Select **Restart SMS Agent Host** when the client must restart.
-4. Select **Dry Run** or **Run**.
+3. In the **Change Agent Setting** dialog, enter the new value. For automatic site assignment, enter True or False. Select **Restart SMS Agent Host** when the client must restart.
+4. Select **Continue**.
+5. Select **Dry Run** or **Run**.
 
 The tool changes the assigned site code, automatic site assignment, the HTTP and HTTPS ports, the DNS suffix, the server locator point and the client cache folder. It changes no other setting.
 

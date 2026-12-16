@@ -70,7 +70,7 @@ None. Some fixes need rights on the site or on the device.
 |---|---|---|
 | Inspect a device first. The page reads the inspected device. | No inspection exists. | Select **Inspect**. |
 | A list or read button is off. | No inspection exists, or a step runs. | Inspect a device, or wait for the step to end. |
-| Some parts were not read. See the activity log. | A part of the read failed. | Review the log. |
+| Some parts were not read. See the activity log. | A part of the read failed. | Review **Log Output**. |
 
 ## Window
 

@@ -37,7 +37,7 @@ Two "last hardware inventory" values exist on purpose. The site value is the las
 
 ### What the pages read
 
-**Services**, **Processes**, **Health**, **Baselines**, **Device Details** and **Deployments** read the device over WinRM when you select their list or read button. They change nothing. Each page names its content: see [Documentation](../index.md). **Collection Variables** also calls `Get-CMDeviceCollectionVariable` on the site.
+**Services**, **Processes**, **Health**, **Baselines**, **Device Details** and **Deployments** read the device over WinRM when you select their list or read button. They change nothing. Each page names its content: see [Documentation](../index.md). After an inspection that read the site, **Collection Variables** also calls `Get-CMDevice`, a `SELECT` on `SMS_FullCollectionMembership` and `Get-CMDeviceCollectionVariable`.
 
 ## Read-only design
 

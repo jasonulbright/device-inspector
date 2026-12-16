@@ -11,7 +11,7 @@ All notable changes to Device Inspector are documented in this file.
 - List processes with their owner, stop one, or start a command line.
 - View the client health report, client checks and client components.
 - Start client actions, and view the action history of a device.
-- List compliance baselines with their configuration items, and evaluate them.
+- List configuration baselines with their configuration items, and evaluate them.
 - View hardware, client events, power settings and collection variables.
 - Change some client agent settings.
 - Install, uninstall, repair, cancel and rerun deployments, and change policy values.
@@ -26,10 +26,10 @@ All notable changes to Device Inspector are documented in this file.
 - Add functions for software updates and maintenance windows.
 - Add functions for client maintenance, repair, installation and removal.
 - Add functions for collection membership, device search and device deletion.
-- Add script libraries, supplied scripts, an action catalog and action packs.
+- Add functions for script libraries, an action catalog and action packs.
 - Add functions for admin tools, workstation reports and client event monitoring.
 - Add functions for Microsoft Defender Antivirus, a software catalog and tool updates.
-- Add functions for settings, connection tests and the console device menu.
+- Add functions for settings and connection tests.
 - Document the new pages and functions in the user guide.
 
 ### Fixed

@@ -4,7 +4,7 @@ The Health page shows the report of the last client health evaluation, the insta
 
 ## What it does
 
-**Read Health** reads two parts from the device over WinRM. The first part is the report that the last client health evaluation wrote, with the installed client components. The page does not start an evaluation. The second part is a set of checks of the tool: the client service and the services that the client needs, the client WMI provider, the client health evaluation task and its last run, and the free space of the system drive.
+**Read Health** reads two parts from the device over WinRM. The first part is the report that the last client health evaluation wrote, with the installed client components. The page does not start an evaluation. The second part is a set of checks that the tool runs. They check the client service and the services that the client needs. They also check the client WMI provider, the client health evaluation task and its last run, and the free space of the system drive.
 
 ## When to use it
 
@@ -21,7 +21,7 @@ Use it when the site shows a device with failed client checks, or when the clien
 2. Select **Health** in the sidebar.
 3. Select **Read Health**.
 4. Review the summary line. It shows the result of the report, the time of the last evaluation and the result of the checks.
-5. Pick **Evaluation Report**, **Client Checks** or **Components** in the box.
+5. Select **Evaluation Report**, **Client Checks** or **Components** in the box.
 
 In **Evaluation Report**, right-click a row and select **Open CcmEval Log** to open that log. It shows on the [Logs panel](logs.md). The right-click menu of each of the three lists has **Copy Row as JSON**.
 

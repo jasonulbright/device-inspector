@@ -1,6 +1,6 @@
 # Baselines page
 
-The Baselines page lists the configuration baselines of the client on the inspected device, with the configuration items of each one. With **Enable Actions** on, it evaluates baselines.
+The Baselines page lists the configuration baselines (the window also calls them compliance baselines) of the client on the inspected device, with the configuration items of each one. With **Enable Actions** on, it evaluates baselines.
 
 ## What it does
 

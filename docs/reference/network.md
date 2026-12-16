@@ -24,7 +24,7 @@ None.
 | WinRM remote script block (Cache panel) | The device, TCP 5985 (HTTP) by default | **List Cache**, and **Delete from Cache...** | `Invoke-Command` with one script block that reads `CacheConfig` and `CacheInfoEx` of `root\ccm\SoftMgmtAgent`, or the delete action. |
 | WinRM remote script block (pages) | The device, TCP 5985 (HTTP) by default | The list or read button of **Services**, **Processes**, **Health**, **Baselines**, **Device Details** and **Deployments** | `Invoke-Command` with script blocks that read the device. |
 | WinRM remote script block (actions) | The device, TCP 5985 (HTTP) by default | **Run** or **Dry Run** of an action | `Invoke-Command` with the script block of the action. |
-| ConfigurationManager module (collection variables) | The SMS Provider computer | **Read Details** for **Collection Variables**, after an inspection that read the site | `Get-CMDeviceCollectionVariable`. |
+| ConfigurationManager module (collection variables) | The SMS Provider computer | **Read Details** for **Collection Variables**, after an inspection that read the site | `Get-CMDevice`, a `SELECT` on `SMS_FullCollectionMembership` and `Get-CMDeviceCollectionVariable`. |
 | `https://api.github.com/repos/<repository>/releases/latest` | GitHub | At the start of the window, once a day, only when the tool is installed by the suite installer | The check for a newer suite version. The result goes to the log. |
 
 For a plain extract of the zip (no `suite-manifest.json`), the window makes no call to GitHub. The tool sends no user data and no telemetry.

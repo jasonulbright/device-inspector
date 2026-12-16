@@ -38,7 +38,7 @@ A call from PowerShell has no **Enable Actions** switch and no confirmation dial
 
 | Functions | What they do |
 |---|---|
-| `Test-DeviceInspectorWinRm`, `Get-DeviceInspectorWinRmState`, `Enable-DeviceInspectorWinRm`, `Restore-DeviceInspectorWinRm` | Test WinRM, turn it on over DCOM on a device that has none, and put the earlier state back. A run needs the `DeviceId` of a dry run. A restore ends all remote PowerShell sessions on the device. |
+| `Test-DeviceInspectorWinRm`, `Get-DeviceInspectorWinRmState`, `Enable-DeviceInspectorWinRm`, `Restore-DeviceInspectorWinRm` | Test WinRM, turn it on over DCOM on a device that has none, and put the earlier state back. A run needs `-ExpectedDeviceId` with the `DeviceId` of a dry run. A restore ends all remote PowerShell sessions on the device. |
 | `Get-DeviceInspectorSignedInUser`, `Get-DeviceInspectorUserApplication`, `Invoke-DeviceInspectorUserApplicationAction`, `Invoke-DeviceInspectorUserApplicationRequest` | List the applications of a signed-in user, install, uninstall, repair or cancel them as that user, and send or take back an application request on the site. |
 | `Get-DeviceInspectorRemoteViewer`, `Get-DeviceInspectorRemoteControlStatus`, `Start-DeviceInspectorRemoteControl`, `Get-DeviceInspectorRemoteControlLastLaunch` | Find the Configuration Manager Remote Control viewer of the console, read the remote control client settings and start the viewer. The client settings decide the permission prompt. |
 
@@ -67,7 +67,7 @@ A call from PowerShell has no **Enable Actions** switch and no confirmation dial
 | `Get-DeviceInspectorMaintenanceAction`, `Invoke-DeviceInspectorMaintenanceAction` | Run client schedules, reset single client states, disconnect or sign out users and shut the device down. |
 | `Get-DeviceInspectorWmiRepositoryState`, `Invoke-DeviceInspectorRepair`, `Get-DeviceInspectorDcomPermission`, `Invoke-DeviceInspectorDcomPermissionReset` | Verify the WMI repository, repair the WMI repository, client namespace, message queue or client certificate, and reset one DCOM permission to the Windows default. |
 | `Invoke-DeviceInspectorClientInstall`, `Invoke-DeviceInspectorClientUninstall`, `Invoke-DeviceInspectorClientInstallScript` and related functions | Install, reinstall or remove the Configuration Manager client, or run an edited install script. |
-| `Get-DeviceInspectorCollectionCatalog`, `Get-DeviceInspectorCollectionMemberList`, `Invoke-DeviceInspectorCollectionBatch` | List collections and members, and add or remove the direct rules of a list of devices. |
+| `Get-DeviceInspectorCollectionCatalog`, `Get-DeviceInspectorCollectionMemberList`, `Invoke-DeviceInspectorCollectionBatch` | List collections and members, and add or remove the direct membership rules of a list of devices. |
 | `Find-DeviceInspectorDevice`, `Set-DeviceInspectorReimageMark`, `Remove-DeviceInspectorSiteDevice` | Find a device by name, serial number or MAC address, add it to a reimage collection, or delete its device record from the site. |
 
 A state reset, a session action, a repair, a client installation and a client uninstall are refused during a task sequence, client setup or installation.
