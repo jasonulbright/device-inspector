@@ -1628,7 +1628,7 @@
                         <RowDefinition Height="*" MinHeight="90"/>
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="4*" MinWidth="360"/>
+                        <ColumnDefinition Width="4*"/>
                         <ColumnDefinition Width="7*"/>
                     </Grid.ColumnDefinitions>
                     <WrapPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="8,0,8,4">
