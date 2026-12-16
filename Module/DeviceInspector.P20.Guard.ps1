@@ -5,8 +5,13 @@ Set-StrictMode -Version Latest
 # before the change. It reads only. An empty result means: no task sequence, no client
 # setup and no installation runs. A probe that fails while the client answers gives a
 # reason too, because an unknown state is not evidence that the device is free.
+#
+# A caller whose action is a remedy for a stuck state passes a list. Then only the running
+# processes and the Windows Installer mutex refuse. The client states and the classes that
+# cannot be read go to the list as warning lines.
 
 $script:scriptBlockP20Busy = {
+    param ($WarningList)
     $ErrorActionPreference = 'Stop'
     if (@(Get-Process -Name 'ccmsetup', 'ccmrepair' -ErrorAction SilentlyContinue).Count -gt 0) {
         return 'client setup or client repair runs'
@@ -43,11 +48,16 @@ $script:scriptBlockP20Busy = {
         try {
             $arrItem = @(Get-CimInstance -Namespace $hashtableProbe.Namespace -ClassName $hashtableProbe.Class)
         } catch {
-            return ('it is not known whether an installation runs ({0} cannot be read)' -f $hashtableProbe.Class)
+            $strReason = 'it is not known whether an installation runs ({0} cannot be read)' -f $hashtableProbe.Class
+            if ($null -eq $WarningList) { return $strReason }
+            $WarningList.Add(('Warning: {0}.' -f $strReason))
+            continue
         }
         foreach ($objItem in $arrItem) {
             if ($null -ne $objItem -and (& $hashtableProbe.Test $objItem)) {
-                return $hashtableProbe.Reason
+                if ($null -eq $WarningList) { return $hashtableProbe.Reason }
+                $WarningList.Add(('Warning: the client reports that {0}.' -f $hashtableProbe.Reason))
+                break
             }
         }
     }

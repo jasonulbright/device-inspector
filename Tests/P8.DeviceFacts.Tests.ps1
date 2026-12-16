@@ -128,7 +128,7 @@ Describe 'Set-DeviceInspectorAgentSetting' {
 
 Describe 'Agent setting with a restart' {
     It 'restarts CcmExec with the block of the services file after the write' {
-        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @((@($ArgumentList | ForEach-Object { @($_) -join ',' }) -join '|')) } }
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @((@($ArgumentList | Where-Object { [string]$_ -notmatch 'TSManager' } | ForEach-Object { @($_) -join ',' }) -join '|')) } }
         $objResult = Invoke-InModule -ScriptBlock { Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' -RestartAgent }
         $objResult.Succeeded | Should -BeTrue
         $objResult.Steps | Should -Be @('False|HttpsPort|8443', 'False|Restart|CcmExec|True|60')
@@ -173,6 +173,21 @@ Describe 'Agent setting change block' {
         $objResult.Succeeded | Should -BeTrue
         $objResult.Steps -join ' ' | Should -BeLike '*would set HttpsPort from "443" to "8443"*'
         Should -Invoke -ModuleName DeviceInspectorCommon Set-ItemProperty -Times 0 -Exactly
+    }
+
+    It 'writes nothing while the device is busy' {
+        $objResult = Invoke-InModule -ScriptBlock { & $script:scriptBlockAgentSettingChange $false 'HttpsPort' '8443' "'a task sequence runs'" }
+        $objResult.Succeeded | Should -BeFalse
+        $objResult.Summary | Should -BeLike '*Nothing changed: a task sequence runs*'
+        Should -Invoke -ModuleName DeviceInspectorCommon Set-ItemProperty -Times 0 -Exactly
+    }
+
+    It 'sends the busy check only with a restart of the agent' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @() } }
+        $null = Invoke-InModule -ScriptBlock { Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' }
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter { $ArgumentList.Count -eq 3 }
+        $null = Invoke-InModule -ScriptBlock { Set-DeviceInspectorAgentSetting -ComputerName 'WS01' -Name HttpsPort -Value '8443' -RestartAgent }
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 2 -Exactly -ParameterFilter { [string]$ArgumentList[-1] -match 'TSManager' }
     }
 
     It 'writes and reads again' {

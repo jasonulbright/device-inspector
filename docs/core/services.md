@@ -48,6 +48,8 @@ Double-click a row to list the services again.
 
 - A stop or a restart is refused when running services need the selected service. Use the entry with **Dependent Services**.
 - A stop or a restart is refused when it would stop WinRM, or when the service does not accept a stop.
+- A stop or a restart of CcmExec, smstsmgr, Winmgmt, msiserver, wuauserv or BITS is refused during a task sequence, client setup or an installation.
+- A restart of CcmExec is refused only while a client setup, client repair or task sequence process or Windows Installer runs. A stuck state that the client reports gives a warning in the steps.
 - A change of the startup type does not start or stop the service. The tool does not disable WinRM.
 
 ## Troubleshooting
