@@ -320,7 +320,7 @@ Describe 'Window files' {
                 ForEach-Object { $_.GetCommandName() } | Where-Object { $null -ne $_ } | Sort-Object -Unique)
         $arrCommand.Count | Should -BeGreaterThan 0
         @($arrCommand | Where-Object { $arrForbidden -contains $_ }) | Should -BeNullOrEmpty
-        foreach ($strFile in 'DeviceInspector.Pages.ps1', 'DeviceInspector.AdminPages.ps1', 'Module\DeviceInspectorPageRows.ps1') {
+        foreach ($strFile in 'DeviceInspector.Pages.ps1', 'DeviceInspector.ToolPages.ps1', 'DeviceInspector.AdminPages.ps1', 'Module\DeviceInspectorPageRows.ps1') {
             $objPages = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path -Path $script:strRepositoryRoot -ChildPath $strFile), [ref]$null, [ref]$null)
             $arrUsed = @($objPages.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.CommandAst] }, $true) |
                     ForEach-Object { $_.GetCommandName() } | Where-Object { $null -ne $_ } | Sort-Object -Unique)

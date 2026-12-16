@@ -642,6 +642,114 @@ function Invoke-DeviceInspectorUserApplicationAction {
     }
 }
 
+function Get-DeviceInspectorUserApplicationCandidate {
+    # .SYNOPSIS
+    # Lists the applications of the site that an approval can send to a user.
+    #
+    # .DESCRIPTION
+    # Reads the site only. An application is in the list when it has an available
+    # deployment to a user collection that has the user as a member, which is what
+    # Invoke-DeviceInspectorUserApplicationRequest needs. Membership through a user
+    # group only is not recognized. Retired or expired applications and the
+    # applications in ExcludeModelName are left out.
+    #
+    # .PARAMETER SiteServer
+    # The SMS Provider computer.
+    #
+    # .PARAMETER SiteCode
+    # The site code.
+    #
+    # .PARAMETER UserName
+    # DOMAIN\user.
+    #
+    # .PARAMETER ExcludeModelName
+    # The model names that the client of the user lists.
+    #
+    # .PARAMETER Credential
+    # An optional credential for the site drive.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorUserApplicationCandidate -SiteServer 'sms01' -SiteCode 'XYZ' -UserName 'CONTOSO\user1'
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [pscustomobject] Items (ModelName, Name, SoftwareVersion), Problems, ProblemDetail.
+    #
+    # .NOTES
+    # Non-throwing contract: a failure gives a Problems text. A parameter outside its
+    # pattern throws before the function runs.
+    #
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261216.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([pscustomobject])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$SiteServer,
+
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[A-Za-z0-9]{3}\z')]
+        [string]$SiteCode,
+
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[^\\/"'']{1,64}\\[^\\/"'']{1,104}\z')]
+        [string]$UserName,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyCollection()]
+        [string[]]$ExcludeModelName = @(),
+
+        [Parameter(Mandatory = $false)]
+        [System.Management.Automation.PSCredential]$Credential
+    )
+
+    process {
+        $listItem = New-Object -TypeName 'System.Collections.Generic.List[object]'
+        $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        $objConnection = $null
+        try {
+            $hashtableConnect = @{ SiteServer = $SiteServer; SiteCode = $SiteCode }
+            if ($PSBoundParameters.ContainsKey('Credential')) {
+                $hashtableConnect['Credential'] = $Credential
+            }
+            $objConnection = Connect-InspectorSite @hashtableConnect
+            $strMember = $UserName.Replace('\', '\\')
+            $arrDeployment = @(Get-CMApplicationDeployment -ErrorAction Stop | Where-Object { [int]$_.OfferTypeID -eq 2 })
+            $hashtableMember = @{}
+            $listName = New-Object -TypeName 'System.Collections.Generic.List[string]'
+            foreach ($objDeployment in $arrDeployment) {
+                $strCollection = [string]$objDeployment.TargetCollectionID
+                if (-not $hashtableMember.ContainsKey($strCollection)) {
+                    $hashtableMember[$strCollection] = @(Invoke-CMWmiQuery -Query ("SELECT ResourceID FROM SMS_FullCollectionMembership WHERE CollectionID = '{0}' AND SMSID = '{1}'" -f $strCollection, $strMember) -ErrorAction Stop).Count -gt 0
+                }
+                $strApplication = [string]$objDeployment.ApplicationName
+                if ($hashtableMember[$strCollection] -and -not $listName.Contains($strApplication)) {
+                    $listName.Add($strApplication)
+                }
+            }
+            foreach ($strApplication in @($listName | Sort-Object)) {
+                foreach ($objApplication in @(Get-CMApplication -Name $strApplication -DisableWildcardHandling -Fast -ErrorAction Stop -WarningAction SilentlyContinue)) {
+                    if ($objApplication.IsExpired -or $ExcludeModelName -contains [string]$objApplication.ModelName) {
+                        continue
+                    }
+                    $listItem.Add([pscustomobject]@{ ModelName = [string]$objApplication.ModelName; Name = [string]$objApplication.LocalizedDisplayName; SoftwareVersion = [string]$objApplication.SoftwareVersion })
+                }
+            }
+        } catch {
+            $listProblem.Add('The applications of the site cannot be read.')
+            $listDetail.Add(('Application read: {0}' -f $_.Exception.Message))
+        } finally {
+            Disconnect-InspectorSite -Connection $objConnection
+        }
+        [pscustomobject]@{ Items = [object[]]$listItem.ToArray(); Problems = [string[]]$listProblem.ToArray(); ProblemDetail = [string[]]$listDetail.ToArray() }
+    }
+}
+
 function Invoke-DeviceInspectorUserApplicationRequest {
     # .SYNOPSIS
     # Sends an application to a signed-in user of a device, or takes it back.

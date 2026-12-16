@@ -154,6 +154,9 @@ BeforeAll {
         foreach ($view in 'Services', 'Health', 'Actions', 'Processes', 'Baselines', 'Facts', 'Deployments') { Set-Variable -Name ('btnView{0}' -f $view) -Value $window.FindName('btnView{0}' -f $view) }
 
         Set-Variable -Name gridLogFiles -Value $window.FindName('gridLogFiles')
+        # The tool pages have their own tests (ToolPages.Window.Tests.ps1).
+        function Clear-ToolPageView { }
+        function Update-ToolPageControlState { }
         . (Join-Path $Root 'DeviceInspector.Pages.ps1')
 
         $out = @{}

@@ -26,6 +26,13 @@ $script:AppConfig = @{
         @{ Name = 'Baselines'; Container = 'viewBaselines'; Button = 'btnViewBaselines' }
         @{ Name = 'Device Details'; Container = 'viewFacts'; Button = 'btnViewFacts' }
         @{ Name = 'Deployments'; Container = 'viewDeployments'; Button = 'btnViewDeployments' }
+        @{ Name = 'Remote Access'; Container = 'viewRemote'; Button = 'btnViewRemote' }
+        @{ Name = 'User Applications'; Container = 'viewUserApps'; Button = 'btnViewUserApps' }
+        @{ Name = 'Execution History'; Container = 'viewHistory'; Button = 'btnViewHistory' }
+        @{ Name = 'Client Updates'; Container = 'viewClientUpdates'; Button = 'btnViewClientUpdates' }
+        @{ Name = 'Maintenance Windows'; Container = 'viewWindows'; Button = 'btnViewWindows' }
+        @{ Name = 'Status Messages'; Container = 'viewMessages'; Button = 'btnViewMessages' }
+        @{ Name = 'WMI Browser'; Container = 'viewWmi'; Button = 'btnViewWmi' }
         @{ Name = 'Maintenance'; Container = 'viewMaintenance'; Button = 'btnViewMaintenance' }
         @{ Name = 'Device Lookup'; Container = 'viewLookup'; Button = 'btnViewLookup' }
         @{ Name = 'Scripts'; Container = 'viewScripts'; Button = 'btnViewScripts' }

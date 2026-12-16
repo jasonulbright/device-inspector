@@ -27,38 +27,12 @@ Use it for a task that the window does not offer, or to script a task for one de
 3. Call a function, for example:
 
    ```powershell
-   Get-DeviceInspectorServiceWindow -ComputerName WS01
+   Get-DeviceInspectorWmiRepositoryState -ComputerName WS01
    ```
 
 A call from PowerShell has no **Enable Actions** switch and no confirmation dialog. Many functions that change something have a `-DryRun` parameter. Use it first.
 
 ## Functions
-
-### WinRM, users and Remote Control
-
-| Functions | What they do |
-|---|---|
-| `Test-DeviceInspectorWinRm`, `Get-DeviceInspectorWinRmState`, `Enable-DeviceInspectorWinRm`, `Restore-DeviceInspectorWinRm` | Test WinRM, turn it on over DCOM on a device that has none, and put the earlier state back. A run needs `-ExpectedDeviceId` with the `DeviceId` of a dry run. A restore ends all remote PowerShell sessions on the device. |
-| `Get-DeviceInspectorSignedInUser`, `Get-DeviceInspectorUserApplication`, `Invoke-DeviceInspectorUserApplicationAction`, `Invoke-DeviceInspectorUserApplicationRequest` | List the applications of a signed-in user, install, uninstall, repair or cancel them as that user, and send or take back an application request on the site. |
-| `Get-DeviceInspectorRemoteViewer`, `Get-DeviceInspectorRemoteControlStatus`, `Start-DeviceInspectorRemoteControl`, `Get-DeviceInspectorRemoteControlLastLaunch` | Find the Configuration Manager Remote Control viewer of the console, read the remote control client settings and start the viewer. The client settings decide the permission prompt. |
-
-### History, policy results and queries
-
-| Functions | What they do |
-|---|---|
-| `Get-DeviceInspectorExecutionHistory`, `Remove-DeviceInspectorExecutionHistory`, `Restore-DeviceInspectorExecutionHistory` and related functions | List the execution history of programs and task sequences, delete entries after a copy, and put them back. Without its history entry, the client can run a program again. |
-| `Get-DeviceInspectorGpResult` | Gives the Group Policy result of the device as an HTML report. |
-| `Get-DeviceInspectorResourceRecord` | Gives the resource record that the site holds for a device. |
-| `Get-DeviceInspectorStatusMessage`, `Get-DeviceInspectorStatusMessageDetail` | List the status messages of one device from the site, with their text and attributes. |
-| `Get-DeviceInspectorWmiNamespace`, `Get-DeviceInspectorWmiClass`, `Get-DeviceInspectorWmiInstance`, `Get-DeviceInspectorWmiInstanceDetail`, `Get-DeviceInspectorAdhocQuery`, `Invoke-DeviceInspectorAdhocQuery` | Browse WMI of a device and run named queries. They read only. A class of the Windows Installer provider, such as `Win32_Product`, is not read, because a read of it can repair installed products. |
-
-### Software updates and maintenance windows
-
-| Functions | What they do |
-|---|---|
-| `Get-DeviceInspectorSoftwareUpdate`, `Install-DeviceInspectorSoftwareUpdate`, `Wait-DeviceInspectorSoftwareUpdate`, `Get-DeviceInspectorUpdateStatus` and related functions | List the software updates that a device needs, install the selected, required or mandatory updates, follow their state and read the scan status. An install has no undo. |
-| `Open-DeviceInspectorRemoteConsole` | Opens a local Windows PowerShell window with a remote session to the device. |
-| `Get-DeviceInspectorServiceWindow`, `Get-DeviceInspectorServiceWindowCalendar`, `New-DeviceInspectorServiceWindow`, `Remove-DeviceInspectorServiceWindow`, `Restore-DeviceInspectorServiceWindow` | List maintenance windows, create and delete local windows, and put a deleted window back. The tool refuses to delete a window of the site. |
 
 ### Action pack tools
 

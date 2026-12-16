@@ -52,6 +52,7 @@ $gridEvents        = $window.FindName('gridEvents')
 $gridAgentSettings = $window.FindName('gridAgentSettings')
 $gridPower         = $window.FindName('gridPower')
 $gridVariables     = $window.FindName('gridVariables')
+$gridResource      = $window.FindName('gridResource')
 
 $btnDeploymentsRefresh = $window.FindName('btnDeploymentsRefresh')
 $cboDeploymentShow     = $window.FindName('cboDeploymentShow')
@@ -106,6 +107,7 @@ function Test-PageShown {
 $script:PageReadDone = $null
 $script:PageReadFail = $null
 $script:PageReadLabel = ''
+$script:PageReadComputer = ''
 function Start-PageRead {
     param(
         [Parameter(Mandatory)][string]$Label,
@@ -121,7 +123,9 @@ function Start-PageRead {
         Set-StatusText 'Inspect a device first. The page reads the inspected device.'
         return
     }
-    foreach ($key in @($Calls.Keys)) { $Calls[$key].Parameters['ComputerName'] = $computer }
+    # A call with NoComputer takes no device name, such as a read of the site only.
+    foreach ($key in @($Calls.Keys)) { if (-not $Calls[$key]['NoComputer']) { $Calls[$key].Parameters['ComputerName'] = $computer } }
+    $script:PageReadComputer = $computer
     $script:PageReadDone = $OnResult
     $script:PageReadFail = $OnFail
     $script:PageReadLabel = $Label
@@ -141,10 +145,16 @@ function Start-PageRead {
     } -OnDone {
         param($State)
         Update-StatusBarSummary
+        # A result of another device than the one on screen is dropped.
+        if ((Get-ActionTargetName) -ne $script:PageReadComputer) {
+            Add-LogLine ('{0}: the result of {1} is dropped, because another device is on screen.' -f $script:PageReadLabel, $script:PageReadComputer)
+            return
+        }
         if ($State.ErrorMsg) {
             Write-ErrorLog ('{0}: the read failed: {1}' -f $script:PageReadLabel, $State.ErrorMsg)
             Add-LogLine ('{0}: the read failed. The log file has the reason.' -f $script:PageReadLabel)
             & $script:PageReadFail
+            Update-ControlState
             return
         }
         try { & $script:PageReadDone $State.Result }
@@ -655,12 +665,12 @@ function Get-FactKind {
 
 function Get-FactGrid {
     param([Parameter(Mandatory)][string]$Kind)
-    return @{ Hardware = $gridHardware; Events = $gridEvents; Agent = $gridAgentSettings; Power = $gridPower; Variables = $gridVariables }[$Kind]
+    return @{ Hardware = $gridHardware; Events = $gridEvents; Agent = $gridAgentSettings; Power = $gridPower; Variables = $gridVariables; Resource = $gridResource }[$Kind]
 }
 
 function Show-FactList {
     $kind = Get-FactKind
-    foreach ($k in 'Hardware', 'Events', 'Agent', 'Power', 'Variables') { (Get-FactGrid -Kind $k).Visibility = $(if ($k -eq $kind) { 'Visible' } else { 'Collapsed' }) }
+    foreach ($k in 'Hardware', 'Events', 'Agent', 'Power', 'Variables', 'Resource') { (Get-FactGrid -Kind $k).Visibility = $(if ($k -eq $kind) { 'Visible' } else { 'Collapsed' }) }
     $data = Get-PageData -Key ('Facts' + $kind)
     if (-not $data) {
         (Get-FactGrid -Kind $kind).ItemsSource = @()
@@ -673,7 +683,7 @@ function Show-FactList {
 
 function Clear-FactView {
     param([string]$Message = '')
-    foreach ($k in 'Hardware', 'Events', 'Agent', 'Power', 'Variables') {
+    foreach ($k in 'Hardware', 'Events', 'Agent', 'Power', 'Variables', 'Resource') {
         $script:PageData.Remove('Facts' + $k)
         (Get-FactGrid -Kind $k).ItemsSource = @()
     }
@@ -693,9 +703,14 @@ $script:FactReadKind = ''
 function Invoke-FactRead {
     $kind = Get-FactKind
     $script:FactReadKind = $kind
-    $function = @{ Hardware = 'Get-DeviceInspectorHardwareFact'; Events = 'Get-DeviceInspectorClientEvent'; Agent = 'Get-DeviceInspectorAgentSetting'; Power = 'Get-DeviceInspectorPowerSetting'; Variables = 'Get-DeviceInspectorCollectionVariable' }[$kind]
+    $function = @{ Hardware = 'Get-DeviceInspectorHardwareFact'; Events = 'Get-DeviceInspectorClientEvent'; Agent = 'Get-DeviceInspectorAgentSetting'; Power = 'Get-DeviceInspectorPowerSetting'; Variables = 'Get-DeviceInspectorCollectionVariable'; Resource = 'Get-DeviceInspectorResourceRecord' }[$kind]
     $parameters = @{}
     if ($kind -eq 'Variables' -and $script:Inspection -and $script:Inspection.SiteServer) {
+        $parameters['SiteServer'] = [string]$script:Inspection.SiteServer
+        $parameters['SiteCode'] = [string]$script:Inspection.SiteCode
+    }
+    if ($kind -eq 'Resource') {
+        if (-not $script:Inspection -or -not $script:Inspection.SiteServer) { Add-LogLine 'Device details: the discovery data needs an inspection with an SMS Provider.'; return }
         $parameters['SiteServer'] = [string]$script:Inspection.SiteServer
         $parameters['SiteCode'] = [string]$script:Inspection.SiteCode
     }
@@ -708,6 +723,12 @@ function Invoke-FactRead {
             'Events' { $rows = @($fact.Events); Set-FactData -Kind 'Events' -Rows $rows -Summary ('{0} of {1} matching client events of {2}.' -f $rows.Count, $fact.MatchCount, $computer) -Result $fact }
             'Agent' { $rows = @(ConvertTo-DeviceInspectorAgentSettingRow -Setting $fact); Set-FactData -Kind 'Agent' -Rows $rows -Summary ('Client agent settings of {0}.' -f $computer) -Result $fact }
             'Power' { $rows = @($fact.Settings); Set-FactData -Kind 'Power' -Rows $rows -Summary ('{0} settings in the power plan {1} of {2}.' -f $rows.Count, $fact.PlanName, $computer) -Result $fact }
+            'Resource' {
+                $rows = @(ConvertTo-DeviceInspectorResourceRow -Record $fact)
+                $text = @{ Found = '{0} values of the discovery data of {1}.'; NotFound = 'The site has no discovery data of {1}.' }[[string]$fact.State]
+                if (-not $text) { $text = 'The discovery data of {1} was not read.' }
+                Set-FactData -Kind 'Resource' -Rows $rows -Summary ($text -f $rows.Count, $computer) -Result $fact
+            }
             'Variables' {
                 $rows = @($fact.Variables)
                 foreach ($v in $rows) { $v | Add-Member -NotePropertyName OnDeviceText -NotePropertyValue $(if ($v.OnDevice) { 'Yes' } else { 'No' }) -Force }
@@ -737,6 +758,7 @@ Register-PageCopyMenu -Grid $gridHardware -ItemName 'menuHardwareCopy' -Label 'H
 Register-PageCopyMenu -Grid $gridEvents -ItemName 'menuEventCopy' -Label 'Client events'
 Register-PageCopyMenu -Grid $gridPower -ItemName 'menuPowerCopy' -Label 'Power settings'
 Register-PageCopyMenu -Grid $gridVariables -ItemName 'menuVariableCopy' -Label 'Collection variables'
+Register-PageCopyMenu -Grid $gridResource -ItemName 'menuResourceCopy' -Label 'Discovery data'
 $menuSettingChange = Get-PageMenuItem -Items $gridAgentSettings.ContextMenu.Items -Name 'menuSettingChange'
 $menuSettingOpen = Get-PageMenuItem -Items $gridAgentSettings.ContextMenu.Items -Name 'menuSettingOpen'
 $menuSettingCopy = Get-PageMenuItem -Items $gridAgentSettings.ContextMenu.Items -Name 'menuSettingCopy'
@@ -993,6 +1015,7 @@ function Clear-PageView {
         Clear-BaselineView
         Clear-FactView
         Clear-DeploymentView
+        Clear-ToolPageView
         Clear-AdminPageView
     }
     Show-FactList
@@ -1014,6 +1037,7 @@ function Update-PageControlState {
     $btnBaselineEvaluate.IsEnabled = $ready -and $gridBaselines.SelectedItems.Count -gt 0
     foreach ($button in $btnStartProcess, $btnEvalMachine, $btnEvalUser, $btnEvalGlobal) { $button.IsEnabled = $ready }
     foreach ($button in $btnRunClientAction, $btnStartProcess, $btnBaselineEvaluate, $btnEvalMachine, $btnEvalUser, $btnEvalGlobal) { Set-RunTooltip -Button $button -Reason $reason }
+    Update-ToolPageControlState
 }
 
 $btnViewServices.Add_Click({ Set-ActiveView -View 'Services' })

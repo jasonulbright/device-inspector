@@ -70,7 +70,11 @@ BeforeAll {
                         }
                         [pscustomobject]@{ View = $dsView.Name; Width = $dsC.ActualWidth; Height = $dsC.ActualHeight; Buttons = $dsInline; Boxes = $dsBoxes; Grids = $dsGrids; VacantHeight = [math]::Max(0, $dsC.ActualHeight - $dsMaxBottom); VacantWidth = [math]::Max(0, $dsC.ActualWidth - $dsMaxRight) }
                     })
-                [pscustomobject]@{ Width = $dsW.ActualWidth; Height = $dsW.ActualHeight; Sidebar = $dsSidebar; Views = $dsViews }
+                # The height of the window that shows every sidebar button: the list in full plus the fixed parts above and below it.
+                $dsScroll = [System.Windows.Media.VisualTreeHelper]::GetParent($dsW.FindName('btnViewDevice'))
+                while ($dsScroll -isnot [System.Windows.Controls.ScrollViewer]) { $dsScroll = [System.Windows.Media.VisualTreeHelper]::GetParent($dsScroll) }
+                $dsNeeded = $dsScroll.ExtentHeight + ($dsW.ActualHeight - $dsScroll.ViewportHeight)
+                [pscustomobject]@{ Width = $dsW.ActualWidth; Height = $dsW.ActualHeight; Sidebar = $dsSidebar; SidebarNeeds = $dsNeeded; SidebarScroll = [string]$dsScroll.ComputedVerticalScrollBarVisibility; Views = $dsViews }
             }
             finally { $dsW.Close() }
         }
@@ -82,11 +86,11 @@ AfterAll {
 }
 
 Describe 'Density <Theme> <Size>' -ForEach $script:Cases -Skip:(-not $script:WindowGuard.Allowed) {
-    It 'sizes every sidebar button between 34 and 36 px and fits all of them without scrolling at the design size' {
+    It 'sizes every sidebar button at 32 px and scrolls the list when the views do not fit' {
         $m = $script:Measured['{0}|{1}' -f $Theme, $Size]
-        foreach ($b in $m.Sidebar) { $b.Height | Should -BeIn 34, 35, 36 -Because $b.Name }
-        # At the minimum size the list of view buttons scrolls: the window has more views than 720 px can show.
-        if ($Size -eq $script:Design.Key) { ($m.Sidebar | Select-Object -Last 1).Bottom | Should -BeLessThan $m.Height }
+        foreach ($b in $m.Sidebar) { $b.Height | Should -Be 32 -Because $b.Name }
+        # The window has more views than a 1920x1032 window (a 1080p work area) can show at 32 px: the list scrolls.
+        if ($m.SidebarNeeds -gt $m.Height) { $m.SidebarScroll | Should -Be 'Visible' }
     }
 
     It 'sizes the inline buttons and the single-line boxes at 26 px in the <View> view' -ForEach $script:ViewCases {

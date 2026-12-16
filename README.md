@@ -15,7 +15,7 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 
 ## Features
 
-- One window, twenty-two views: Device List, Device, Device Details, Applications, Deployments, Updates, Collections, Baselines, Services, Processes, Health, Client Actions, Logs, Cache, Problems, Maintenance, Device Lookup, Scripts, Action Catalog, Tools, Report, Event Monitoring.
+- One window, twenty-nine views: Device List, Device, Device Details, Applications, Deployments, User Applications, Execution History, Updates, Client Updates, Maintenance Windows, Collections, Baselines, Services, Processes, Health, Client Actions, Remote Access, Logs, Status Messages, WMI Browser, Cache, Problems, Maintenance, Device Lookup, Scripts, Action Catalog, Tools, Report, Event Monitoring.
 - The pages for services, processes, baselines, deployments, client actions and client agent settings change the device only behind Enable Actions, after a confirmation that offers a dry run.
 - The pages for maintenance, device lookup, scripts, the action catalog and tools use the same confirmation and dry run for each change. A change of several devices shows the device count.
 - Shows the applications that the device lists in its uninstall registry keys now (64-bit and 32-bit). Each row has a type, MSI or EXE. A right-click uninstalls or repairs an entry from its key, behind Enable Actions.
@@ -69,6 +69,13 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 - **Processes** -- the processes with their owner, with stop and start behind **Enable Actions**.
 - **Health** -- the client health report, client checks and client components. It repairs nothing.
 - **Client Actions** -- the client actions behind **Enable Actions** and the action history of the device.
+- **User Applications** -- the applications of the signed-in user, with install, uninstall, repair, cancel, approve and deny behind **Enable Actions**.
+- **Execution History** -- the history of package and task sequence runs, with delete and restore behind **Enable Actions**.
+- **Client Updates** -- the updates on the device and their status, with install behind **Enable Actions**.
+- **Maintenance Windows** -- the maintenance windows of the client and their calendar, with create, delete and restore of local windows behind **Enable Actions**.
+- **Remote Access** -- the WinRM and Remote Control state, with turn-on of WinRM, restore, Remote Control and a PowerShell console behind **Enable Actions**.
+- **Status Messages** -- the status messages of the device on the site, with the text of a message.
+- **WMI Browser** -- the namespaces, classes, instances and named queries of WMI on the device.
 - **Maintenance** -- client maintenance actions, client and WMI repairs, client installation and removal, and DCOM permissions.
 - **Device Lookup** -- find a device on the site, list collections and members, add or remove devices, mark a device for reimage and remove its record.
 - **Scripts** -- the script library, an editor with saved scripts, and a run on one device or on several devices.
@@ -133,6 +140,7 @@ The script runs PSScriptAnalyzer with the shared settings, then the Pester tests
 device-inspector/
 +- start-deviceinspector.ps1         # WPF shell
 +- DeviceInspector.Pages.ps1         # Pages for services, health, client actions, processes, baselines, details, deployments
++- DeviceInspector.ToolPages.ps1     # Pages for remote access, user applications, history, client updates, maintenance windows, messages, WMI
 +- MainWindow.xaml                   # Main window layout
 +- Invoke-DeviceInspector.ps1        # Command line entry point
 +- Invoke-Checks.ps1                 # Linter and tests
