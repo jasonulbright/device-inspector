@@ -3,7 +3,7 @@
     Main window of Device Inspector, a tool that shows the discovery data, the hardware inventory and the client health of one device from a Configuration Manager site and the data from the device itself, with optional actions.
 
 .DESCRIPTION
-    Sidebar navigation across fifteen views (Device List, Device, Device Details,
+    Sidebar navigation across sixteen views (Home, Device List, Device, Device Details,
     Applications, Deployments, Updates, Collections, Baselines, Services, Processes,
     Health, Client Actions, Logs, Cache, Problems). The action bar holds the device name, the site
     server, the Inspect button and the JSON and HTML exports.

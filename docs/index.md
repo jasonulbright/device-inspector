@@ -1,6 +1,6 @@
 # Device Inspector documentation
 
-Device Inspector shows the operating system, the client health, the discovery data, the hardware inventory, the applications, the updates and the collections of one device. The data comes from a Configuration Manager site and from the device itself. The inspection only reads. The actions change the device or the site only when **Enable Actions** is on. This page links every page of the documentation.
+Device Inspector shows the operating system, client health, discovery data, hardware inventory, applications, deployments, updates, collections, baselines, services and processes of one device. The data comes from a Configuration Manager site and from the device itself. The inspection only reads. The actions change the device or the site only when **Enable Actions** is on. This page links every page of the documentation.
 
 ## Start
 
@@ -12,9 +12,16 @@ Device Inspector shows the operating system, the client health, the discovery da
 - [Inspect bar](core/inspect.md): the device name, the SMS Provider, Site Only, Inspect and the checks before a run.
 - [Device List](core/device-list.md): find devices of the site by name or collection, and inspect one.
 - [Device panel](core/device.md): the operating system, the client health, the discovery data and the hardware inventory.
+- [Device Details page](core/device-details.md): hardware, client events, client agent settings, power settings and collection variables.
 - [Applications panel](core/applications.md): the uninstall keys of the device, live, with a filter and Uninstall and Repair.
+- [Deployments page](core/deployments.md): application, package and task sequence deployments of the client, and installed software details.
 - [Updates panel](core/updates.md): the updates that the site requires and the updates pending on the device.
 - [Collections panel](core/collections.md): the collections of the device and the deployments that target them.
+- [Baselines page](core/baselines.md): the configuration baselines of the client, their configuration items and Evaluate.
+- [Services page](core/services.md): the Windows services of the device, with start, stop, restart and startup type.
+- [Processes page](core/processes.md): the processes with their owner, with stop and start.
+- [Health page](core/health.md): the client health report, the client checks and the client components.
+- [Client Actions page](core/client-actions.md): the client actions and the action history of the device.
 - [Logs panel](core/logs.md): the client logs of the device, read over WinRM, with the text of each error code.
 - [Cache panel](core/cache.md): the content in the client cache of the device, and the delete of one item.
 - [Problems panel](core/problems.md): the parts that failed, and what a failed part leaves.
@@ -25,6 +32,7 @@ Device Inspector shows the operating system, the client health, the discovery da
 
 ## Reference
 
+- [Module functions](reference/module-functions.md): the functions for tasks that have no page in the window.
 - [Read-only design](reference/read-only-design.md): what the tool reads, how the inspection stays read only, how the actions are kept apart, and the limits.
 - [Data sources](reference/data-sources.md): the cmdlet or device read behind each property, with the lab comparison.
 - [Settings](reference/settings.md): every setting with its default and where it is stored.

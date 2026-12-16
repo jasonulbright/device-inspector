@@ -35,6 +35,10 @@ None.
 
 Two "last hardware inventory" values exist on purpose. The site value is the last hardware inventory time that the site stored. The device value is the start time of the last Hardware Inventory Cycle on the client. They can differ.
 
+### What the pages read
+
+**Services**, **Processes**, **Health**, **Baselines**, **Device Details** and **Deployments** read the device over WinRM when you select their list or read button. They change nothing. Each page names its content: see [Documentation](../index.md). After an inspection that read the site, **Collection Variables** also calls `Get-CMDevice`, a `SELECT` on `SMS_FullCollectionMembership` and `Get-CMDeviceCollectionVariable`.
+
 ## Read-only design
 
 - The site is read with the `Get-CM*` cmdlets in the table and with `Invoke-CMWmiQuery`. Every `Invoke-CMWmiQuery` call goes through the private function `Invoke-SiteQuery`, which refuses every query that does not start with `SELECT`. No command of the site read creates, changes or removes an object on the site.
@@ -47,14 +51,15 @@ Two "last hardware inventory" values exist on purpose. The site value is the las
 
 ## Actions
 
-The actions are the only code that changes the device or the site. They live in `Module/DeviceInspectorActions.ps1`, apart from the inspection code in `Module/DeviceInspectorCommon.psm1`, so that the read-only test of the inspection code still parses one file. The rules:
+In the window, only the actions change the device or the site. The actions of the panels live in `Module/DeviceInspectorActions.ps1`. The actions of the pages live in the `Module/DeviceInspector.P*.ps1` files. Both are apart from the inspection code in `Module/DeviceInspectorCommon.psm1`, so that the read-only test of the inspection code still parses one file. The rules:
 
 - The **Enable Actions** switch is off at each start and is not saved. The window checks it before it shows the confirmation.
 - Each action asks for a confirmation that names the action and shows the number of devices and their names.
 - Each action has a dry run. The dry run runs the same code on the device, reads the state, lists the steps and skips every call that changes state. A test runs each device script with the dry run and fails if it calls a method.
 - Each run and each dry run goes to the action log with an action ID. See [Actions](../core/actions.md).
-- An action on a device runs in its own background task, and a device runs one action at a time. This code stays in the actions file and in the window script. The window script calls no command that changes state.
-- Calls that change state (`Invoke-CimMethod`, `Start-Process`) appear only in the device scripts of the actions file. `Start-Process` appears only in the application action script block, which runs the installer. A test checks this.
+- An action on a device runs in its own background task, and a device runs one action at a time. This code stays in the actions file and in the window script. The window script calls no command that changes the device or the site.
+- In `Module/DeviceInspectorActions.ps1`, the calls that change state (`Invoke-CimMethod`, `Start-Process`) appear only in the device scripts. `Start-Process` appears only in the application action script block, which runs the installer. A test checks this.
+- The module also holds functions that change a device or the site and have no page in the window. A call from PowerShell has no **Enable Actions** switch and no confirmation. See [Module functions](module-functions.md).
 
 The right-click menus of the Applications, Updates and Collections grids hold the action entries: the Updates menu installs pending updates, the Applications menu uninstalls and repairs applications, and the Collections menu removes and adds a direct membership rule (see [Actions](../core/actions.md)). The collection browser reads the device collections with one `Get-CMDeviceCollection` call.
 

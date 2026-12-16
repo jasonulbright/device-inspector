@@ -4,7 +4,7 @@ This page lists every folder and file that Device Inspector writes.
 
 ## What it does
 
-The tool writes its global files next to its script and its site data below `%LOCALAPPDATA%\AppPackagerData`. It writes nothing to the registry. It never writes to the site or to the device during an inspection. An action writes only what the action names. See [Actions](../core/actions.md). An export writes to the folder that you select in the Save As dialog. That folder can be a share on another computer.
+The tool writes its global files next to its script and its site data below `%LOCALAPPDATA%\AppPackagerData`. The window writes nothing to the registry of this computer. It never writes to the site or to the device during an inspection. An action writes only what the action names. See [Actions](../core/actions.md). An export writes to the folder that you select in the Save As dialog. That folder can be a share on another computer.
 
 ## When to use it
 
