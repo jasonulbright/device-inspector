@@ -45,7 +45,12 @@ $script:scriptBlockReadWmiInstance = {
         param($objValue)
         if ($null -eq $objValue) { return $null }
         if ($objValue -is [datetime]) {
-            return $objValue.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', $objCulture)
+            $datetimeValue = $objValue.ToUniversalTime()
+            # A root\ccm\ClientSDK date is the local clock time of the device with +000 (see Get-DeviceFact).
+            if ($Namespace -eq 'root\ccm\ClientSDK') {
+                $datetimeValue = [datetime]::SpecifyKind($datetimeValue, [System.DateTimeKind]::Local).ToUniversalTime()
+            }
+            return $datetimeValue.ToString('yyyy-MM-ddTHH:mm:ssZ', $objCulture)
         }
         if ($objValue -is [timespan]) { return $objValue.ToString() }
         if ($objValue -is [char]) { return [string]$objValue }

@@ -230,7 +230,8 @@
                 <Setter Property="Controls:ControlsHelper.ContentCharacterCasing" Value="Normal"/>
             </Style>
 
-            <Style x:Key="DetailTextStyle" TargetType="TextBox">
+            <!-- Based on the text box style above, so the text takes the theme colors and dims when disabled. -->
+            <Style x:Key="DetailTextStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                 <Setter Property="IsReadOnly" Value="True"/>
                 <Setter Property="TextWrapping" Value="Wrap"/>
                 <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
@@ -238,11 +239,7 @@
                 <Setter Property="FontSize" Value="11"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Padding" Value="8"/>
-                <Style.Triggers>
-                    <Trigger Property="IsEnabled" Value="False">
-                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Gray.MouseOver}"/>
-                    </Trigger>
-                </Style.Triggers>
+                <Setter Property="VerticalContentAlignment" Value="Top"/>
             </Style>
 
             <!-- Field titles are bold, the same in both themes. The value next to a title keeps the normal body style. -->

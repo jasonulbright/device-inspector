@@ -1305,6 +1305,32 @@ Describe 'Exception text and the Problems list' {
             }
         }
 
+        It 'reads a root\ccm\ClientSDK date as the local clock time of the device' {
+            InModuleScope DeviceInspectorCommon {
+                Mock Invoke-Command { & $ScriptBlock }
+                Mock Invoke-CimMethod { throw 'not used' }
+                Mock Get-ItemProperty { }
+                # Get-CimInstance reads the +000 of the client SDK as UTC and returns the value in the local zone.
+                # The text must give the clock time of the raw value as local time. This differs from the raw
+                # value only on a computer that is not at UTC.
+                Mock Get-CimInstance {
+                    $scriptBlockCim = { param([int]$intHour) [datetime]::new(2026, 12, 19, $intHour, 0, 0, [System.DateTimeKind]::Utc).ToLocalTime() }
+                    switch ($ClassName) {
+                        'Win32_Service' { [pscustomobject]@{ Name = 'CcmExec'; State = 'Running'; StartMode = 'Auto' } }
+                        'CCM_Application' { [pscustomobject]@{ Name = 'App'; InstallState = 'Installed'; EvaluationState = 1; LastEvalTime = (& $scriptBlockCim 9); Id = 'a'; Revision = '1'; IsMachineTarget = $true; IsPreflightOnly = $false; AllowedActions = @(); SoftwareVersion = '1'; Publisher = 'p' } }
+                        'CCM_SoftwareUpdate' { [pscustomobject]@{ Name = 'Update'; ArticleID = '1'; UpdateID = 'u'; ComplianceState = 0; EvaluationState = 1; ErrorCode = 0; Deadline = (& $scriptBlockCim 17) } }
+                        'CCM_ServiceWindow' { [pscustomobject]@{ Type = 4; StartTime = (& $scriptBlockCim 22); EndTime = (& $scriptBlockCim 23) } }
+                    }
+                }
+                $scriptBlockExpected = { param([int]$intHour) [datetime]::new(2026, 12, 19, $intHour, 0, 0, [System.DateTimeKind]::Local).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture) }
+                $objDevice = Get-DeviceFact -ComputerName 'WS01'
+                @($objDevice.ClientApplications)[0].LastEvaluation | Should -Be (& $scriptBlockExpected 9)
+                @($objDevice.PendingUpdates)[0].Deadline | Should -Be (& $scriptBlockExpected 17)
+                @($objDevice.MaintenanceWindows)[0].StartTime | Should -Be (& $scriptBlockExpected 22)
+                @($objDevice.MaintenanceWindows)[0].EndTime | Should -Be (& $scriptBlockExpected 23)
+            }
+        }
+
         It 'returns an empty ProblemDetail when the remote block returns none' {
             InModuleScope DeviceInspectorCommon {
                 Mock Invoke-Command { [pscustomobject]@{ OperatingSystem = $null; Client = $null; InstalledApplications = @(); ClientApplications = @(); Problems = @() } }

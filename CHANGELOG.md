@@ -31,6 +31,11 @@ All notable changes to Device Inspector are documented in this file.
 
 - The agent setting change restarts the SMS Agent Host service with the same code as the service restart.
 
+### Fixed
+
+- The maintenance window times, the update deadlines and the application evaluation times of a device that is not at UTC are now correct, also in the module functions for deployments, software updates and the WMI browser. They showed the local clock time of the device as UTC, so the update verdict could call a future deadline passed, or a closed maintenance window open.
+- The text in the Problems view is readable in the dark theme.
+
 ## [2026.12.14.0028] - 2026-12-14
 
 ## The guide images show the current application
