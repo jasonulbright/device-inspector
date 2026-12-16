@@ -50,6 +50,7 @@ The history columns are **Started (UTC)**, **Action**, **Mode**, **Outcome**, **
 
 ## Limits
 
+- Policy Reset, SMS Agent Host Restart, Device Restart and Client Repair are refused during a task sequence, client setup or an installation.
 - The history holds only the runs that the action log of this computer holds.
 - A schedule that the client does not have changes nothing, and the result says so.
 
