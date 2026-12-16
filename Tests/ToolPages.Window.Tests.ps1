@@ -178,6 +178,9 @@ BeforeAll {
 
         foreach ($view in 'Services', 'Health', 'Actions', 'Processes', 'Baselines', 'Facts', 'Deployments', 'Remote', 'UserApps', 'History', 'ClientUpdates', 'Windows', 'Messages', 'Wmi') { Set-Variable -Name ('btnView{0}' -f $view) -Value $window.FindName('btnView{0}' -f $view) }
         Set-Variable -Name gridLogFiles -Value $window.FindName('gridLogFiles')
+        # The admin pages have their own tests (AdminPages.Window.Tests.ps1).
+        function Clear-AdminPageView { }
+        function Update-AdminControlState { }
         . (Join-Path $Root 'DeviceInspector.Pages.ps1')
         . (Join-Path $Root 'DeviceInspector.ToolPages.ps1')
 
