@@ -29,6 +29,9 @@ param (
     [string]$LogPath = (Join-Path -Path $env:windir -ChildPath 'ccmsetup\Logs\ccmsetup.log'),
 
     [Parameter()]
+    [string]$SetupKey = 'HKLM:\SOFTWARE\Microsoft\CCMSetup',
+
+    [Parameter()]
     [ValidateRange(0, 60)]
     [int]$PollSeconds = 10
 )
@@ -55,12 +58,28 @@ if ($answers -and -not $Force) {
 }
 $pattern = 'CcmSetup is exiting with return code (\d+)|CcmSetup failed with error code (0x[0-9A-Fa-f]+)'
 if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Reinstall the client')) {
-    $arguments = @("/mp:$ManagementPoint", '/forceinstall', "SMSSITECODE=$SiteCode", 'RESETKEYINFORMATION=TRUE')
+    # ccmsetup parameters (/) come before client.msi properties.
+    $arguments = @("/mp:$ManagementPoint", '/forceinstall')
+    # Without these switches a client that uses a certificate cannot communicate after the reinstall.
+    $recorded = Get-ItemProperty -LiteralPath $SetupKey -ErrorAction SilentlyContinue
+    foreach ($switchName in '/UsePKICert', '/NoCRLCheck') {
+        foreach ($valueName in 'InitialCommandLine', 'LastSuccessfulInstallParams') {
+            if ($null -ne $recorded -and $null -ne $recorded.PSObject.Properties[$valueName] -and
+                [string]$recorded.$valueName -match ('(?i)(?:^|[\s"]){0}(?:[\s"]|$)' -f $switchName)) {
+                $arguments += $switchName
+                break
+            }
+        }
+    }
+    $arguments += "SMSSITECODE=$SiteCode", 'RESETKEYINFORMATION=TRUE'
     if ($Source) { $arguments = @("/source:`"$Source`"") + $arguments }
     $before = ''
     if (Test-Path -LiteralPath $LogPath) { $before = [string](@(Select-String -LiteralPath $LogPath -Pattern $pattern) | Select-Object -Last 1).Line }
     $start = Get-Date
-    Start-Process -FilePath $SetupPath -ArgumentList $arguments
+    "Command: ccmsetup.exe $($arguments -join ' ')"
+    # Win32_Process.Create: a Start-Process child ends with the remote session.
+    $started = Invoke-CimMethod -ClassName 'Win32_Process' -MethodName 'Create' -Arguments @{ CommandLine = ('"{0}" {1}' -f $SetupPath, ($arguments -join ' ')) }
+    if ($started.ReturnValue -ne 0) { throw "ccmsetup did not start (return value $($started.ReturnValue))." }
     'Started client setup.'
     # ccmsetup starts its own service and ends. Wait until no ccmsetup process runs in three checks.
     $quiet = 0

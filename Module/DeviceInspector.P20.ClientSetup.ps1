@@ -16,6 +16,7 @@ $script:scriptBlockP20SetupRead = {
     $ErrorActionPreference = 'Stop'
     $hashtableKept = [ordered]@{}
     $boolPki = $false
+    $boolNoCrl = $false
     $objSetup = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\CCMSetup' -ErrorAction SilentlyContinue
     $strLastPoint = ''
     if ($null -ne $objSetup) {
@@ -24,6 +25,7 @@ $script:scriptBlockP20SetupRead = {
             if ($null -eq $objSetup.PSObject.Properties[$strValueName]) { continue }
             $strLine = [string]$objSetup.$strValueName
             if ($strLine -match '(?i)(?:^|[\s"])/UsePKICert(?:[\s"]|$)') { $boolPki = $true }
+            if ($strLine -match '(?i)(?:^|[\s"])/NoCRLCheck(?:[\s"]|$)') { $boolNoCrl = $true }
             $strPattern = '(?i)(?<![A-Za-z])(SMSSITECODE|FSP|DNSSUFFIX|CCMHTTPPORT|CCMHTTPSPORT|CCMCERTSEL|CCMCERTSTORE|CCMCERTISSUERS|CCMHOSTNAME|CCMALWAYSINF)=(?:"([^"]*)"|([^\s"]+))'
             foreach ($objMatch in [regex]::Matches($strLine, $strPattern)) {
                 $strValue = $objMatch.Groups[2].Value + $objMatch.Groups[3].Value
@@ -53,6 +55,7 @@ $script:scriptBlockP20SetupRead = {
         ClientService   = ($null -ne (Get-Service -Name 'CcmExec' -ErrorAction SilentlyContinue))
         CacheSizeMB     = $intCacheSize
         UsePkiCert      = $boolPki
+        NoCrlCheck      = $boolNoCrl
         Property        = $hashtableKept
         SetupRunning    = (@(Get-Process -Name 'ccmsetup' -ErrorAction SilentlyContinue).Count -gt 0)
         SetupFile       = (Test-Path -LiteralPath (Join-Path -Path $env:windir -ChildPath 'ccmsetup\ccmsetup.exe') -PathType Leaf)
@@ -107,6 +110,7 @@ $script:scriptBlockP20Setup = {
             $listArgument = New-Object -TypeName 'System.Collections.Generic.List[string]'
             $listArgument.Add(('/mp:{0}' -f $strPoint))
             if ($objNow.UsePkiCert) { $listArgument.Add('/UsePKICert') }
+            if ($objNow.NoCrlCheck) { $listArgument.Add('/NoCRLCheck') }
             if ($objNow.ClientService -or $objNow.ClientVersion) { $listArgument.Add('/forceinstall') }
             $listArgument.Add(('SMSSITECODE={0}' -f $strSite))
             foreach ($strName in @($objNow.Property.Keys)) {
@@ -290,7 +294,7 @@ function Get-DeviceInspectorClientSetupDefault {
     #
     # .OUTPUTS
     # [pscustomobject] ManagementPoint, SiteCode, ClientVersion, ClientService, CacheSizeMB,
-    # UsePkiCert, Property, SetupRunning, SetupFile.
+    # UsePkiCert, NoCrlCheck, Property, SetupRunning, SetupFile.
     #
     # .NOTES
     # Positional parameters: none.

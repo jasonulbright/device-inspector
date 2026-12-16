@@ -5,7 +5,7 @@ param ()
 
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'P20P21.TestHelpers.ps1')
-    $script:strRead = "[pscustomobject]@{ ManagementPoint = 'mp01.contoso.com'; SiteCode = 'XYZ'; ClientVersion = '5.00'; ClientService = `$true; CacheSizeMB = 5120; UsePkiCert = `$false; Property = [ordered]@{ SMSSITECODE = 'XYZ'; FSP = 'fsp.contoso.com' } }"
+    $script:strRead = "[pscustomobject]@{ ManagementPoint = 'mp01.contoso.com'; SiteCode = 'XYZ'; ClientVersion = '5.00'; ClientService = `$true; CacheSizeMB = 5120; UsePkiCert = `$false; NoCrlCheck = `$false; Property = [ordered]@{ SMSSITECODE = 'XYZ'; FSP = 'fsp.contoso.com' } }"
 }
 
 AfterAll {
@@ -16,7 +16,7 @@ Describe 'P20 setup settings' {
     It 'keeps the named settings and never a token' {
         Mock -ModuleName DeviceInspectorCommon Get-ItemProperty {
             [pscustomobject]@{
-                InitialCommandLine          = '"C:\ccmsetup.exe" /regtoken:SECRETTOKEN SMSSITECODE=AAA DNSSUFFIX=contoso.com /UsePKICert PASSWORD=SECRETWORD'
+                InitialCommandLine          = '"C:\ccmsetup.exe" /regtoken:SECRETTOKEN SMSSITECODE=AAA DNSSUFFIX=contoso.com /UsePKICert /NoCRLCheck PASSWORD=SECRETWORD'
                 LastSuccessfulInstallParams = '"/mp:MP01" "SMSSITECODE="XYZ"" FSP="fsp.contoso.com" CCMHTTPPORT="80"'
                 LastValidMP                 = 'http://mp01.contoso.com/'
             }
@@ -28,6 +28,7 @@ Describe 'P20 setup settings' {
         $objRead.ManagementPoint | Should -Be 'mp01.contoso.com'
         $objRead.SiteCode | Should -Be 'XYZ'
         $objRead.UsePkiCert | Should -BeTrue
+        $objRead.NoCrlCheck | Should -BeTrue
         $objRead.Property['DNSSUFFIX'] | Should -Be 'contoso.com'
         $objRead.Property['CCMHTTPPORT'] | Should -Be '80'
         (ConvertTo-Json -InputObject $objRead) | Should -Not -Match 'SECRET'
@@ -54,6 +55,11 @@ Describe 'P20 client setup' {
         ($objResult.Steps -join ' ') | Should -Match '/mp:mp01.contoso.com /forceinstall SMSSITECODE=XYZ FSP=fsp.contoso.com SMSCACHESIZE=5120'
         Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-WebRequest -Times 0 -Exactly
+    }
+    It 'keeps /UsePKICert and /NoCRLCheck on a reinstall' {
+        $strRead = $script:strRead.Replace('UsePkiCert = $false; NoCrlCheck = $false', 'UsePkiCert = $true; NoCrlCheck = $true')
+        $objResult = Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($true, 'Install', '', '', $false, 5, "''", $strRead)
+        ($objResult.Steps -join ' ') | Should -Match '/mp:mp01.contoso.com /UsePKICert /NoCRLCheck /forceinstall'
     }
     It 'refuses when the device is busy' {
         (Invoke-TestBlock -BlockName 'scriptBlockP20Setup' -ArgumentList @($false, 'Install', '', '', $false, 5, "'a task sequence runs'", $script:strRead)).Succeeded | Should -BeFalse

@@ -29,9 +29,17 @@ $machineGuid = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Cryptogr
 $keyFile = Join-Path -Path $env:ProgramData -ChildPath ('Microsoft\Crypto\RSA\MachineKeys\19c5cf9c7b5dc9de3e548adb70398402_{0}' -f $machineGuid)
 "Key file of the client: present = $(Test-Path -LiteralPath $keyFile)."
 if ($PSCmdlet.ShouldProcess($keyFile, 'Delete the client key file and restart CcmExec')) {
-    Stop-Service -Name 'CcmExec' -Force
-    if (Test-Path -LiteralPath $keyFile) { Remove-Item -LiteralPath $keyFile -Force }
-    Rename-Item -LiteralPath $log -NewName ('ClientIDManagerStartup-{0}.log' -f (Get-Date).ToString('yyyyMMddHHmmss'))
-    Start-Service -Name 'CcmExec'
+    try {
+        Stop-Service -Name 'CcmExec' -Force
+        if (Test-Path -LiteralPath $keyFile) { Remove-Item -LiteralPath $keyFile -Force }
+        # A log viewer can hold the file. The rename only keeps the old lines apart.
+        try {
+            Rename-Item -LiteralPath $log -NewName ('ClientIDManagerStartup-{0}.log' -f (Get-Date).ToString('yyyyMMddHHmmss'))
+        } catch {
+            "The log was not renamed: $($_.Exception.Message)"
+        }
+    } finally {
+        Start-Service -Name 'CcmExec'
+    }
     'Deleted the key file and started the SMS Agent Host service.'
 }

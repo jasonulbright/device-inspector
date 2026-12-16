@@ -10,6 +10,11 @@ $task = Get-ScheduledTask -TaskPath '\Microsoft\Configuration Manager\' -TaskNam
 "Upgrade task present: $($null -ne $task)."
 if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Upgrade the client')) {
     if ($task) { Start-ScheduledTask -InputObject $task }
-    else { Start-Process -FilePath (Join-Path -Path $env:windir -ChildPath 'ccmsetup\ccmsetup.exe') -ArgumentList '/AutoUpgrade' }
+    else {
+        $setup = Join-Path -Path $env:windir -ChildPath 'ccmsetup\ccmsetup.exe'
+        # Win32_Process.Create: a Start-Process child ends with the remote session.
+        $started = Invoke-CimMethod -ClassName 'Win32_Process' -MethodName 'Create' -Arguments @{ CommandLine = ('"{0}" /AutoUpgrade' -f $setup) }
+        if ($started.ReturnValue -ne 0) { throw "ccmsetup did not start (return value $($started.ReturnValue))." }
+    }
     'Started the upgrade.'
 }

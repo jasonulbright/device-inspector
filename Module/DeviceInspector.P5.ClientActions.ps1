@@ -264,11 +264,18 @@ Unregister-ScheduledTask -TaskName '__TASK__' -Confirm:$false -ErrorAction Silen
 
 # Runs on the device. SMS_Client.ResetPolicy with flag 1 purges the existing policy.
 $script:scriptBlockPolicyReset = {
-    param ([Parameter(Mandatory = $true)][bool]$DryRun)
+    param (
+        [Parameter(Mandatory = $true)][bool]$DryRun,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$BusyText = ''
+    )
 
     $ErrorActionPreference = 'Stop'
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     try {
+        $strBusy = if ($BusyText) { [string](& ([scriptblock]::Create($BusyText))) } else { '' }
+        if ($strBusy) {
+            return [pscustomobject]@{ Succeeded = $false; Summary = ('Nothing changed: {0} on the device. Try again when it ends.' -f $strBusy); Steps = @($listStep) }
+        }
         $objClient = Get-CimInstance -Namespace 'root\ccm' -ClassName 'SMS_Client'
         if ($null -eq $objClient) {
             return [pscustomobject]@{ Succeeded = $false; Summary = 'The Configuration Manager client is not installed on the device.'; Steps = @($listStep) }
@@ -321,11 +328,20 @@ $script:scriptBlockGroupPolicyUpdate = {
 $script:scriptBlockDeviceRestart = {
     param (
         [Parameter(Mandatory = $true)][bool]$DryRun,
-        [Parameter(Mandatory = $false)][int]$DelaySeconds = 60
+        [Parameter(Mandatory = $false)][int]$DelaySeconds = 60,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$BusyText = ''
     )
 
     $ErrorActionPreference = 'Stop'
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
+    try {
+        $strBusy = if ($BusyText) { [string](& ([scriptblock]::Create($BusyText)) $listStep) } else { '' }
+    } catch {
+        $strBusy = 'it is not known whether an installation runs'
+    }
+    if ($strBusy) {
+        return [pscustomobject]@{ Succeeded = $false; Summary = ('Nothing changed: {0} on the device. Try again when it ends.' -f $strBusy); Steps = @($listStep) }
+    }
     try {
         $objPending = Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUtilities' -MethodName 'DetermineIfRebootPending'
         $listStep.Add(('Restart pending for the client: {0}.' -f [bool]($objPending.RebootPending -or $objPending.IsHardRebootPending)))
@@ -365,11 +381,18 @@ $script:scriptBlockDeviceRestart = {
 # Runs on the device. Starts ccmrepair.exe of the installed client through
 # Win32_Process.Create, so the repair continues after the remote session closes.
 $script:scriptBlockClientRepair = {
-    param ([Parameter(Mandatory = $true)][bool]$DryRun)
+    param (
+        [Parameter(Mandatory = $true)][bool]$DryRun,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$BusyText = ''
+    )
 
     $ErrorActionPreference = 'Stop'
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     try {
+        $strBusy = if ($BusyText) { [string](& ([scriptblock]::Create($BusyText)) $listStep) } else { '' }
+        if ($strBusy) {
+            return [pscustomobject]@{ Succeeded = $false; Summary = ('Nothing changed: {0} on the device. Try again when it ends.' -f $strBusy); Steps = @($listStep) }
+        }
         $strFolder = [string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\SMS\Client\Configuration\Client Properties' -Name 'Local SMS Path' -ErrorAction SilentlyContinue).'Local SMS Path'
         if (-not $strFolder) {
             $strFolder = Join-Path -Path $env:windir -ChildPath 'CCM'
@@ -563,18 +586,24 @@ function Invoke-DeviceInspectorClientAction {
                 $objBlock = $script:scriptBlockUserSchedule
                 $arrArgument = @($objAction.ScheduleId, $objAction.Title)
             }
-            'PolicyReset' { $objBlock = $script:scriptBlockPolicyReset }
+            'PolicyReset' {
+                $objBlock = $script:scriptBlockPolicyReset
+                $arrArgument = @($script:scriptBlockP20Busy.ToString())
+            }
             'ServiceRestart' {
                 # The restart of the services file, so the two ways to restart CcmExec do the same.
                 $objBlock = $script:scriptBlockServiceAction
-                $arrArgument = @('Restart', [string[]]@('CcmExec'), $true, 60)
+                $arrArgument = @('Restart', [string[]]@('CcmExec'), $true, 60, $script:scriptBlockP20Busy.ToString())
             }
             'GroupPolicy' { $objBlock = $script:scriptBlockGroupPolicyUpdate }
             'Restart' {
                 $objBlock = $script:scriptBlockDeviceRestart
-                $arrArgument = @($DelaySeconds)
+                $arrArgument = @($DelaySeconds, $script:scriptBlockP20Busy.ToString())
             }
-            'Repair' { $objBlock = $script:scriptBlockClientRepair }
+            'Repair' {
+                $objBlock = $script:scriptBlockClientRepair
+                $arrArgument = @($script:scriptBlockP20Busy.ToString())
+            }
         }
         $hashtableAction = @{
             Action       = $objAction.Title

@@ -22,6 +22,8 @@ Describe 'P20 busy check' {
     It 'reports a running task sequence' {
         Mock -ModuleName DeviceInspectorCommon Get-Process { [pscustomobject]@{ Id = 1 } } -ParameterFilter { $Name -contains 'TSManager' }
         Invoke-TestBlock -BlockName 'scriptBlockP20Busy' -ArgumentList @() | Should -Be 'a task sequence runs'
+        $listWarning = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        Invoke-TestBlock -BlockName 'scriptBlockP20Busy' -ArgumentList @(, $listWarning) | Should -Be 'a task sequence runs'
     }
     It 'reports an application that installs' {
         Mock -ModuleName DeviceInspectorCommon Get-CimInstance { [pscustomobject]@{ EvaluationState = 12 } } -ParameterFilter { $ClassName -eq 'CCM_Application' }

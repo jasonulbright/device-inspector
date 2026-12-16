@@ -380,7 +380,8 @@ $script:scriptBlockAgentSettingChange = {
     param (
         [Parameter(Mandatory = $true)][bool]$DryRun,
         [Parameter(Mandatory = $true)][string]$Name,
-        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$BusyText = ''
     )
 
     $ErrorActionPreference = 'Stop'
@@ -421,6 +422,19 @@ $script:scriptBlockAgentSettingChange = {
     $scriptBlockResult = {
         param([bool]$boolSucceeded, [string]$strSummary)
         [pscustomobject]@{ Succeeded = $boolSucceeded; Summary = $strSummary; Steps = @($listStep); Detail = @($listDetail) }
+    }
+
+    # A busy text comes only with a restart of the agent, so nothing is written then.
+    # The restart adds the warning lines to its own steps, so they are dropped here.
+    if ($BusyText) {
+        try {
+            $strBusy = [string](& ([scriptblock]::Create($BusyText)) (New-Object -TypeName 'System.Collections.Generic.List[string]'))
+        } catch {
+            $strBusy = 'it is not known whether an installation runs'
+        }
+        if ($strBusy) {
+            return & $scriptBlockResult $false ('Nothing changed: {0} on the device. Try again when it ends.' -f $strBusy)
+        }
     }
 
     try {
@@ -833,11 +847,14 @@ function Set-DeviceInspectorAgentSetting {
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableAction['Credential'] = $Credential
         }
+        if ($RestartAgent) {
+            $hashtableAction['ArgumentList'] = @($Name, $Value, $script:scriptBlockP20Busy.ToString())
+        }
         $objRecord = Invoke-ActionOnDevice @hashtableAction
         if ($RestartAgent -and $objRecord.Succeeded) {
             # The restart of the services file, so each way to restart CcmExec does the same.
             $hashtableAction['ScriptBlock'] = $script:scriptBlockServiceAction
-            $hashtableAction['ArgumentList'] = @('Restart', [string[]]@('CcmExec'), $true, 60)
+            $hashtableAction['ArgumentList'] = @('Restart', [string[]]@('CcmExec'), $true, 60, $script:scriptBlockP20Busy.ToString())
             $objRestart = Invoke-ActionOnDevice @hashtableAction
             $objRecord.Steps = [string[]](@($objRecord.Steps) + @($objRestart.Steps))
             $objRecord.Detail = [string[]](@($objRecord.Detail) + @($objRestart.Detail))

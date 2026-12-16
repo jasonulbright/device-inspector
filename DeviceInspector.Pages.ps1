@@ -540,9 +540,13 @@ function Invoke-ProcessStop {
 function Invoke-ProcessStart {
     $command = ([string]$txtRunCommand.Text).Trim()
     if (-not $command) { Add-LogLine 'Start process: enter a command line.'; return }
+    # A parameter validation error repeats the value, and that error goes to the action log.
+    if ($command -notmatch '^[^\x00-\x1F]{1,8191}\z') { Add-LogLine 'Start process: the command line is too long or holds a tab or another control character.'; return }
+    # The action log gets the program only: arguments can hold a password.
+    $program = if ($command -match '^"([^"]+)"') { $Matches[1] } else { ($command -split '\s+')[0] }
     $message = 'The tool starts this command line on the device as your account. The program has no window on the desktop of the device.' + [Environment]::NewLine + [Environment]::NewLine + $command
     Invoke-DeviceAction -Name 'Start process' -Function 'Invoke-DeviceInspectorProcessStart' -Parameters @{ CommandLine = $command } `
-        -Message $message -Detail @('Command line: {0}' -f $command) `
+        -Message $message -Detail @('Program: {0}' -f $program) `
         -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Processes') { Invoke-ProcessList } }
 }
 
