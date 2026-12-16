@@ -70,7 +70,8 @@ $items = @(
         }
     }
 )
-$bytes = ($items | Where-Object { -not $_.PSIsContainer } | Measure-Object -Property Length -Sum).Sum
+$bytes = [int64]0
+foreach ($item in $items) { if (-not $item.PSIsContainer) { $bytes += $item.Length } }
 "Items older than $OlderThanDays days: $($items.Count). Size of the files: $([math]::Round($bytes / 1MB, 1)) MB."
 if ($items.Count -gt 0 -and $PSCmdlet.ShouldProcess("$($items.Count) items under $Root", 'Delete')) {
     $kept = 0

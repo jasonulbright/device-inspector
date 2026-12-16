@@ -26,7 +26,8 @@ $settings = @(
 )
 foreach ($setting in $settings) {
     $key = Join-Path -Path $PolicyRoot -ChildPath $setting.Key
-    $current = (Get-ItemProperty -LiteralPath $key -Name $setting.Name -ErrorAction SilentlyContinue).($setting.Name)
+    $item = Get-ItemProperty -LiteralPath $key -Name $setting.Name -ErrorAction SilentlyContinue
+    $current = if ($item) { $item.($setting.Name) }
     "$($setting.Key)\$($setting.Name): now '$current', wanted $($setting.Value)."
     if ("$current" -ne "$($setting.Value)" -and $PSCmdlet.ShouldProcess("$key\$($setting.Name)", 'Write policy value')) {
         if (-not (Test-Path -LiteralPath $key)) { $null = New-Item -Path $key -Force }
