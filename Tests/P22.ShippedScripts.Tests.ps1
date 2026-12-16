@@ -47,7 +47,7 @@ Describe 'Shipped script catalog' {
         $arrFile = @(Get-ChildItem -LiteralPath $script:strScripts -Recurse -Filter '*.ps1' | ForEach-Object { $_.FullName.Substring($script:strScripts.Length + 1).Replace('\', '/') } | Sort-Object)
         $arrListed = @((Get-Content -LiteralPath (Join-Path -Path $script:strScripts -ChildPath 'catalog.json') -Raw | ConvertFrom-Json).scripts.path | Sort-Object)
         $arrListed | Should -Be $arrFile
-        $arrFile.Count | Should -Be 70
+        $arrFile.Count | Should -Be 67
     }
 
     It 'marks the scripts that restart or sign out as disruptive' {
