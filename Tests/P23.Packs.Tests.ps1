@@ -7,11 +7,6 @@ param ()
 # tests replace only the signature read. Nothing reaches a device.
 
 BeforeDiscovery {
-    # DPAPI has no user key in a network logon (group S-1-5-2), for example a WinRM session.
-    $script:boolNetworkLogon = [bool](@([System.Security.Principal.WindowsIdentity]::GetCurrent().Groups | ForEach-Object { $_.Value }) -contains 'S-1-5-2')
-}
-
-BeforeDiscovery {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
 }
@@ -22,6 +17,9 @@ AfterAll {
 
 # The tests call private functions and mock calls inside the module.
 InModuleScope -ModuleName DeviceInspectorCommon {
+
+# DPAPI has no user key in a network logon (group S-1-5-2), for example a WinRM session.
+$boolNetworkLogon = [bool](@([System.Security.Principal.WindowsIdentity]::GetCurrent().Groups | ForEach-Object { $_.Value }) -contains 'S-1-5-2')
 
 BeforeAll {
     function New-TestPack([string]$Root, [string]$Name = 'Test Pack', [object[]]$Action, [hashtable]$Extra = @{}) {
