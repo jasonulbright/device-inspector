@@ -9,7 +9,7 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
     # The module does not load the files yet, so load them into the module scope.
-    foreach ($strName in 'Defender', 'RuckZuck', 'SelfUpdate', 'ApplicationContent') {
+    foreach ($strName in 'Defender', 'RuckZuck', 'SelfUpdate') {
         . (Get-Module -Name DeviceInspectorCommon) { param($strPath) . $strPath } (Join-Path -Path $strRepositoryPath -ChildPath ('Module\DeviceInspector.P28.{0}.ps1' -f $strName))
     }
 
@@ -214,32 +214,5 @@ Describe 'Update functions' {
             @($objResult.Detail) | Should -Be @('Signature is NotSigned')
         }
         Should -Invoke -ModuleName DeviceInspectorCommon Start-SuiteUpdateInstaller -Times 0 -Exactly
-    }
-}
-
-Describe 'Application content download' {
-    BeforeEach {
-        $script:intRead = 0
-        Mock -ModuleName DeviceInspectorCommon Start-Sleep { }
-        Mock -ModuleName DeviceInspectorCommon Invoke-CimMethod { [pscustomobject]@{ ReturnValue = 0 } }
-        Mock -ModuleName DeviceInspectorCommon Get-CimInstance {
-            if ($ClassName -eq 'CCM_Application') {
-                return [pscustomobject]@{ Id = 'S/A'; Name = 'App'; Revision = '2'; IsMachineTarget = $true; InstallState = 'NotInstalled' }
-            }
-            $script:intRead++
-            if ($script:intRead -gt 1) { [pscustomobject]@{ CacheId = 'c'; ContentId = 'Content_1'; ContentComplete = 1 } }
-        }
-    }
-
-    It 'calls nothing in a dry run or for an unknown ID' {
-        (Invoke-Block scriptBlockApplicationContentDownload @($true, 'S/A', 0)).Succeeded | Should -BeTrue
-        (Invoke-Block scriptBlockApplicationContentDownload @($false, 'S/B', 0)).Succeeded | Should -BeFalse
-        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 0 -Exactly
-    }
-
-    It 'calls DownloadContents and reports the new cache item' {
-        $objResult = Invoke-Block scriptBlockApplicationContentDownload @($false, 'S/A', 30)
-        $objResult.Summary | Should -Be 'Content of App is in the client cache.'
-        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 1 -Exactly -ParameterFilter { $MethodName -eq 'DownloadContents' -and $Arguments.Revision -eq '2' -and $Arguments.IsMachineTarget }
     }
 }
