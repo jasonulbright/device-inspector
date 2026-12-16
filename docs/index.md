@@ -8,6 +8,7 @@ Device Inspector shows the operating system, client health, discovery data, hard
 
 ## Core
 
+- [Window, connection and home page](core/window.md): Connect, recent devices, port and SSL, the home page, page search, first setup.
 - [Inspect bar](core/inspect.md): the device name, the SMS Provider, Site Only, Inspect and the checks before a run.
 - [Device List](core/device-list.md): find devices of the site by name or collection, and inspect one.
 - [Device panel](core/device.md): the operating system, the client health, the discovery data and the hardware inventory.
@@ -26,7 +27,7 @@ Device Inspector shows the operating system, client health, discovery data, hard
 - [Problems panel](core/problems.md): the parts that failed, and what a failed part leaves.
 - [Export](core/export.md): Export JSON and Export HTML.
 - [Actions](core/actions.md): Enable Actions, the confirmation, the dry run, the action log, and each action.
-- [Options dialog](core/options.md): the SMS Provider, the site code and About.
+- [Options dialog](core/options.md): the SMS Provider, the site code, the theme, the script trust and About.
 - [Command line](core/command-line.md): `Invoke-DeviceInspector.ps1`, its parameters and its output.
 
 ## Reference

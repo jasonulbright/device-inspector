@@ -244,12 +244,27 @@ function Invoke-DcomReset {
         -Context @{ AlwaysRefresh = $true; Part = 'Dcom' } -AfterRun $script:MaintAfterRun
 }
 
+# The device values of the last Read Setup Values. The confirmation shows the command line with them.
+$script:SetupDevice = $null
+
+# The Client Reinstall values of Options. A management point or site code of the boxes replaces the saved one.
+function Get-SetupChoice {
+    param([string]$ManagementPoint, [string]$SiteCode)
+    $choice = Get-DeviceInspectorClientReinstallParameter -Settings $global:Prefs
+    if ($ManagementPoint) { $choice['ManagementPoint'] = $ManagementPoint }
+    if ($SiteCode) { $choice['SiteCode'] = $SiteCode }
+    return $choice
+}
+
 function Invoke-SetupRead {
     Start-AdminRead -Label 'Client setup' -Title 'Reading the setup values' -Function 'Get-DeviceInspectorClientSetupDefault' -OnResult {
         param($r)
         $d = $r[0]
-        $txtSetupMp.Text = [string]$d.ManagementPoint
-        $txtSetupCode.Text = [string]$d.SiteCode
+        $script:SetupDevice = $d
+        # The boxes start with the saved Client Reinstall values, so that a read does not replace them.
+        $saved = Get-DeviceInspectorClientReinstallParameter -Settings $global:Prefs
+        $txtSetupMp.Text = [string]$(if ($saved['ManagementPoint']) { $saved['ManagementPoint'] } else { $d.ManagementPoint })
+        $txtSetupCode.Text = [string]$(if ($saved['SiteCode']) { $saved['SiteCode'] } else { $d.SiteCode })
         $lines = @(
             'Management point: {0}' -f $d.ManagementPoint
             'Site code: {0}' -f $d.SiteCode
@@ -271,11 +286,23 @@ function Invoke-SetupInstall {
     if ($mp -notmatch '^[A-Za-z0-9.-]{0,255}$') { Add-LogLine 'Client setup: the management point is not a host name.'; return }
     if ($site -notmatch '^([A-Za-z0-9]{3})?$') { Add-LogLine 'Client setup: a site code has three letters or digits.'; return }
     $clear = [bool]$chkSetupClearCache.IsChecked
+    try {
+        $choice = Get-SetupChoice -ManagementPoint $mp -SiteCode $site
+        $command = Get-DeviceInspectorClientInstallCommand -Device $script:SetupDevice @choice
+    }
+    catch {
+        Write-ErrorLog ('Client setup: the command line was not built: {0}' -f $_.Exception.Message)
+        Add-LogLine 'Client setup: a Client Reinstall value in Options is not valid. Nothing changed.'
+        return
+    }
     $message = 'The tool installs or reinstalls the Configuration Manager client on the device. The client stops during setup.'
-    $message += [Environment]::NewLine + [Environment]::NewLine + ('Management point: {0}{2}Site code: {1}' -f $(if ($mp) { $mp } else { 'as on the device' }), $(if ($site) { $site } else { 'as on the device' }), [Environment]::NewLine)
+    $message += [Environment]::NewLine + [Environment]::NewLine + 'Command line: ' + $command
+    if (-not $script:SetupDevice) { $message += [Environment]::NewLine + 'The line does not show the values of the device. Select Read Setup Values first to see them.' }
     if ($clear) { $message += [Environment]::NewLine + 'The cache items that are not in use are deleted first.' }
-    Invoke-DeviceAction -Name 'Install the Client' -Function 'Invoke-DeviceInspectorClientInstall' -Parameters @{ ManagementPoint = $mp; SiteCode = $site; ClearCache = $clear } `
-        -Message $message -Detail @('Management point {0}, site code {1}.' -f $mp, $site) -Context @{ AlwaysRefresh = $true; Part = 'Setup' }
+    $parameters = $choice.Clone()
+    $parameters['ClearCache'] = $clear
+    Invoke-DeviceAction -Name 'Install the Client' -Function 'Invoke-DeviceInspectorClientInstall' -Parameters $parameters `
+        -Message $message -Detail @('Command line: {0}' -f $command) -Context @{ AlwaysRefresh = $true; Part = 'Setup' }
 }
 
 function Invoke-SetupRemove {
@@ -286,8 +313,15 @@ function Invoke-SetupRemove {
 function Invoke-SetupScriptLoad {
     $mp = ([string]$txtSetupMp.Text).Trim()
     $site = ([string]$txtSetupCode.Text).Trim()
-    if ($mp -notmatch '^[A-Za-z0-9.-]{1,255}$' -or $site -notmatch '^[A-Za-z0-9]{3}$') { Add-LogLine 'Client setup: enter the management point and the site code, or select Read Setup Values.'; return }
-    $txtSetupScript.Text = [string](Get-DeviceInspectorClientInstallScript -ManagementPoint $mp -SiteCode $site)
+    try {
+        $choice = Get-SetupChoice -ManagementPoint $mp -SiteCode $site
+        if ([string]$choice['ManagementPoint'] -notmatch '^[A-Za-z0-9.-]{1,255}$' -or [string]$choice['SiteCode'] -notmatch '^[A-Za-z0-9]{3}$') { Add-LogLine 'Client setup: enter the management point and the site code, or select Read Setup Values.'; return }
+        $txtSetupScript.Text = [string](Get-DeviceInspectorClientInstallScript @choice)
+    }
+    catch {
+        Write-ErrorLog ('Client setup: the install script was not built: {0}' -f $_.Exception.Message)
+        Add-LogLine 'Client setup: a Client Reinstall value in Options is not valid. No script was built.'
+    }
     Update-ControlState
 }
 
@@ -1173,6 +1207,7 @@ function Clear-AdminPageView {
     $txtWatchSummary.Text = 'Select Start Watching. The watch only reads.'
     $gridDcom.ItemsSource = @()
     $script:PageData.Remove('Dcom')
+    $script:SetupDevice = $null
     $txtSetupMp.Text = ''
     $txtSetupCode.Text = ''
     $txtSetupValues.Text = ''

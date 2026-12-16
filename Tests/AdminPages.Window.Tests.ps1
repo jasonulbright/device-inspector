@@ -183,6 +183,19 @@ BeforeAll {
         Press 'btnSetupInstall'
         $out.BadSiteCalls = $global:DiCall.Count - $before
 
+        # The Client Reinstall values of Options reach the install, its confirmation and the install script.
+        $global:Prefs.ReinstallManagementPoint = 'mp02.contoso.com'
+        $global:Prefs.ReinstallSource = 'C:\ClientSource'
+        $global:Prefs.ReinstallNoCrlCheck = $true
+        $global:Prefs.ReinstallArgument = 'FSP=fsp01.contoso.com'
+        Press 'btnSetupRead'
+        $out.SavedMp = BoxText 'txtSetupMp'
+        Press 'btnSetupInstall'
+        $out.OptionCall = LastCall
+        Press 'btnSetupScript'
+        $out.OptionScript = BoxText 'txtSetupScript'
+        foreach ($name in 'ReinstallManagementPoint', 'ReinstallSource', 'ReinstallNoCrlCheck', 'ReinstallArgument') { $global:Prefs.Remove($name) }
+
         # Lookup
         $window.FindName('txtLookupText').Text = 'WS07'
         Press 'btnLookupFind'
@@ -362,6 +375,18 @@ Describe 'Maintenance page' -Skip:(-not $script:WindowGuard.Allowed) {
         $script:Result.InstallCall.Function | Should -Be 'Invoke-DeviceInspectorClientInstall'
         $script:Result.InstallCall.Parameters.SiteCode | Should -Be 'MCM'
         $script:Result.BadSiteCalls | Should -Be 0
+    }
+
+    It 'passes the Client Reinstall values of Options to the install, the confirmation and the install script' {
+        $script:Result.SavedMp | Should -Be 'mp02.contoso.com'
+        $parameters = $script:Result.OptionCall.Parameters
+        $parameters.ManagementPoint | Should -Be 'mp02.contoso.com'
+        $parameters.Source | Should -Be 'C:\ClientSource'
+        $parameters.NoCrlCheck | Should -BeTrue
+        $parameters.SetupArgument | Should -Be 'FSP=fsp01.contoso.com'
+        $script:Result.OptionCall.Message | Should -Match 'Command line: ccmsetup\.exe .*/mp:mp02\.contoso\.com .*/NoCRLCheck .*FSP=fsp01\.contoso\.com'
+        $script:Result.OptionScript | Should -Match 'NoCRLCheck'
+        $script:Result.OptionScript | Should -Match 'fsp01\.contoso\.com'
     }
 }
 

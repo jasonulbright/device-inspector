@@ -228,8 +228,8 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
     }
 
-    It 'has a title and a subtitle for each of the twenty-nine views' {
-        @($script:ViewMeta.Keys).Count | Should -Be 29
+    It 'has a title and a subtitle for each of the thirty views' {
+        @($script:ViewMeta.Keys).Count | Should -Be 30
         foreach ($k in $script:ViewMeta.Keys) {
             $script:ViewMeta[$k].Title | Should -Not -BeNullOrEmpty
             $script:ViewMeta[$k].Subtitle | Should -Not -BeNullOrEmpty
@@ -445,6 +445,9 @@ Describe 'Script contract' {
         $own += @($admin.FindAll({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name)
         $called = @($script:Ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) |
                 ForEach-Object { $_.GetCommandName() } | Where-Object { $_ } | Sort-Object -Unique)
+        $shell = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:AppRoot 'DeviceInspector.Shell.ps1'), [ref]$null, [ref]$null)
+        $own += @($shell.FindAll({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name)
+        $called += @($shell.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })
         $called += @($pages.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })
         $called += @($toolPages.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })
         $called += @($admin.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })

@@ -1,10 +1,10 @@
 # Options dialog
 
-The Options dialog sets the connection and shows the version of the tool.
+The Options dialog sets the connection, the theme, the script trust and the client reinstall values, and shows the version and the requirements of the tool.
 
 ## What it does
 
-The dialog has two sections, **Connection** and **About**. **Connection** holds the SMS Provider and the site code. **About** shows the version, a description, the author and the license.
+The dialog has five sections. **Connection** holds the SMS Provider, the site code, **Clear Site**, **Show Ping Button** and **Run Setup**. **Appearance** holds **Theme** (System, Dark, Light). **Scripts** holds **Allow Unsigned Scripts**, **Trust Any Signer** and the **Signer Thumbprint**. **Client Reinstall** holds the ccmsetup switches and client.msi properties of a client installation. **About** shows the version, the build date, the license, the components, the requirements and links to the project pages.
 
 ## When to use it
 
@@ -53,10 +53,22 @@ The first start after an update copies the old data of the site into the site fo
 
 ![The footer note after the launcher chose another site](../images/footer-site-note.png)
 
+### Set the client reinstall values
+
+1. Select **Client Reinstall**.
+2. Select **Use PKI Certificate** to add the /UsePKICert switch, or **Skip the CRL Check** to add the /NoCRLCheck switch.
+3. Enter a value in **Management Point** (/mp), **Source Folder** (/source) or **Site Code (SMSSITECODE)** to replace the value of the device.
+4. In **Further Switches and Properties**, enter other ccmsetup switches and client.msi properties on one line, for example `/logon FSP=fsp01.example.com`. A switch starts with `/`. A property is `NAME=value`.
+5. Select **OK**.
+
+An empty box or a clear check box keeps what the device already uses. The command line puts all ccmsetup switches before the client.msi properties. A further switch or property replaces the value of the same name. The tool refuses `/uninstall`, and it refuses a registration token, a password or another secret.
+
+The functions `Invoke-DeviceInspectorClientInstall` and `Get-DeviceInspectorClientInstallCommand` and the shipped script **Reinstall the client** take these values. See [Module functions](../reference/module-functions.md).
+
 ### View the version
 
 1. Select **About**.
-2. View the version, for example `Device Inspector v2026.11.07.0004`. The section also shows a description of the tool and the line "Author: Jason Ulbright. License: MIT.".
+2. View the version, for example `Device Inspector v2026.11.07.0004`. The section also shows the build date, the license text, the components, the runtime and the requirements.
 
 ![The About section](../images/options-about.png)
 

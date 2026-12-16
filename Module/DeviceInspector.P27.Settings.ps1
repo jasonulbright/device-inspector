@@ -20,6 +20,12 @@ $script:hashtableSettingRule = [ordered]@{
     ClientInstallSiteCode             = @{ Default = ''; Pattern = '^([A-Za-z0-9]{3})?\z' }
     ClientInstallManagementPoint      = @{ Default = ''; Pattern = '^[A-Za-z0-9_.-]{0,255}\z' }
     ClientInstallScript               = @{ Default = ''; Pattern = '^[\s\S]{0,65536}\z' }
+    ReinstallUsePkiCert               = @{ Default = $false; Flag = $true }
+    ReinstallNoCrlCheck               = @{ Default = $false; Flag = $true }
+    ReinstallManagementPoint          = @{ Default = ''; Pattern = '^[A-Za-z0-9.-]{0,255}\z' }
+    ReinstallSource                   = @{ Default = ''; Pattern = '^[^"\x00-\x1F]{0,260}\z' }
+    ReinstallSiteCode                 = @{ Default = ''; Pattern = '^([A-Za-z0-9]{3})?\z' }
+    ReinstallArgument                 = @{ Default = ''; Pattern = '^(?![\s\S]*(?i:regtoken|password|passwd|pwd=|secret|apikey))[^\x00-\x1F]{0,2000}\z' }
     SetupComplete                     = @{ Default = $false; Flag = $true }
 }
 

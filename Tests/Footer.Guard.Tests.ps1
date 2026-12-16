@@ -39,7 +39,7 @@ BeforeAll {
     #                   box in code. XAML relies on the element type and on IsReadOnly.
     $script:FtConfig = @{
         StartScript     = 'start-deviceinspector.ps1'
-        ExtraScript     = @()
+        ExtraScript     = @('DeviceInspector.Shell.ps1')
         StatusName      = 'txtStatus'
         FooterDocument  = '^MainWindow[.]xaml$'
         StatusVariable  = @('txtStatus')
@@ -50,7 +50,7 @@ BeforeAll {
             @{ Label = 'after the Options dialog closes'; Kind = 'Handler'; Member = 'Add_Click'; Target = '$btnOptions'; After = 'Show-OptionsDialog' }
             @{ Label = 'after an inspection (the connect)'; Kind = 'Function'; Name = 'Invoke-Inspect'; After = '' }
         )
-        OptionsFunction = @('Show-OptionsDialog')
+        OptionsFunction = @('Show-OptionsDialog', 'Initialize-ShellDialog', 'Save-ShellOption', 'Save-ShellReinstallOption', 'Set-ShellSetupStep', 'Complete-ShellSetup')
         SiteNamePattern = '(?i)^(txt|cbo|cmb|tb)\w*(SiteCode|SiteServer|SiteSrv|SmsProvider|Provider|Site)\d*$'
         ReadOnlyName    = @('txtSiteServer')
     }

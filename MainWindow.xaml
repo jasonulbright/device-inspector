@@ -122,6 +122,17 @@
                 </Style.Triggers>
             </Style>
 
+            <!-- A selected search suggestion shows white text on the theme highlight. -->
+            <Style x:Key="ThemedListBoxItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource MahApps.Styles.ListBoxItem}">
+                <Setter Property="Padding" Value="8,4,8,4"/>
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Highlight}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.IdealForeground}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
             <!-- The sidebar buttons. SuiteCommon sets their colors for the theme (Update-SidebarButtonTheme). -->
             <Style x:Key="ViewButtonStyle" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
                 <Setter Property="Height" Value="32"/>
@@ -143,6 +154,10 @@
                 <Setter Property="Padding" Value="12,0,12,0"/>
                 <Setter Property="Margin" Value="0,0,8,0"/>
                 <Setter Property="FontSize" Value="12"/>
+            </Style>
+
+            <Style x:Key="CompactButtonStyle" TargetType="Button" BasedOn="{StaticResource SquareInlineButtonStyle}">
+                <Setter Property="MinWidth" Value="72"/>
             </Style>
 
             <Style x:Key="LogButtonStyle" TargetType="Button" BasedOn="{StaticResource SquareInlineButtonStyle}">
@@ -254,7 +269,7 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="230"/>
+            <ColumnDefinition x:Name="colSidebar" Width="230"/>
             <ColumnDefinition Width="1"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
@@ -300,6 +315,8 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
+                        <Button x:Name="btnViewHome" Content="Home" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Show the pages that you pinned."/>
                         <Button x:Name="btnViewDeviceList"  Content="Device List"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Search the devices of the site by name or collection."/>
                         <Button x:Name="btnViewDevice"      Content="Device"       Style="{StaticResource ViewButtonStyle}"
@@ -378,15 +395,37 @@
             </Grid.RowDefinitions>
 
             <Border Grid.Row="0" Background="{DynamicResource MahApps.Brushes.Gray10}" Padding="16,12,16,10">
-                <StackPanel>
-                    <TextBlock x:Name="txtModuleTitle" Text="Device" FontSize="18" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="txtModuleSubtitle"
-                               Text="Enter a device name, then select Inspect. The inspection only reads."
-                               FontSize="11"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource MahApps.Brushes.Gray1}"
-                               Margin="0,2,0,0"/>
-                </StackPanel>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Button x:Name="btnNavMenu" Content="Menu" Style="{StaticResource CompactButtonStyle}"
+                                ToolTip="Hide or show the page list (Ctrl+B)."/>
+                        <Button x:Name="btnNavBack" Content="Back" Style="{StaticResource CompactButtonStyle}" Margin="0"
+                                ToolTip="Go to the page that you came from (Alt+Left)."/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Button x:Name="btnPinPage" Content="Pin to Home" Style="{StaticResource SquareInlineButtonStyle}"
+                                ToolTip="Add this page to the home page or remove it."/>
+                        <TextBox x:Name="txtPageSearch" Width="200" Height="26" FontSize="12" Padding="6,4,6,4"
+                                 AutomationProperties.Name="Search Pages"
+                                 Controls:TextBoxHelper.Watermark="Search pages (Ctrl+F)"
+                                 ToolTip="Enter a part of a page title, then press Enter."/>
+                        <Popup x:Name="popPageSearch" PlacementTarget="{Binding ElementName=txtPageSearch}" Placement="Bottom" StaysOpen="False">
+                            <Border Background="{DynamicResource MahApps.Brushes.ThemeBackground}" BorderBrush="{DynamicResource MahApps.Brushes.Gray2}" BorderThickness="1">
+                                <ListBox x:Name="lstPageSearch" Width="200" MaxHeight="300" BorderThickness="0" DisplayMemberPath="Title"
+                                         AutomationProperties.Name="Page Suggestions" ItemContainerStyle="{StaticResource ThemedListBoxItemStyle}"/>
+                            </Border>
+                        </Popup>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock x:Name="txtModuleTitle" Text="Device" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="txtModuleSubtitle"
+                                   Text="Enter a device name, then select Inspect. The inspection only reads."
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MahApps.Brushes.Gray1}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
             </Border>
 
             <Border Grid.Row="1" Padding="16,10,16,10">
@@ -394,6 +433,8 @@
                      share the first row with Inspect; Site Only and the exports sit under them. -->
                 <Grid>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
@@ -422,6 +463,28 @@
                                 ToolTip="Save the inspection as a JSON file."/>
                         <Button x:Name="btnExportHtml" Content="Export HTML" Style="{StaticResource SquareInlineButtonStyle}" Margin="0"
                                 ToolTip="Save the inspection as an HTML report."/>
+                    </StackPanel>
+                    <WrapPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5" Margin="0,8,0,0">
+                        <Button x:Name="btnConnect" Content="Connect" Style="{StaticResource CompactButtonStyle}"
+                                ToolTip="Test the WinRM connection to the device, then inspect it."/>
+                        <Button x:Name="btnDisconnect" Content="Disconnect" Style="{StaticResource CompactButtonStyle}"
+                                ToolTip="Stop the reads and clear the data of the device from the window."/>
+                        <Button x:Name="btnPing" Content="Ping" Style="{StaticResource CompactButtonStyle}" Visibility="Collapsed"
+                                ToolTip="Send one echo request to the device."/>
+                        <TextBlock Text="Recent Devices" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,8,0"/>
+                        <ComboBox x:Name="cboRecentDevices" Width="170" Height="26" MinHeight="26" FontSize="12" Margin="0,0,16,0"
+                                  AutomationProperties.Name="Recent Devices" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}"
+                                  ToolTip="Select one of the last ten devices."/>
+                        <TextBlock Text="WinRM Port" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBox x:Name="txtPort" Width="72" Height="26" FontSize="12" Padding="6,4,6,4" Margin="0,0,16,0" MaxLength="5"
+                                 AutomationProperties.Name="WinRM Port" Controls:TextBoxHelper.Watermark="Default"
+                                 ToolTip="The WinRM port. Leave it empty for the default port."/>
+                        <CheckBox x:Name="chkUseSsl" Content="Use SSL" FontSize="12" VerticalAlignment="Center"
+                                  ToolTip="Connect to the device with HTTPS."/>
+                    </WrapPanel>
+                    <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="5" Margin="0,6,0,0">
+                        <TextBlock x:Name="txtSession" Text="Not connected." FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock x:Name="txtSessionWarning" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="Collapsed"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -452,6 +515,16 @@
                 <!-- ============================================================ -->
                 <!-- View: Device list                                            -->
                 <!-- ============================================================ -->
+                <ScrollViewer x:Name="viewHome" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="8,8,8,8">
+                        <TextBlock Text="Enter a device name, then select Connect or Inspect. The tool uses your Windows account and only reads until you turn on Enable Actions."
+                                   FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="Pinned Pages" FontSize="14" FontWeight="SemiBold" Margin="0,16,0,8"/>
+                        <TextBlock x:Name="txtHomeEmpty" Text="No page is pinned. Open a page, then select Pin to Home." FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        <WrapPanel x:Name="panelHomeTiles"/>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <Grid x:Name="viewDeviceList" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -1569,8 +1642,8 @@
                         <RowDefinition Height="*" MinHeight="90"/>
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="360"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="4*"/>
+                        <ColumnDefinition Width="7*"/>
                     </Grid.ColumnDefinitions>
                     <WrapPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="8,0,8,4">
                         <TextBlock Text="Namespace" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0,0,8,4"/>
