@@ -41,12 +41,19 @@ Describe 'Reinstall the client' {
         function Get-Service { param($Name, $ErrorAction) if ($global:diStubStrAnswer -eq 'yes') { [pscustomobject]@{ Status = 'Running' } } }
         function Get-CimInstance { param($Namespace, $ClassName) if ($global:diStubStrAnswer -eq 'yes') { [pscustomobject]@{ ClientVersion = '5.00' } } else { throw 'invalid namespace' } }
         function Start-Sleep { param($Seconds) }
-        function Start-Process {
-            param($FilePath, $ArgumentList)
-            $global:diStubListStart.Add(($ArgumentList -join ' '))
+        function Start-Process { throw 'a child of the remote session ends with it' }
+        function Invoke-CimMethod {
+            param($ClassName, $MethodName, $Arguments)
+            $global:diStubListStart.Add($Arguments.CommandLine)
             Add-Content -LiteralPath $global:diStubStrLog -Value ('CcmSetup is exiting with return code {0}' -f $global:diStubStrCode)
+            [pscustomobject]@{ ReturnValue = 0 }
         }
-        $script:hashtableCall = @{ SiteCode = 'XYZ'; ManagementPoint = 'mp01.contoso.com'; SetupPath = $script:strSetup; LogPath = $global:diStubStrLog; PollSeconds = 0 }
+        $script:strSetupKey = New-TestKey
+        $null = New-Item -Path $script:strSetupKey -Force
+        $script:hashtableCall = @{ SiteCode = 'XYZ'; ManagementPoint = 'mp01.contoso.com'; SetupPath = $script:strSetup; LogPath = $global:diStubStrLog; SetupKey = $script:strSetupKey; PollSeconds = 0 }
+    }
+    AfterEach {
+        Remove-Item -Path $script:strSetupKey -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     It 'changes nothing on a client that answers' {
@@ -60,6 +67,18 @@ Describe 'Reinstall the client' {
         $global:diStubListStart.Count | Should -Be 1
         $global:diStubListStart[0] | Should -Match '/forceinstall'
         $global:diStubListStart[0] | Should -Not -Match '/uninstall'
+    }
+
+    It 'keeps the certificate switches of the last installation' {
+        $null = New-ItemProperty -LiteralPath $script:strSetupKey -Name 'InitialCommandLine' -Value '"C:\ccmsetup.exe" /UsePKICert SMSSITECODE=XYZ'
+        $null = New-ItemProperty -LiteralPath $script:strSetupKey -Name 'LastSuccessfulInstallParams' -Value '"/NoCRLCheck" "/mp:MP01"'
+        $null = & $script:strScript @script:hashtableCall
+        $global:diStubListStart[0] | Should -Match ' /UsePKICert /NoCRLCheck\z'
+    }
+
+    It 'adds no certificate switch to a client that had none' {
+        $null = & $script:strScript @script:hashtableCall
+        $global:diStubListStart[0] | Should -Not -Match '/UsePKICert|/NoCRLCheck'
     }
 
     It 'fails on a failed setup' {
@@ -275,7 +294,8 @@ Describe 'Sign out, Wake On LAN and native failures' {
     It 'marks the destructive scripts in the catalog' {
         $arrEntry = (Get-Content -LiteralPath (Get-ShippedScript 'catalog.json') -Raw | ConvertFrom-Json).scripts
         foreach ($strPath in 'DO/Reinstall the client.ps1', 'DO/Sign out all users.ps1', 'DO/Reset the restart countdown.ps1', 'FIX/Delete temporary files of all users.ps1',
-            'FIX/Correct a temporary profile.ps1', 'FIX/Correct the IsCacheCopyNeeded error.ps1') {
+            'FIX/Correct a temporary profile.ps1', 'FIX/Correct the IsCacheCopyNeeded error.ps1',
+            'DO/Reset the client identity.ps1', 'DO/Restart client setup.ps1') {
             ($arrEntry | Where-Object path -EQ $strPath).disruptive | Should -BeTrue -Because $strPath
         }
     }

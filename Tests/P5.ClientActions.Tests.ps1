@@ -74,11 +74,11 @@ Describe 'Invoke-DeviceInspectorClientAction' {
         @{ Name = 'UpdateScan'; DryRun = $true; Count = 3 }
         @{ Name = 'FullSoftwareInventory'; DryRun = $false; Count = 4 }
         @{ Name = 'RequestUserPolicy'; DryRun = $false; Count = 3 }
-        @{ Name = 'ResetPolicy'; DryRun = $true; Count = 1 }
-        @{ Name = 'RestartClientService'; DryRun = $false; Count = 5 }
+        @{ Name = 'ResetPolicy'; DryRun = $true; Count = 2 }
+        @{ Name = 'RestartClientService'; DryRun = $false; Count = 6 }
         @{ Name = 'GroupPolicyUpdate'; DryRun = $false; Count = 1 }
-        @{ Name = 'RestartDevice'; DryRun = $true; Count = 2 }
-        @{ Name = 'RepairClient'; DryRun = $true; Count = 1 }
+        @{ Name = 'RestartDevice'; DryRun = $true; Count = 3 }
+        @{ Name = 'RepairClient'; DryRun = $true; Count = 2 }
     ) {
         Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @('s') } }
         InModuleScope DeviceInspectorCommon -Parameters @{ Name = $Name; DryRun = $DryRun } {
@@ -282,6 +282,26 @@ Describe 'Other device scripts' {
         Should -Invoke -ModuleName DeviceInspectorCommon Restart-Service -Times 0 -Exactly
         Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 0 -Exactly -ParameterFilter { $MethodName -in 'ResetPolicy', 'Create' }
+    }
+
+    It 'refuses <Block> while the device is busy' -ForEach @(
+        @{ Block = 'scriptBlockPolicyReset'; Argument = @($false, "'a task sequence runs'") }
+        @{ Block = 'scriptBlockDeviceRestart'; Argument = @($false, 60, "'a task sequence runs'") }
+        @{ Block = 'scriptBlockClientRepair'; Argument = @($false, "'a task sequence runs'") }
+    ) {
+        $objResult = Invoke-Block $Block $Argument
+        $objResult.Succeeded | Should -BeFalse
+        $objResult.Summary | Should -Match 'Nothing changed: a task sequence runs'
+        Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-CimMethod -Times 0 -Exactly -ParameterFilter { $MethodName -in 'ResetPolicy', 'Create' }
+    }
+
+    It 'sends the busy check with <Name>' -ForEach @(
+        @{ Name = 'ResetPolicy' }, @{ Name = 'RestartDevice' }, @{ Name = 'RepairClient' }, @{ Name = 'RestartClientService' }
+    ) {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @('s') } }
+        $null = Invoke-DeviceInspectorClientAction -ComputerName 'WS01' -Name $Name -DryRun
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter { [string]$ArgumentList[-1] -match 'TSManager' }
     }
 
     It 'resets the policy with flag 1' {

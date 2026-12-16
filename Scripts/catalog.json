@@ -138,7 +138,7 @@
       "category": "DO",
       "description": "Ends a running ccmsetup process and restarts the ccmsetup service.",
       "changes": true,
-      "disruptive": false
+      "disruptive": true
     },
     {
       "path": "DO/Upgrade the client.ps1",
@@ -194,7 +194,7 @@
       "category": "DO",
       "description": "Deletes SMSCFG.ini and the client certificates so that the client registers again as new.",
       "changes": true,
-      "disruptive": false
+      "disruptive": true
     },
     {
       "path": "DO/Reset inventory and policy.ps1",

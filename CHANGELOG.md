@@ -4,6 +4,15 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- The shipped scripts that repair or upgrade the client or check its health start the program with Win32_Process.Create, so that it continues after the remote session ends. Reinstall the Client starts client setup in the same way.
+- Start Process writes only the program to the action log, never the arguments.
+- The shipped scripts that reset the client identity, repair the client certificate or repair WMI start the SMS Agent Host service again when a step fails.
+- Reset the Client Identity and Restart Client Setup are marked as disruptive.
+- Policy reset, device restart, client repair, a stop or restart of a client service and an agent setting with a restart of the agent are refused during a task sequence, client setup or installation.
+- A reinstall of the client keeps /UsePKICert and /NoCRLCheck.
+
 ### Added
 
 - Pages for services, health, client actions, processes, compliance baselines, device details and deployments, with their menus. Each change asks for a confirmation and offers a dry run, behind Enable Actions.
