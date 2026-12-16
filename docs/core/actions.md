@@ -206,6 +206,14 @@ The **Repair Inventory...** button is on the Device panel. It is on only when th
 
 The repair runs the same device steps as **Full Hardware Inventory**, under the action name `Corrupt-inventory repair`. After the repair, and after **Full Hardware Inventory**, the state is **Unknown** with the text "inspect again", the problem line goes away, and the button is off until the next inspection. Inspect the device again after the site processes the full report. The state is then **Current**.
 
+### Delete content from the client cache
+
+1. Inspect the device, select **Cache**, then **List Cache**.
+2. Right-click the row, then select **Delete from Cache...**.
+3. Select **Dry Run** to check the rules, or **Run**.
+
+The device reads the item again and checks that it still holds the same content. It does not delete content that persists in the client cache, or content with a reference count above 0. It calls `DeleteCacheElement` of the client object `UIResource.UIResourceMgr`, then reads the cache again. The run succeeds only when the item is gone. The tool never forces a delete and never removes files itself. See [Cache panel](cache.md).
+
 ## Options and settings of this page
 
 | Control | Effect |

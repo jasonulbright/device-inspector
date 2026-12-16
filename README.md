@@ -15,7 +15,7 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 
 ## Features
 
-- One window, seven panels: Device List, Device, Applications, Updates, Collections, Logs, Problems.
+- One window, eight panels: Device List, Device, Applications, Updates, Collections, Logs, Cache, Problems.
 - Shows the applications that the device lists in its uninstall registry keys now (64-bit and 32-bit). Each row has a type, MSI or EXE. A right-click uninstalls or repairs an entry from its key, behind Enable Actions.
 - Lists the updates that the site requires for the device and the updates pending in the client policy on the device.
 - Says why the device is not up to date: one verdict line, then every cause that applies, with the affected articles. The window, the text report, the JSON export and the HTML export show it.
@@ -58,6 +58,7 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 - **Updates** -- the update verdict, the updates that the site lists as required for the device (expired updates are left out; superseded updates are marked) and updates pending on the device with their evaluation state and deadline.
 - **Collections** -- the collection memberships, and the deployments that target those collections.
 - **Logs** -- the client logs of the device, read over WinRM, with the text of each error code.
+- **Cache** -- the content in the client cache of the device, with a delete of one item behind **Enable Actions**.
 - **Problems** -- the parts that failed.
 
 ![Applications](docs/images/apps-panel.png)

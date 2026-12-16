@@ -19,7 +19,7 @@ BeforeAll {
         'Get-ActionTargetName', 'Get-ActionTargetResourceId', 'Test-SiteActionReady', 'Test-DeviceActionReady',
         'Get-ActionBlockText', 'Get-ActionGateText', 'Update-RunPanel', 'Test-InventoryCorrupt', 'Clear-InventoryCheck',
         'Set-ActiveView', 'Update-StatusBarSummary', 'Get-AppTypeFilter', 'Update-AppFilter', 'Get-InstallableUpdateRow',
-        'Set-MenuItemState'
+        'Set-MenuItemState', 'Clear-CacheView', 'Show-CacheList', 'Get-CacheDeleteBlock'
     foreach ($n in $wanted) {
         $def = $script:Ast.Find({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $n }, $true)
         if (-not $def) { throw "function $n not found in the script" }
@@ -198,6 +198,7 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $viewCollections = [pscustomobject]@{ Visibility = $null }
         $viewLogs = [pscustomobject]@{ Visibility = $null }
         $viewProblems = [pscustomobject]@{ Visibility = $null }
+        $viewCache = [pscustomobject]@{ Visibility = $null }
         $txtModuleTitle = [pscustomobject]@{ Text = '' }
         $txtModuleSubtitle = [pscustomobject]@{ Text = '' }
         $txtStatus = [pscustomobject]@{ Text = '' }
@@ -206,8 +207,8 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
     }
 
-    It 'has a title and a subtitle for each of the seven views' {
-        @($script:ViewMeta.Keys).Count | Should -Be 7
+    It 'has a title and a subtitle for each of the eight views' {
+        @($script:ViewMeta.Keys).Count | Should -Be 8
         foreach ($k in $script:ViewMeta.Keys) {
             $script:ViewMeta[$k].Title | Should -Not -BeNullOrEmpty
             $script:ViewMeta[$k].Subtitle | Should -Not -BeNullOrEmpty
@@ -221,11 +222,12 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         @{ View = 'Updates'; Name = 'viewUpdates' }
         @{ View = 'Collections'; Name = 'viewCollections' }
         @{ View = 'Logs'; Name = 'viewLogs' }
+        @{ View = 'Cache'; Name = 'viewCache' }
         @{ View = 'Problems'; Name = 'viewProblems' }
     ) {
         Set-ActiveView -View $View
         $script:ActiveView | Should -Be $View
-        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewProblems') {
+        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewCache', 'viewProblems') {
             $v = Get-Variable -Name $n -ValueOnly
             [string]$v.Visibility | Should -Be $(if ($n -eq $Name) { 'Visible' } else { 'Collapsed' })
         }
@@ -397,5 +399,53 @@ Describe 'Script contract' {
         Import-Module (Join-Path $script:AppRoot 'Lib\SuiteCommon\SuiteCommon.psd1') -Global -DisableNameChecking -ErrorAction SilentlyContinue
         $missing = @($called | Where-Object { $_ -notin $own -and -not (Get-Command $_ -ErrorAction SilentlyContinue) })
         $missing | Where-Object { $_ -notmatch '^(Get|Set|New|Remove|Start|Invoke|Add|Copy)-CM' } | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Cache view' {
+    BeforeEach {
+        $script:ActionsEnabled = $true
+        $script:IsBusy = $false
+        $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
+        $script:Inspection = [pscustomobject]@{ ComputerName = 'WS01'; Device = [pscustomobject]@{ Name = 'WS01' }; Site = $null }
+        $gridCache = [pscustomobject]@{ ItemsSource = $null }
+        $txtCacheSummary = [pscustomobject]@{ Text = '' }
+    }
+
+    It 'shows the items, the location and the used size' {
+        $script:CacheList = [pscustomobject]@{
+            ComputerName = 'WS01'; Location = 'C:\Windows\ccmcache'; SizeMB = 5120
+            Items        = @([pscustomobject]@{ SizeKB = 1024 }, [pscustomobject]@{ SizeKB = 512 })
+        }
+        Show-CacheList
+        @($gridCache.ItemsSource).Count | Should -Be 2
+        $txtCacheSummary.Text | Should -Be '2 items in C:\Windows\ccmcache on WS01: 1.5 MB of 5120 MB used.'
+    }
+
+    It 'forgets the list and the device' {
+        $script:CacheComputer = 'WS01'
+        $script:CacheList = [pscustomobject]@{ Items = @() }
+        Clear-CacheView -Message 'cleared'
+        $script:CacheComputer | Should -Be ''
+        $script:CacheList | Should -BeNullOrEmpty
+        @($gridCache.ItemsSource).Count | Should -Be 0
+        $txtCacheSummary.Text | Should -Be 'cleared'
+    }
+
+    It 'allows the delete of an unused item that does not persist' {
+        Get-CacheDeleteBlock -Row ([pscustomobject]@{ Persist = $false; ReferenceCount = 0 }) | Should -Be ''
+    }
+
+    It 'turns the delete off for <Case>' -ForEach @(
+        @{ Case = 'no row'; Row = $null; Expected = 'Select one row.' }
+        @{ Case = 'persisted content'; Row = [pscustomobject]@{ Persist = $true; ReferenceCount = 0 }; Expected = '*persists*' }
+        @{ Case = 'content in use'; Row = [pscustomobject]@{ Persist = $false; ReferenceCount = 1 }; Expected = '*in use*' }
+    ) {
+        Get-CacheDeleteBlock -Row $Row | Should -BeLike $Expected
+    }
+
+    It 'turns the delete off while actions are off' {
+        $script:ActionsEnabled = $false
+        Get-CacheDeleteBlock -Row ([pscustomobject]@{ Persist = $false; ReferenceCount = 0 }) | Should -Not -BeNullOrEmpty
     }
 }

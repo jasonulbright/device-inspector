@@ -1,5 +1,5 @@
 # App-specific names for Window.Tests.ps1 and Show-ContrastViolations.ps1.
-# The main window has seven view containers. The shell shows one container at a time
+# The main window has eight view containers. The shell shows one container at a time
 # (Set-ActiveView). Each view lists the container, its sidebar button and the active
 # view name the theme uses.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The STA runspace hands state to WPF event handlers and theme getters through global variables.')]
@@ -17,6 +17,7 @@ $script:AppConfig = @{
         @{ Name = 'Updates';      Container = 'viewUpdates';     Button = 'btnViewUpdates' }
         @{ Name = 'Collections';  Container = 'viewCollections'; Button = 'btnViewCollections' }
         @{ Name = 'Logs';         Container = 'viewLogs';        Button = 'btnViewLogs' }
+        @{ Name = 'Cache';        Container = 'viewCache';       Button = 'btnViewCache' }
         @{ Name = 'Problems';     Container = 'viewProblems';    Button = 'btnViewProblems' }
     )
     # The panes of the Options dialog, in the order of its category buttons.
@@ -43,6 +44,10 @@ $script:SampleRows = @{
     )
     gridCollections = @([PSCustomObject]@{ CollectionId = 'SMS00001'; Name = 'All Systems' })
     gridDeployments = @([PSCustomObject]@{ Name = 'Sample deployment'; Type = 'Application'; Intent = 'Available'; Collection = 'All Systems'; Deadline = '' })
+    gridCache       = @(
+        [PSCustomObject]@{ CacheId = '11111111-1111-1111-1111-111111111111'; ContentId = 'Content_22222222-2222-2222-2222-222222222222'; ContentVersion = '1'; SizeKB = 205; Size = '205.0 KB'; ReferenceCount = 0; Persist = $false; PersistText = 'No'; LastReferenced = '2026-12-15 15:02:11'; Location = 'C:\Windows\ccmcache\1' }
+        [PSCustomObject]@{ CacheId = '33333333-3333-3333-3333-333333333333'; ContentId = 'MCM00012'; ContentVersion = '2'; SizeKB = 4096; Size = '4.0 MB'; ReferenceCount = 0; Persist = $true; PersistText = 'Yes'; LastReferenced = '2026-12-15 14:58:40'; Location = 'C:\Windows\ccmcache\2' }
+    )
     gridLogFiles    = @(
         [PSCustomObject]@{ Name = 'AppEnforce.log'; Length = 1536; Size = '1.5 KB'; LastWritten = '2026-12-13 15:02:11' }
         [PSCustomObject]@{ Name = 'PolicyAgent.log'; Length = 524288; Size = '512.0 KB'; LastWritten = '2026-12-13 14:58:40' }

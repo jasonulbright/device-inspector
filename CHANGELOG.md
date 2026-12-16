@@ -7,6 +7,8 @@ All notable changes to Device Inspector are documented in this file.
 ### Added
 
 - Logs panel: list the client logs of the inspected device and read the last lines of one log, with the type, the component and the text of each error code. It reads only.
+- Cache panel: list the content in the client cache of the inspected device, with the cache location and size.
+- Delete from Cache, behind Enable Actions: delete one cache item through the client, never forced. Content that persists in the cache or is in use is not deleted.
 
 ## [2026.12.14.0028] - 2026-12-14
 

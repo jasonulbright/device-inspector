@@ -21,7 +21,8 @@ BeforeAll {
         'btnCatConnection', 'btnCatAbout', 'txtSmsProvider', 'txtSiteCode',
         'btnActionRun', 'btnActionDryRun', 'btnWait', 'btnCloseAnyway',
         'menuUninstallApp', 'menuRepairApp', 'menuInstallSelected', 'menuInstallAll', 'menuRemoveCollection', 'menuAddCollection',
-        'btnViewLogs', 'btnLogsRefresh', 'cboLogLines', 'txtLogFilter', 'cboLogType', 'gridLogFiles', 'gridLogEntries', 'splitLogs', 'txtLogMessage'
+        'btnViewLogs', 'btnLogsRefresh', 'cboLogLines', 'txtLogFilter', 'cboLogType', 'gridLogFiles', 'gridLogEntries', 'splitLogs', 'txtLogMessage',
+        'btnViewCache', 'btnCacheRefresh', 'gridCache', 'menuDeleteCache'
     )
 
     # Every XAML document of the app: MainWindow.xaml and the XAML here-strings of the start script.

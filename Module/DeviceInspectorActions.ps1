@@ -505,6 +505,87 @@ $script:scriptBlockApplicationAction = {
     [pscustomobject]@{ Succeeded = $objMap.Succeeded; Summary = $strSummary; Steps = @($listStep); Detail = @($listDetail) }
 }
 
+# Runs on the device. Deletes one item of the client cache with the client's own
+# UIResourceMgr object (DeleteCacheElement), never with a forced delete and never by
+# removing files. An item that persists in the cache or has a reference count above 0 is
+# refused. The item is read again after the delete.
+# The WMI record and the client object write the cache ID in different forms (with and
+# without braces). Persists in cache: PersistInCache, or the persist duration in bits 23 to
+# 38 of DeploymentFlags. A client of version 5.00.9146 leaves PersistInCache empty.
+$script:scriptBlockCacheDelete = {
+    param (
+        [Parameter(Mandatory = $true)][bool]$DryRun,
+        [Parameter(Mandatory = $true)][string]$CacheId,
+        [Parameter(Mandatory = $true)][string]$ContentId
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
+    $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
+    $scriptBlockEnd = {
+        param([bool]$boolSucceeded, [string]$strSummary)
+        [pscustomobject]@{ Succeeded = $boolSucceeded; Summary = $strSummary; Steps = @($listStep); Detail = @($listDetail) }
+    }
+    # The same read before and after the delete: the WMI record and the element of the client.
+    $scriptBlockRead = {
+        $objCache = $objManager.GetCacheInfo()
+        $objRecord = @(Get-CimInstance -Namespace 'root\ccm\SoftMgmtAgent' -ClassName 'CacheInfoEx' | Where-Object { ([string]$_.CacheId).Trim('{}') -eq $CacheId.Trim('{}') }) | Select-Object -First 1
+        $objElement = @($objCache.GetCacheElements() | Where-Object { ([string]$_.CacheElementID).Trim('{}') -eq $CacheId.Trim('{}') }) | Select-Object -First 1
+        [pscustomobject]@{ Cache = $objCache; Record = $objRecord; Element = $objElement }
+    }
+
+    try {
+        $objManager = New-Object -ComObject 'UIResource.UIResourceMgr'
+        $objBefore = & $scriptBlockRead
+    } catch {
+        $listDetail.Add(('Cache read: {0}' -f $_.Exception.Message))
+        return (& $scriptBlockEnd $false 'The client cache cannot be read. Nothing was deleted. The action log has the reason.')
+    }
+    if ($null -eq $objBefore.Record -or $null -eq $objBefore.Element) {
+        return (& $scriptBlockEnd $false 'The item is not in the client cache now. Nothing was deleted. List the cache again.')
+    }
+    $objRecord = $objBefore.Record
+    if ([string]$objRecord.ContentId -ne $ContentId) {
+        return (& $scriptBlockEnd $false ('The cache item now holds other content ({0}). Nothing was deleted. List the cache again.' -f [string]$objRecord.ContentId))
+    }
+    $strLocation = [string]$objRecord.Location
+    $longReference = [math]::Max([long]$objRecord.ReferenceCount, [long]$objBefore.Element.ReferenceCount)
+    $boolPersist = [long]$objRecord.PersistInCache -ne 0 -or (([uint64]$objRecord.DeploymentFlags -shr 23) -band 0xFFFF) -ne 0
+    $listStep.Add(('Item: content {0}, version {1}, {2} KB, folder {3}, reference count {4}, persists in cache: {5}.' -f $ContentId, [string]$objRecord.ContentVer, [long]$objRecord.ContentSize, $strLocation, $longReference, $(if ($boolPersist) { 'yes' } else { 'no' })))
+    if ($boolPersist) {
+        return (& $scriptBlockEnd $false 'The item persists in the client cache. The tool does not delete it.')
+    }
+    if ($longReference -gt 0) {
+        return (& $scriptBlockEnd $false ('The item is in use (reference count {0}). The tool does not delete it.' -f $longReference))
+    }
+    if ($DryRun) {
+        $listStep.Add('Dry run: would call DeleteCacheElement for the item, then read the cache again.')
+        return (& $scriptBlockEnd $true 'Dry run: the item can be deleted. Nothing changed.')
+    }
+    try {
+        $null = $objBefore.Cache.DeleteCacheElement([string]$objBefore.Element.CacheElementID)
+    } catch {
+        $listStep.Add('DeleteCacheElement failed.')
+        $listDetail.Add(('DeleteCacheElement: {0}' -f $_.Exception.Message))
+        return (& $scriptBlockEnd $false 'The client did not delete the item. The action log has the reason.')
+    }
+    $listStep.Add('Called DeleteCacheElement.')
+    try {
+        $objAfter = & $scriptBlockRead
+        $boolFolder = -not [string]::IsNullOrWhiteSpace($strLocation) -and (Test-Path -LiteralPath $strLocation)
+    } catch {
+        $listStep.Add('The cache cannot be read after the delete.')
+        $listDetail.Add(('Read after the delete: {0}' -f $_.Exception.Message))
+        return (& $scriptBlockEnd $false 'The delete was requested, but the cache cannot be read again. List the cache to see the result.')
+    }
+    if ($null -ne $objAfter.Record -or $null -ne $objAfter.Element) {
+        $listStep.Add('Cache read after the delete: the item is still in the cache.')
+        return (& $scriptBlockEnd $false 'The client kept the item. It is still in the cache.')
+    }
+    $listStep.Add(('Cache read after the delete: the item is gone. Its folder {0}.' -f $(if ($boolFolder) { 'is still on the disk' } else { 'is gone' })))
+    & $scriptBlockEnd $true ('Deleted content {0} from the client cache.' -f $ContentId)
+}
+
 #endregion Remote script blocks
 
 #region Private helpers
@@ -1264,6 +1345,96 @@ function Invoke-DeviceInspectorApplicationAction {
             $objResult.Steps = [string[]]@($objResult.Steps | ForEach-Object { Add-ActionInstallerCodeText -Line $_ })
         }
         $objResult
+    }
+}
+
+function Invoke-DeviceInspectorCacheDelete {
+    # .SYNOPSIS
+    # Deletes one item of the client cache of a device.
+    #
+    # .DESCRIPTION
+    # Runs on the device over WinRM. The device reads the item again (CacheInfoEx
+    # and the cache element of the client), checks that it still holds the named
+    # content, and deletes it with DeleteCacheElement of the client object
+    # UIResource.UIResourceMgr. It never forces a delete and never removes files
+    # itself. An item that persists in the cache, or with a reference count
+    # above 0, is refused. After the delete the device reads the cache again; the run succeeds
+    # only when the item is gone.
+    #
+    # With DryRun it reads the item, checks the rules and changes nothing.
+    #
+    # .PARAMETER ComputerName
+    # The device name.
+    #
+    # .PARAMETER CacheId
+    # The CacheId of the item, from Get-DeviceInspectorClientCache.
+    #
+    # .PARAMETER ContentId
+    # The content ID of the item. The delete is refused when the item holds other
+    # content.
+    #
+    # .PARAMETER DryRun
+    # Read the item and check the rules only.
+    #
+    # .PARAMETER Credential
+    # An optional credential for the WinRM connection.
+    #
+    # .EXAMPLE
+    # Invoke-DeviceInspectorCacheDelete -ComputerName 'WS01' -CacheId '{1A2B3C4D-0000-0000-0000-000000000000}' -ContentId 'MCM00012' -DryRun
+    #
+    # # Says whether the item can be deleted. Nothing changes.
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [pscustomobject] See New-DeviceInspectorActionRecord.
+    #
+    # .NOTES
+    # Non-throwing contract: a failure on the device gives Succeeded $false and a
+    # Summary. A parameter outside its pattern throws before the function runs.
+    #
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261215.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([pscustomobject])]
+    param (
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[A-Za-z0-9_.-]{1,255}\z')]
+        [string]$ComputerName,
+
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[A-Za-z0-9{}-]{1,64}\z')]
+        [string]$CacheId,
+
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[A-Za-z0-9_.{}-]{1,255}\z')]
+        [string]$ContentId,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$DryRun,
+
+        [Parameter(Mandatory = $false)]
+        [System.Management.Automation.PSCredential]$Credential
+    )
+
+    process {
+        # ".." never occurs in a content ID.
+        if ($ContentId.Contains('..')) {
+            throw ('"{0}" is not a content ID.' -f $ContentId)
+        }
+        $hashtableAction = @{
+            Action       = 'Delete cache item'
+            ComputerName = $ComputerName
+            ScriptBlock  = $script:scriptBlockCacheDelete
+            ArgumentList = @($CacheId, $ContentId)
+            DryRun       = $DryRun
+        }
+        if ($PSBoundParameters.ContainsKey('Credential')) {
+            $hashtableAction['Credential'] = $Credential
+        }
+        Invoke-ActionOnDevice @hashtableAction
     }
 }
 

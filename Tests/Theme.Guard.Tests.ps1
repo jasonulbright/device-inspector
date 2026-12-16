@@ -806,7 +806,7 @@ Describe 'Static XAML guards: button size, Opacity, resource brushes, Pester req
 
 Describe 'Titles are in Title Case (d)' {
     BeforeAll {
-        $script:arrViewTitle = @('Device List', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Problems')
+        $script:arrViewTitle = @('Device List', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems')
         $script:hashTitle = Get-UiTitleTable -Text @($script:arrOwnXamlDoc | ForEach-Object { $_.Text }) -ViewTitle $script:arrViewTitle
         $script:arrDocFile = @(Get-Item -LiteralPath (Join-Path -Path $script:strRepoRoot -ChildPath 'README.md')) + @(Get-ChildItem -LiteralPath (Join-Path -Path $script:strRepoRoot -ChildPath 'docs') -Filter '*.md' -File -Recurse)
     }

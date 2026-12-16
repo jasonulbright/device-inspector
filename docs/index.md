@@ -15,6 +15,7 @@ Device Inspector shows the operating system, the client health, the discovery da
 - [Updates panel](core/updates.md): the updates that the site requires and the updates pending on the device.
 - [Collections panel](core/collections.md): the collections of the device and the deployments that target them.
 - [Logs panel](core/logs.md): the client logs of the device, read over WinRM, with the text of each error code.
+- [Cache panel](core/cache.md): the content in the client cache of the device, and the delete of one item.
 - [Problems panel](core/problems.md): the parts that failed, and what a failed part leaves.
 - [Export](core/export.md): Export JSON and Export HTML.
 - [Actions](core/actions.md): Enable Actions, the confirmation, the dry run, the action log, and each action.
