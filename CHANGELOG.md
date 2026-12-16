@@ -10,6 +10,11 @@ All notable changes to Device Inspector are documented in this file.
 - Cache panel: list the content in the client cache of the inspected device, with the cache location and size.
 - Delete from Cache, behind Enable Actions: delete one cache item through the client, never forced. Content that persists in the cache or is in use is not deleted.
 
+### Fixed
+
+- The maintenance window times, the update deadlines and the application evaluation times of a device that is not at UTC are now correct. They showed the local clock time of the device as UTC, so the update verdict could call a future deadline passed, or a closed maintenance window open.
+- The text in the Problems view is readable in the dark theme.
+
 ## [2026.12.14.0028] - 2026-12-14
 
 ## The guide images show the current application

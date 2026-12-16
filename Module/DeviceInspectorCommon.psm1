@@ -1138,6 +1138,12 @@ function Get-DeviceFact {
     # reports the restart state and changes nothing.
     # The block returns ISO 8601 text for every date.
     #
+    # The classes of root\ccm\ClientSDK give a date as the local clock time of the
+    # device with a UTC offset of +000, so Get-CimInstance shifts it by the zone of the
+    # device. The block takes the clock time back and reads it as local time. Microsoft
+    # Learn names no zone for these properties; checked on the lab at UTC-5. The other
+    # namespaces that the block reads give the correct offset.
+    #
     # .PARAMETER ComputerName
     # The device name.
     #
@@ -1167,7 +1173,7 @@ function Get-DeviceFact {
     #
     # Positional parameters: none.
     #
-    # Version: 1.4.20261212.0
+    # Version: 1.5.20261215.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([pscustomobject])]
     param (
@@ -1186,6 +1192,11 @@ function Get-DeviceFact {
             $strFailedText = 'the read failed. The log file has the reason.'
             $strFormat = 'yyyy-MM-ddTHH:mm:ssZ'
             $objCulture = [System.Globalization.CultureInfo]::InvariantCulture
+            # For the dates of root\ccm\ClientSDK only: see the function description.
+            $scriptBlockSdkTime = {
+                param([datetime]$datetimeValue)
+                [datetime]::SpecifyKind($datetimeValue.ToUniversalTime(), [System.DateTimeKind]::Local).ToUniversalTime().ToString($strFormat, $objCulture)
+            }
 
             $objOperatingSystem = $null
             try {
@@ -1310,7 +1321,7 @@ function Get-DeviceFact {
                 foreach ($objApplication in @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName CCM_Application)) {
                     $strLastEvaluation = $null
                     if ($null -ne $objApplication.LastEvalTime) {
-                        $strLastEvaluation = ([datetime]$objApplication.LastEvalTime).ToUniversalTime().ToString($strFormat, $objCulture)
+                        $strLastEvaluation = & $scriptBlockSdkTime $objApplication.LastEvalTime
                     }
                     $listClientApplication.Add([pscustomobject]@{
                             Name            = [string]$objApplication.Name
@@ -1337,7 +1348,7 @@ function Get-DeviceFact {
                 foreach ($objUpdate in @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName CCM_SoftwareUpdate)) {
                     $strDeadline = $null
                     if ($null -ne $objUpdate.Deadline) {
-                        $strDeadline = ([datetime]$objUpdate.Deadline).ToUniversalTime().ToString($strFormat, $objCulture)
+                        $strDeadline = & $scriptBlockSdkTime $objUpdate.Deadline
                     }
                     $listPendingUpdate.Add([pscustomobject]@{
                             Name            = [string]$objUpdate.Name
@@ -1396,8 +1407,8 @@ function Get-DeviceFact {
                         }
                         $listWindow.Add([pscustomobject]@{
                                 Type      = [int]$objWindow.Type
-                                StartTime = ([datetime]$objWindow.StartTime).ToUniversalTime().ToString($strFormat, $objCulture)
-                                EndTime   = ([datetime]$objWindow.EndTime).ToUniversalTime().ToString($strFormat, $objCulture)
+                                StartTime = & $scriptBlockSdkTime $objWindow.StartTime
+                                EndTime   = & $scriptBlockSdkTime $objWindow.EndTime
                             })
                     }
                     $boolWindowRead = $true
