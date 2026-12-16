@@ -27,7 +27,8 @@ function Register-DeviceInspectorConsoleExtension {
     #
     # .DESCRIPTION
     # Writes files under the console folder, which needs administrator rights. Restart the
-    # console to see the entry. The action starts the start script with -ComputerName.
+    # console to see the entry. The action starts the start script with -ComputerName, so
+    # nothing is written while that script has no ComputerName parameter.
     #
     # .PARAMETER ConsoleFolder
     # The AdminConsole folder.
@@ -53,6 +54,16 @@ function Register-DeviceInspectorConsoleExtension {
         return [pscustomobject]@{ Succeeded = $false; Message = 'The Configuration Manager console is not found on this computer.'; Files = @(); Detail = '' }
     }
     $strScript = Join-Path -Path $ApplicationPath -ChildPath 'start-deviceinspector.ps1'
+    $boolAccepts = $false
+    if (Test-Path -LiteralPath $strScript -PathType Leaf) {
+        $objAst = [System.Management.Automation.Language.Parser]::ParseFile($strScript, [ref]$null, [ref]$null)
+        if ($null -ne $objAst.ParamBlock) {
+            $boolAccepts = @($objAst.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'ComputerName' }).Count -gt 0
+        }
+    }
+    if (-not $boolAccepts) {
+        return [pscustomobject]@{ Succeeded = $false; Message = 'This version cannot open a device from the console. No menu entry is added.'; Files = @(); Detail = ('{0} has no ComputerName parameter.' -f $strScript) }
+    }
     $strParameter = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" -ComputerName "##SUB:Name##"' -f $strScript
     $strXml = @(
         '<ActionDescription Class="Executable" DisplayName="Device Inspector" MnemonicDisplayName="Device Inspector" Description="Open this device in Device Inspector">'

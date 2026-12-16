@@ -15,13 +15,24 @@ AfterAll {
 }
 
 Describe 'Command line' {
-    It 'reads the device, the user and the password' {
-        $obj = ConvertTo-DeviceInspectorStartOption -Argument 'WS01', '/Username:CONTOSO\a', '/Password:p@ss word'
+    It 'reads the device and has no account argument' {
+        $obj = ConvertTo-DeviceInspectorStartOption -Argument 'WS01'
         $obj.ComputerName | Should -Be 'WS01'
-        $obj.UserName | Should -Be 'CONTOSO\a'
-        $obj.Password | Should -BeOfType ([System.Security.SecureString])
-        $obj.Password.Length | Should -Be 9
         @($obj.Problems).Count | Should -Be 0
+        @($obj.PSObject.Properties.Name | Where-Object { $_ -match 'User|Password' }).Count | Should -Be 0
+        Get-DeviceInspectorUsageText | Should -Not -Match 'Username|Password'
+    }
+    It 'gives no device when an argument is wrong: <Argument>' -ForEach @(
+        @{ Argument = @('/Password', 'Secret1') }
+        @{ Argument = @('-Password', 'Secret1') }
+        @{ Argument = @('/Password:Secret1', 'WS01') }
+        @{ Argument = @('/Username:CONTOSO\a', 'WS01') }
+        @{ Argument = @('WS01', 'Secret1') }
+    ) {
+        $obj = ConvertTo-DeviceInspectorStartOption -Argument $Argument
+        $obj.ComputerName | Should -Be ''
+        @($obj.Problems).Count | Should -BeGreaterThan 0
+        ($obj | ConvertTo-Json) | Should -Not -Match 'Secret1|CONTOSO'
     }
     It 'reads -ComputerName, -debug, --no-elevate and the switches' {
         (ConvertTo-DeviceInspectorStartOption -Argument '-ComputerName', 'WS02', '--no-elevate').ComputerName | Should -Be 'WS02'
@@ -45,7 +56,7 @@ Describe 'Command line' {
     }
     It 'names every switch in the usage text' {
         $str = Get-DeviceInspectorUsageText
-        foreach ($s in '/Username:', '/Password:', '/RegisterConsole', '/UnRegisterConsole', '-debug', '/?') { $str.Contains($s) | Should -BeTrue -Because $s }
+        foreach ($s in '/RegisterConsole', '/UnRegisterConsole', '-debug', '/?') { $str.Contains($s) | Should -BeTrue -Because $s }
     }
 }
 
@@ -271,6 +282,37 @@ Describe 'Connection option' {
     }
 }
 
+Describe 'WinRM options outside Invoke-Command' {
+    AfterAll { Set-DeviceInspectorConnectionOption | Out-Null }
+    It 'gives the CIM session of the event watch the port and SSL' {
+        Set-DeviceInspectorConnectionOption -Port 5999 -UseSsl | Out-Null
+        InModuleScope DeviceInspectorCommon {
+            Mock New-CimSession { 'session' }
+            Mock New-CimSessionOption { New-Object Microsoft.Management.Infrastructure.Options.WSManSessionOptions }
+            New-EventWatchSession -ComputerName 'WS01' | Out-Null
+            Should -Invoke New-CimSessionOption -Times 1 -ParameterFilter { $UseSsl }
+            Should -Invoke New-CimSession -Times 1 -ParameterFilter { $Port -eq 5999 -and $null -ne $SessionOption }
+        }
+    }
+    It 'gives the CIM session no option after a reset' {
+        Set-DeviceInspectorConnectionOption | Out-Null
+        InModuleScope DeviceInspectorCommon {
+            Mock New-CimSession { 'session' }
+            New-EventWatchSession -ComputerName 'WS01' | Out-Null
+            Should -Invoke New-CimSession -Times 1 -ParameterFilter { -not $Port -and $null -eq $SessionOption }
+        }
+    }
+    It 'checks a turned-on WinRM on the default ports, not on the chosen port' {
+        Set-DeviceInspectorConnectionOption -Port 5999 -UseSsl | Out-Null
+        InModuleScope DeviceInspectorCommon {
+            $script:listPort = New-Object System.Collections.Generic.List[string]
+            Mock Test-WSMan { $script:listPort.Add(('{0} {1}' -f $Port, [bool]$UseSSL)); throw 'no answer' }
+            (Test-DeviceInspectorWinRm -ComputerName 'WS01').Answers | Should -BeFalse
+            $script:listPort | Should -Be @('5985 False', '5986 True')
+        }
+    }
+}
+
 Describe 'Probe and dossier' {
     It 'calls only read commands on the device' {
         $strFile = Join-Path $script:AppRoot 'Module\DeviceInspector.P27.Connection.ps1'
@@ -361,19 +403,33 @@ Describe 'Console menu entry' {
     BeforeAll {
         $script:strConsole = Join-Path $TestDrive 'AdminConsole'
         $null = New-Item -ItemType Directory -Path (Join-Path $script:strConsole 'XmlStorage\Extensions\Actions') -Force
+        $script:strApplication = Join-Path $TestDrive 'Tools & More'
+        $null = New-Item -ItemType Directory -Path $script:strApplication
+        Set-Content -LiteralPath (Join-Path $script:strApplication 'start-deviceinspector.ps1') -Value 'param([string]$ComputerName)'
+    }
+    It 'refuses while the start script takes no -ComputerName' {
+        $strOld = Join-Path $TestDrive 'old'
+        $null = New-Item -ItemType Directory -Path $strOld
+        Set-Content -LiteralPath (Join-Path $strOld 'start-deviceinspector.ps1') -Value '[CmdletBinding()]', 'param()'
+        foreach ($strPath in $strOld, (Join-Path $TestDrive 'no-script')) {
+            $obj = Register-DeviceInspectorConsoleExtension -ConsoleFolder $script:strConsole -ApplicationPath $strPath
+            $obj.Succeeded | Should -BeFalse
+            @($obj.Files).Count | Should -Be 0
+        }
+        @(Get-ChildItem $script:strConsole -Recurse -File).Count | Should -Be 0
     }
     It 'writes nothing in a dry run' {
-        $obj = Register-DeviceInspectorConsoleExtension -ConsoleFolder $script:strConsole -DryRun
+        $obj = Register-DeviceInspectorConsoleExtension -ConsoleFolder $script:strConsole -ApplicationPath $script:strApplication -DryRun
         @($obj.Files).Count | Should -Be 2
         @(Get-ChildItem $script:strConsole -Recurse -File).Count | Should -Be 0
     }
     It 'writes a valid action file for each device node' {
-        $obj = Register-DeviceInspectorConsoleExtension -ConsoleFolder $script:strConsole -ApplicationPath 'C:\Tools & More\di'
+        $obj = Register-DeviceInspectorConsoleExtension -ConsoleFolder $script:strConsole -ApplicationPath $script:strApplication
         $obj.Succeeded | Should -BeTrue
         foreach ($strFile in $obj.Files) {
             [xml]$xml = Get-Content -LiteralPath $strFile -Raw
             $xml.ActionDescription.Class | Should -Be 'Executable'
-            $xml.ActionDescription.Executable.Parameters | Should -BeLike '*-File "C:\Tools & More\di\start-deviceinspector.ps1" -ComputerName "##SUB:Name##"'
+            $xml.ActionDescription.Executable.Parameters | Should -BeLike '*-File "*\Tools & More\start-deviceinspector.ps1" -ComputerName "##SUB:Name##"'
         }
     }
     It 'removes its own files and keeps the files of others' {

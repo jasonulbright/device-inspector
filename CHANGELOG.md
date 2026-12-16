@@ -36,7 +36,7 @@ All notable changes to Device Inspector are documented in this file.
 - Module functions to watch the client events of a device and to read the policy of a download event.
 - Module functions for Microsoft Defender Antivirus: state, scan and real-time protection.
 - Module functions for the RuckZuck software catalog and for the update check and update of the tool.
-- Module functions for the start of the application: the command line, the connection warnings, the window title and ping.
+- Module functions for the start of the application: the command line with no account argument, the connection warnings, the window title and ping.
 - Module functions for the settings: WinRM port and SSL, theme, script signer trust, recent devices, pinned pages, page search, site, first setup and log retention.
 - Module functions for the connection: a probe of the device and its client, a dossier with the computer, BIOS, disk, BitLocker and network data, and a share session with a given account.
 - Module functions for the About page, the prerequisites and the project pages.

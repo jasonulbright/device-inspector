@@ -6,24 +6,22 @@ function ConvertTo-DeviceInspectorStartOption {
     # Reads the command line of the application.
     #
     # .DESCRIPTION
-    # Takes a device name (first plain argument or -ComputerName), /Username:, /Password:,
-    # /?, /RegisterConsole, /UnRegisterConsole, -debug (the device 127.0.0.1) and
-    # --no-elevate (accepted, no effect). The password goes into a SecureString and is
-    # never part of an error text. A command line is visible to other processes of this
-    # computer, so the usage text says so.
+    # Takes a device name (first plain argument or -ComputerName), /?, /RegisterConsole,
+    # /UnRegisterConsole, -debug (the device 127.0.0.1) and --no-elevate (accepted, no
+    # effect). There is no argument for an account: the application uses the permissions
+    # of the signed-in user. When a problem exists, ComputerName is empty, because a wrong
+    # argument can put a secret in its place. The text of an argument is never repeated.
     #
     # .PARAMETER Argument
     # The arguments as the script received them.
     #
     # .EXAMPLE
-    # ConvertTo-DeviceInspectorStartOption -Argument 'WS01', '/Username:CONTOSO\admin'
+    # ConvertTo-DeviceInspectorStartOption -Argument 'WS01'
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param ([Parameter()][AllowNull()][AllowEmptyCollection()][AllowEmptyString()][string[]]$Argument = @())
 
     $strComputer = ''
-    $strUser = ''
-    $objPassword = $null
     $boolUsage = $false
     $boolRegister = $false
     $boolUnregister = $false
@@ -33,14 +31,6 @@ function ConvertTo-DeviceInspectorStartOption {
         $strItem = $arrArgument[$intIndex]
         if (@('/?', '-?', '-h', '--help') -contains $strItem) {
             $boolUsage = $true
-        } elseif ($strItem -match '^[/-]Username:(.*)\z') {
-            $strUser = $Matches[1]
-        } elseif ($strItem -match '^[/-]Password:(.*)\z') {
-            if ($Matches[1].Length -gt 0) {
-                $objPassword = New-Object -TypeName 'System.Security.SecureString'
-                foreach ($charItem in $Matches[1].ToCharArray()) { $objPassword.AppendChar($charItem) }
-                $objPassword.MakeReadOnly()
-            }
         } elseif ($strItem -match '^[/-]RegisterConsole\z') {
             $boolRegister = $true
         } elseif ($strItem -match '^[/-]UnRegisterConsole\z') {
@@ -55,23 +45,21 @@ function ConvertTo-DeviceInspectorStartOption {
         } elseif ($strItem -notmatch '^[/-]' -and -not $strComputer) {
             $strComputer = $strItem
         } else {
-            # The text of an argument is not repeated: it can be a mistyped password.
+            # The text of an argument is not repeated: it can be a secret.
             $listError.Add(('Argument {0} is not known. Use /? for the list.' -f ($intIndex + 1)))
         }
     }
     if ($strComputer -and $strComputer -notmatch '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}\z') {
         $listError.Add('The device name can hold letters, digits, dots, hyphens and underscores.')
-        $strComputer = ''
     }
     if ($boolRegister -and $boolUnregister) {
         $listError.Add('Use /RegisterConsole or /UnRegisterConsole, not both.')
         $boolRegister = $false
         $boolUnregister = $false
     }
+    if ($listError.Count -gt 0) { $strComputer = '' }
     [pscustomobject]@{
         ComputerName      = $strComputer
-        UserName          = $strUser
-        Password          = $objPassword
         ShowUsage         = $boolUsage
         RegisterConsole   = $boolRegister
         UnregisterConsole = $boolUnregister
@@ -90,11 +78,9 @@ function Get-DeviceInspectorUsageText {
     param ()
 
     @(
-        'start-deviceinspector.ps1 [device] [/Username:domain\user] [/Password:text]'
+        'start-deviceinspector.ps1 [device]'
         ''
         '  device               Connect to this device at start.'
-        '  /Username:           User name for the connection.'
-        '  /Password:           Password for the connection. Other processes of this computer can read a command line.'
         '  /RegisterConsole     Add Device Inspector to the device menus of the Configuration Manager console, then close.'
         '  /UnRegisterConsole   Remove that menu entry, then close.'
         '  -debug               Connect to 127.0.0.1.'

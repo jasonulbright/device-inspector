@@ -513,7 +513,9 @@ function Test-DeviceInspectorWinRm {
     # Tells if WinRM on a device answers this computer.
     #
     # .DESCRIPTION
-    # Sends the Test-WSMan identify request with no credential to HTTP, then HTTPS.
+    # Sends the Test-WSMan identify request with no credential to HTTP on port 5985, then
+    # HTTPS on port 5986: the ports of a listener that Enable-DeviceInspectorWinRm turns on.
+    # A port or SSL option of the connection does not change them.
     # It does not prove that an account may open a session. Changes nothing.
     #
     # .PARAMETER ComputerName
@@ -539,7 +541,8 @@ function Test-DeviceInspectorWinRm {
         $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
         foreach ($strTransport in 'HTTP', 'HTTPS') {
             try {
-                $null = Test-WSMan -ComputerName $ComputerName -UseSSL:($strTransport -eq 'HTTPS') -ErrorAction Stop
+                $intPort = if ($strTransport -eq 'HTTPS') { 5986 } else { 5985 }
+                $null = Test-WSMan -ComputerName $ComputerName -Port $intPort -UseSSL:($strTransport -eq 'HTTPS') -ErrorAction Stop
                 return [pscustomobject]@{ ComputerName = $ComputerName; Answers = $true; Transport = $strTransport; Detail = @() }
             } catch {
                 $listDetail.Add(('{0}: {1}' -f $strTransport, $_.Exception.Message))

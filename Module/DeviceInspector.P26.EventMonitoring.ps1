@@ -25,6 +25,13 @@ function New-EventWatchSession {
         if ($null -ne $Credential) {
             $hashtableSession['Credential'] = $Credential
         }
+        # The WinRM options of Set-DeviceInspectorConnectionOption.
+        if ($script:intWinRmPort -gt 0) {
+            $hashtableSession['Port'] = $script:intWinRmPort
+        }
+        if ($script:boolWinRmUseSsl) {
+            $hashtableSession['SessionOption'] = New-CimSessionOption -UseSsl
+        }
         New-CimSession @hashtableSession
     }
 }

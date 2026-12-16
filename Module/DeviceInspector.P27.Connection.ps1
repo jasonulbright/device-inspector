@@ -1,6 +1,10 @@
 # The connection to a device: port and SSL for WinRM, the probe, the dossier and the SMB
 # session for share access. The probe and the dossier only read.
 
+# Set by Set-DeviceInspectorConnectionOption, for connections that take no default values.
+$script:intWinRmPort = 0
+$script:boolWinRmUseSsl = $false
+
 $script:scriptBlockConnectionProbe = {
     $ErrorActionPreference = 'Stop'
     $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
@@ -84,9 +88,10 @@ function Set-DeviceInspectorConnectionOption {
     #
     # .DESCRIPTION
     # Sets default parameter values in the scope of the module, so each Invoke-Command and
-    # Test-WSMan call of the module uses them. A call with no option resets to the WinRM
-    # defaults. A runspace that imports the module again must call this function again.
-    # CIM sessions over DCOM and the SMS Provider connection do not use it.
+    # Test-WSMan call of the module uses them, and the CIM session of the event watch. A
+    # call with no option resets to the WinRM defaults. A runspace that imports the module
+    # again must call this function again. The checks of Test-DeviceInspectorWinRm keep the
+    # default ports. CIM sessions over DCOM and the SMS Provider connection do not use it.
     # Every Invoke-Command of the module must name a computer: PowerShell fails a local
     # Invoke-Command that gets these defaults.
     #
@@ -111,6 +116,8 @@ function Set-DeviceInspectorConnectionOption {
         if ($UseSsl) { $hashtableDefault["${strCommand}:UseSSL"] = $true }
     }
     $script:PSDefaultParameterValues = $hashtableDefault
+    $script:intWinRmPort = $Port
+    $script:boolWinRmUseSsl = $UseSsl.IsPresent
     [pscustomobject]@{ Port = $Port; UseSsl = $UseSsl.IsPresent }
 }
 
