@@ -19,6 +19,9 @@ if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Delete inventory status and purg
         }
     }
     (New-Object -ComObject 'Microsoft.CCM.UpdatesStore').RefreshServerComplianceState()
-    Start-Process -FilePath (Join-Path -Path $env:windir -ChildPath 'CCM\ccmeval.exe')
+    $evaluation = Join-Path -Path $env:windir -ChildPath 'CCM\ccmeval.exe'
+    # Win32_Process.Create: a Start-Process child ends with the remote session.
+    $started = Invoke-CimMethod -ClassName 'Win32_Process' -MethodName 'Create' -Arguments @{ CommandLine = ('"{0}"' -f $evaluation) }
+    if ($started.ReturnValue -ne 0) { throw "ccmeval did not start (return value $($started.ReturnValue))." }
     'Reset the inventory and policy state and started the cycles.'
 }

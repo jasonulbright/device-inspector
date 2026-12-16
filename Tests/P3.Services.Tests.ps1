@@ -221,6 +221,31 @@ Describe 'Service action on the device' {
         }
     }
 
+    It 'refuses a <Operation> of CcmExec while the device is busy' -ForEach @(
+        @{ Operation = 'Stop' }, @{ Operation = 'Restart' }
+    ) {
+        InModuleScope DeviceInspectorCommon -Parameters @{ Operation = $Operation } {
+            param ($Operation)
+            $script:hashtableTest['CcmExec'] = New-TestService 'CcmExec'
+            $objRaw = & $script:scriptBlockServiceAction $false $Operation @('CcmExec') $false 1 "'a task sequence runs'"
+            $objRaw.Succeeded | Should -BeFalse
+            $objRaw.Summary | Should -Match 'Nothing changed: a task sequence runs'
+            $script:listCall.Count | Should -Be 0
+        }
+    }
+
+    It 'does not ask the busy check for a service that the client does not use' {
+        InModuleScope DeviceInspectorCommon {
+            (& $script:scriptBlockServiceAction $false 'Restart' @('Base') $true 1 "'a task sequence runs'").Succeeded | Should -BeTrue
+        }
+    }
+
+    It 'sends the busy check with a service action' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @('s') } }
+        $null = Invoke-DeviceInspectorServiceAction -ComputerName 'WS01' -Name 'CcmExec' -Operation Restart
+        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter { [string]$ArgumentList[-1] -match 'TSManager' }
+    }
+
     It 'starts again what a failed restart stopped' {
         InModuleScope DeviceInspectorCommon {
             $script:hashtableReturn['StopService Base'] = 5
@@ -342,7 +367,7 @@ Describe 'Change functions' {
             $objResult.Mode | Should -Be 'DRY RUN'
             $objResult.Action | Should -Be 'Stop service A, B'
             Should -Invoke Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter {
-                $ArgumentList.Count -eq 5 -and $ArgumentList[0] -eq $true -and $ArgumentList[1] -eq 'Stop' -and $ArgumentList[2].Count -eq 2
+                $ArgumentList.Count -eq 6 -and $ArgumentList[0] -eq $true -and $ArgumentList[1] -eq 'Stop' -and $ArgumentList[2].Count -eq 2
             }
             $objResult = Invoke-DeviceInspectorServiceStartTypeChange -ComputerName 'WS01' -Name 'A' -StartType Manual
             $objResult.Mode | Should -Be 'RUN'

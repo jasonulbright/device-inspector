@@ -15,6 +15,8 @@ $files = @(Get-ChildItem -LiteralPath $path -Filter '*.sdf')
 if ($files.Count -ge $MinimumFiles) { 'The database files are present.'; return }
 $repair = Join-Path -Path $path -ChildPath 'ccmrepair.exe'
 if ($PSCmdlet.ShouldProcess($repair, 'Repair the client')) {
-    Start-Process -FilePath $repair
+    # Win32_Process.Create: a Start-Process child ends with the remote session.
+    $started = Invoke-CimMethod -ClassName 'Win32_Process' -MethodName 'Create' -Arguments @{ CommandLine = ('"{0}"' -f $repair) }
+    if ($started.ReturnValue -ne 0) { throw "ccmrepair did not start (return value $($started.ReturnValue))." }
     'Started ccmrepair.'
 }

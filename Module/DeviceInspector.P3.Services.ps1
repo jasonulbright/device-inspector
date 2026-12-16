@@ -102,7 +102,8 @@ $script:scriptBlockServiceAction = {
         [Parameter(Mandatory = $true)][string]$Operation,
         [Parameter(Mandatory = $true)][string[]]$Name,
         [Parameter(Mandatory = $true)][bool]$IncludeDependent,
-        [Parameter(Mandatory = $true)][int]$TimeoutSeconds
+        [Parameter(Mandatory = $true)][int]$TimeoutSeconds,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$BusyText = ''
     )
 
     $ErrorActionPreference = 'Stop'
@@ -162,6 +163,22 @@ $script:scriptBlockServiceAction = {
         $arrFixed = @($listStop | Where-Object { -not $hashtableService[$_].AcceptStop })
         if ($arrFixed.Count -gt 0) {
             return & $scriptBlockResult $false ('These services do not accept a stop: {0}. Nothing changed.' -f ($arrFixed -join ', '))
+        }
+        # A stop of the client or of a service that it installs with breaks work in progress.
+        # ccmsetup is not in the list, so that a hung client setup can be stopped.
+        $arrGuarded = @($listStop | Where-Object { @('CcmExec', 'smstsmgr', 'Winmgmt', 'msiserver', 'wuauserv', 'BITS') -contains $_ })
+        if ($BusyText -and $arrGuarded.Count -gt 0) {
+            # A restart of CcmExec is a remedy for a stuck state, so a state only warns.
+            $arrWarningTarget = @()
+            if ($Operation -eq 'Restart' -and $listStop -contains 'CcmExec') { $arrWarningTarget = @(, $listStep) }
+            try {
+                $strBusy = [string](& ([scriptblock]::Create($BusyText)) @arrWarningTarget)
+            } catch {
+                $strBusy = 'it is not known whether an installation runs'
+            }
+            if ($strBusy) {
+                return & $scriptBlockResult $false ('Nothing changed: {0} on the device. Try again when it ends.' -f $strBusy)
+            }
         }
     }
 
@@ -683,7 +700,7 @@ function Invoke-DeviceInspectorServiceAction {
             Action       = '{0} service {1}' -f $Operation, ($Name -join ', ')
             ComputerName = $ComputerName
             ScriptBlock  = $script:scriptBlockServiceAction
-            ArgumentList = @($Operation, [string[]]$Name, $IncludeDependent.IsPresent, $TimeoutSeconds)
+            ArgumentList = @($Operation, [string[]]$Name, $IncludeDependent.IsPresent, $TimeoutSeconds, $script:scriptBlockP20Busy.ToString())
             DryRun       = $DryRun
         }
         if ($PSBoundParameters.ContainsKey('Credential')) {
