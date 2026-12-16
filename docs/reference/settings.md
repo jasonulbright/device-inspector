@@ -26,6 +26,7 @@ Write access for your account to the folder of the script.
 | Pinned pages | **Pin to Home** | `PinnedPages` | Device, Client Actions, Logs | At once | `DeviceInspector.prefs.json` |
 | Ping button | **Options** | `ShowPingButton` | `false` | **OK** in Options | `DeviceInspector.prefs.json` |
 | Script trust | **Options** | `AllowUnsignedScripts`, `TrustAnyScriptSigner`, `ScriptSignerThumbprint` | `false`, `false`, empty | **OK** in Options | `DeviceInspector.prefs.json` |
+| Client reinstall | **Options** | `ReinstallUsePkiCert`, `ReinstallNoCrlCheck`, `ReinstallManagementPoint`, `ReinstallSource`, `ReinstallSiteCode`, `ReinstallArgument` | `false`, `false`, empty, empty, empty, empty | **OK** in Options | `DeviceInspector.prefs.json` |
 | Setup done | First setup | `SetupComplete` | `false` | **Skip**, **Finish** | `DeviceInspector.prefs.json` |
 | SMS Provider | **Options** | `SMSProvider` | Empty, or `SUITE_CM_PROVIDER` | **OK** in Options | The site, or `DeviceInspector.prefs.json` with no site |
 | Site code | **Options** (read-only when the launcher chose a site) | `SiteCode` | Empty, or `SUITE_CM_SITECODE`. Required when an SMS Provider is set. | **OK** in Options | The site, or `DeviceInspector.prefs.json` with no site |

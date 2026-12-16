@@ -29,7 +29,7 @@ $script:AppConfig = @{
         @{ Name = 'Deployments'; Container = 'viewDeployments'; Button = 'btnViewDeployments' }
     )
     # The panes of the Options dialog, in the order of its category buttons.
-    DialogPanes   = @('paneConnection', 'paneAppearance', 'paneScripts', 'paneAbout')
+    DialogPanes   = @('paneConnection', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneAbout')
 }
 
 # Rows of the shape that the panel functions of the module return, so the grids show real cell text.

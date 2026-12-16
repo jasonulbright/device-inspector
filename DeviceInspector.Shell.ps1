@@ -525,6 +525,7 @@ function Show-OptionsDialog {
                 <Button x:Name="btnCatConnection" Content="Connection" Style="{StaticResource CategoryRowStyle}" ToolTip="Show the SMS Provider and the site code settings."/>
                 <Button x:Name="btnCatAppearance" Content="Appearance" Style="{StaticResource CategoryRowStyle}" ToolTip="Show the theme settings."/>
                 <Button x:Name="btnCatScripts"    Content="Scripts"    Style="{StaticResource CategoryRowStyle}" ToolTip="Show which scripts can run."/>
+                <Button x:Name="btnCatReinstall"  Content="Client Reinstall" Style="{StaticResource CategoryRowStyle}" ToolTip="Show the switches and properties of a client reinstall."/>
                 <Button x:Name="btnCatAbout"      Content="About"      Style="{StaticResource CategoryRowStyle}" ToolTip="Show the version, the license and the requirements of Device Inspector."/>
             </StackPanel>
         </Border>
@@ -578,6 +579,24 @@ function Show-OptionsDialog {
                               AutomationProperties.Name="Signing Certificates" ToolTip="Code signing certificates of this computer. Select one to use its thumbprint."/>
                     <Button x:Name="btnClearThumbprint" Content="Clear Thumbprint" Style="{StaticResource DialogButton}" HorizontalAlignment="Left" Margin="0,8,0,0" ToolTip="Empty the thumbprint box. OK saves the change."/>
                     <TextBlock x:Name="txtTrust" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                </StackPanel>
+                <StackPanel x:Name="paneReinstall" Visibility="Collapsed">
+                    <TextBlock Text="Client Reinstall" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" Text="These values apply when the tool installs or reinstalls the client. An empty box or a clear check box keeps what the device already uses. Do not enter a token, a password or another secret."/>
+                    <CheckBox x:Name="chkReinstallPki" Content="Use PKI Certificate (/UsePKICert)" FontSize="12" ToolTip="Add the /UsePKICert switch of ccmsetup."/>
+                    <CheckBox x:Name="chkReinstallNoCrl" Content="Skip the CRL Check (/NoCRLCheck)" FontSize="12" Margin="0,4,0,0" ToolTip="Add the /NoCRLCheck switch of ccmsetup."/>
+                    <TextBlock Text="Management Point (/mp)" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
+                    <TextBox x:Name="txtReinstallMp" FontSize="12" Padding="6,4,6,4" AutomationProperties.Name="Management Point"
+                             Controls:TextBoxHelper.Watermark="As on the device" ToolTip="The management point that ccmsetup downloads from."/>
+                    <TextBlock Text="Source Folder (/source)" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
+                    <TextBox x:Name="txtReinstallSource" FontSize="12" Padding="6,4,6,4" AutomationProperties.Name="Source Folder"
+                             Controls:TextBoxHelper.Watermark="As on the device" ToolTip="A folder with the client installation files, as the device sees it."/>
+                    <TextBlock Text="Site Code (SMSSITECODE)" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
+                    <TextBox x:Name="txtReinstallSiteCode" FontSize="12" Padding="6,4,6,4" Width="240" HorizontalAlignment="Left" AutomationProperties.Name="Reinstall Site Code"
+                             Controls:TextBoxHelper.Watermark="As on the device" ToolTip="The site code that the installed client is assigned to."/>
+                    <TextBlock Text="Further Switches and Properties" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
+                    <TextBox x:Name="txtReinstallArgument" FontSize="12" Padding="6,4,6,4" AutomationProperties.Name="Further Switches and Properties"
+                             Controls:TextBoxHelper.Watermark="For example FSP=fsp01.example.com" ToolTip="ccmsetup switches start with /. client.msi properties are NAME=value. The tool puts the switches first."/>
                 </StackPanel>
                 <StackPanel x:Name="paneAbout" Visibility="Collapsed">
                     <TextBlock Text="About" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
@@ -666,7 +685,14 @@ function Initialize-ShellDialog {
     $Ui.btnCatConnection.Add_Click({ Show-ShellPane -Name 'paneConnection' })
     $Ui.btnCatAppearance.Add_Click({ Show-ShellPane -Name 'paneAppearance' })
     $Ui.btnCatScripts.Add_Click({ Show-ShellPane -Name 'paneScripts' })
+    $Ui.btnCatReinstall.Add_Click({ Show-ShellPane -Name 'paneReinstall' })
     $Ui.btnCatAbout.Add_Click({ Show-ShellPane -Name 'paneAbout' })
+    $Ui.chkReinstallPki.IsChecked = [bool]$global:Prefs['ReinstallUsePkiCert']
+    $Ui.chkReinstallNoCrl.IsChecked = [bool]$global:Prefs['ReinstallNoCrlCheck']
+    $Ui.txtReinstallMp.Text = [string]$global:Prefs['ReinstallManagementPoint']
+    $Ui.txtReinstallSource.Text = [string]$global:Prefs['ReinstallSource']
+    $Ui.txtReinstallSiteCode.Text = [string]$global:Prefs['ReinstallSiteCode']
+    $Ui.txtReinstallArgument.Text = [string]$global:Prefs['ReinstallArgument']
     $Ui.btnClearSite.Add_Click({
         $script:Dialog.Ui.txtSmsProvider.Text = ''
         if (-not $script:Site.Active) { $script:Dialog.Ui.txtSiteCode.Text = '' }
@@ -712,7 +738,7 @@ function Initialize-ShellDialog {
 
 function Show-ShellPane {
     param([Parameter(Mandatory)][string]$Name)
-    foreach ($pane in 'paneWelcome', 'paneConnection', 'paneReview', 'paneAppearance', 'paneScripts', 'paneAbout') {
+    foreach ($pane in 'paneWelcome', 'paneConnection', 'paneReview', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneAbout') {
         $script:Dialog.Ui[$pane].Visibility = if ($pane -eq $Name) { 'Visible' } else { 'Collapsed' }
     }
 }
@@ -732,12 +758,35 @@ function Show-ShellDialogProblem {
     [void](Show-ThemedMessage -Owner $script:Dialog.Window -Title 'Device Inspector' -Message $Message -Icon Warn)
 }
 
+# Checks every client reinstall box before one setting changes. An empty string means that they are saved.
+function Save-ShellReinstallOption {
+    $ui = $script:Dialog.Ui
+    $text = Test-DeviceInspectorClientSetupText -Text ([string]$ui.txtReinstallArgument.Text).Trim()
+    if (-not $text.Valid) { return $text.Message }
+    $entries = @(
+        @('ReinstallUsePkiCert', [bool]$ui.chkReinstallPki.IsChecked, 'Use PKI Certificate')
+        @('ReinstallNoCrlCheck', [bool]$ui.chkReinstallNoCrl.IsChecked, 'Skip the CRL Check')
+        @('ReinstallManagementPoint', ([string]$ui.txtReinstallMp.Text).Trim(), 'Management Point: enter a host name.')
+        @('ReinstallSource', ([string]$ui.txtReinstallSource.Text).Trim(), 'Source Folder: enter a folder path without quotation marks.')
+        @('ReinstallSiteCode', ([string]$ui.txtReinstallSiteCode.Text).Trim(), 'Site Code: enter three letters or digits.')
+        @('ReinstallArgument', ([string]$ui.txtReinstallArgument.Text).Trim(), 'Further switches and properties: the text is not valid.')
+    )
+    $copy = $global:Prefs.Clone()
+    foreach ($entry in $entries) {
+        if (-not (Set-DeviceInspectorSetting -Settings $copy -Name $entry[0] -Value $entry[1]).Succeeded) { return $entry[2] }
+    }
+    foreach ($entry in $entries) { $global:Prefs[$entry[0]] = $copy[$entry[0]] }
+    return ''
+}
+
 function Save-ShellOption {
     $ui = $script:Dialog.Ui
     $neutralName = 'name'
     $newCode = if ($script:Site.Active) { [string]$global:Prefs.SiteCode } else { [string]$ui.txtSiteCode.Text }
     $check = Test-DeviceInspectorInput -ComputerName $neutralName -SiteServer ([string]$ui.txtSmsProvider.Text) -SiteCode $newCode
     if (-not $check.IsValid) { Show-ShellDialogProblem -Message ($check.Errors -join [Environment]::NewLine); return }
+    $reinstall = Save-ShellReinstallOption
+    if ($reinstall) { Show-ShellDialogProblem -Message $reinstall; return }
     $thumbprint = Set-DeviceInspectorSetting -Settings $global:Prefs -Name 'ScriptSignerThumbprint' -Value ([string]$ui.txtThumbprint.Text)
     if (-not $thumbprint.Succeeded) { Show-ShellDialogProblem -Message 'The signer thumbprint must be 40 hexadecimal characters.'; return }
     if (-not $script:Dialog.ReadOnlySite) {

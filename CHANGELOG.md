@@ -11,6 +11,7 @@ All notable changes to Device Inspector are documented in this file.
 - Options sections for the theme, the script trust and About, and a first setup.
 - Start arguments: a device name or `-ComputerName`, `/RegisterConsole`, `/UnRegisterConsole` and `/?`.
 - Log files older than 14 days are deleted at start.
+- A Client Reinstall section in Options: ccmsetup switches and client.msi properties for a client installation. An empty value keeps what the device already uses.
 - Add pages for services, processes, client health, client actions, baselines, device details, deployments.
 - Start, stop and restart services, and change their startup type.
 - List processes with their owner, stop one, or start a command line.
