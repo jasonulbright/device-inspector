@@ -10,8 +10,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P13.ExecutionHistory.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    $objModule = Get-Module -Name DeviceInspectorCommon
-    . $objModule { . $args[0] } $script:strFile
 
     $script:strTestKey = 'SOFTWARE\DeviceInspectorTest-{0}' -f [guid]::NewGuid().ToString('N')
     InModuleScope DeviceInspectorCommon -Parameters @{ TestKey = $script:strTestKey } {

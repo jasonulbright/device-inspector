@@ -10,9 +10,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P17.WmiBrowser.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    $objModule = Get-Module -Name DeviceInspectorCommon
-    . $objModule { . $args[0] } $script:strFile
-    . $objModule { . $args[0] } (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P17.AdhocQueries.ps1')
 
     InModuleScope DeviceInspectorCommon {
         # A client-only instance with the given properties; names in Key are key properties.

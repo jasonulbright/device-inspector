@@ -33,14 +33,14 @@ AfterAll {
 
 Describe 'Read-only guard of the P9 reads' {
     It 'runs only read commands in the read script blocks and the read functions' {
-        $arrAllowed = 'Get-CimInstance', 'Get-ItemProperty', 'Get-ChildItem', 'Get-Command', 'Get-SuiteErrorText', 'Where-Object', 'Sort-Object', 'Select-Object', 'ForEach-Object', 'New-Object', 'Add-Member', 'Invoke-DeploymentReadOnDevice', 'Invoke-ActionDeviceScript'
+        $arrAllowed = 'Get-CimInstance', 'Get-ItemProperty', 'Get-ChildItem', 'Get-Command', 'Get-SuiteErrorText', 'Where-Object', 'Sort-Object', 'Select-Object', 'ForEach-Object', 'New-Object', 'Add-Member', 'Invoke-ActionDeviceRead', 'Invoke-ActionDeviceScript'
         $arrError = $null
         $objAst = [System.Management.Automation.Language.Parser]::ParseFile($script:strFile, [ref]$null, [ref]$arrError)
         @($arrError).Count | Should -Be 0
         $arrBlock = @($objAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -like '$script:scriptBlockRead*' }, $true))
-        $arrFunction = @($objAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -match '^(Get|Select)-|^Invoke-DeploymentReadOnDevice$' }, $true))
+        $arrFunction = @($objAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -match '^(Get|Select)-' }, $true))
         $arrBlock.Count | Should -Be 3
-        $arrFunction.Count | Should -Be 6
+        $arrFunction.Count | Should -Be 5
         foreach ($objNode in @($arrBlock) + @($arrFunction)) {
             $arrCommand = @($objNode.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $null -ne $_ })
             @($arrCommand | Where-Object { $arrAllowed -notcontains $_ }) | Should -BeNullOrEmpty

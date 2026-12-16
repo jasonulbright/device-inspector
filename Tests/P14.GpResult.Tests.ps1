@@ -7,9 +7,7 @@ param ()
 
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
-    $strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P14.GpResult.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    . (Get-Module -Name DeviceInspectorCommon) { . $args[0] } $strFile
 
     $strReportFolder = (New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath 'temp')).FullName
     $strFake = Join-Path -Path $TestDrive -ChildPath 'gpresult-ok.cmd'

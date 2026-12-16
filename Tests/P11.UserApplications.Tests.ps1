@@ -9,8 +9,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P11.UserApplications.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    $objModule = Get-Module -Name DeviceInspectorCommon
-    . $objModule { . $args[0] } $script:strFile
 
     InModuleScope DeviceInspectorCommon {
         # Stand-ins for the site cmdlets, so that they can be mocked without a console.

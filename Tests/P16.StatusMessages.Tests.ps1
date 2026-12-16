@@ -7,8 +7,6 @@ param ()
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    $objModule = Get-Module -Name DeviceInspectorCommon
-    . $objModule { . $args[0] } (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P16.StatusMessages.ps1')
 
     InModuleScope DeviceInspectorCommon {
         function script:New-TestMessage {

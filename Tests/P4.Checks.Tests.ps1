@@ -8,12 +8,7 @@ param ()
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFeatureFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P4.Checks.ps1'
-    $objModule = Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force -PassThru
-    . $objModule { . $args[0] } $script:strFeatureFile
-    foreach ($strName in 'Get-DeviceInspectorClientCheck', 'ConvertTo-DeviceInspectorClientCheckRow') {
-        $objCommand = & $objModule { Get-Command -Name $args[0] -CommandType Function } $strName
-        Set-Item -Path ('function:script:{0}' -f $strName) -Value $objCommand.ScriptBlock
-    }
+    Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
 
     function New-TestFact {
         param([hashtable]$Change = @{})

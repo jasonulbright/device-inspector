@@ -9,7 +9,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P15.ResourceExplorer.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    . (Get-Module -Name DeviceInspectorCommon) { . $args[0] } $script:strFile
     InModuleScope DeviceInspectorCommon {
         function script:Get-CMDevice {
             [CmdletBinding()]

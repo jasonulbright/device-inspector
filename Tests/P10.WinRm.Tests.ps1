@@ -10,10 +10,7 @@ param ()
 
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
-    $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P10.WinRm.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    # Dot-source the file into the module, as the module does after integration.
-    . (Get-Module -Name DeviceInspectorCommon) { param($strPath) . $strPath; Export-ModuleMember } $script:strFile
 }
 
 AfterAll {

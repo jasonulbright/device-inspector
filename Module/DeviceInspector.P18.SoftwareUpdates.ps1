@@ -91,59 +91,6 @@ $script:scriptBlockReadUpdateStatus = {
 
 #region Private helpers
 
-function Invoke-SoftwareUpdateRead {
-    # .SYNOPSIS
-    # Runs one read script block of this file on the device and shapes its output.
-    #
-    # .DESCRIPTION
-    # A connection failure gives no items and a fixed text in Problems. The exception
-    # text goes to ProblemDetail only.
-    #
-    # .OUTPUTS
-    # [pscustomobject] Properties: ComputerName, ReadAt, Items, Problems, ProblemDetail.
-    #
-    # .NOTES
-    # PRIVATE/INTERNAL HELPER. Positional parameters: none.
-    #
-    # Version: 1.0.20261215.0
-    [CmdletBinding(PositionalBinding = $false)]
-    [OutputType([pscustomobject])]
-    param (
-        [Parameter(Mandatory = $true)][string]$ComputerName,
-        [Parameter(Mandatory = $true)][scriptblock]$ScriptBlock,
-        [Parameter(Mandatory = $false)][object[]]$ArgumentList = @(),
-        [Parameter(Mandatory = $false)][System.Management.Automation.PSCredential]$Credential
-    )
-
-    process {
-        $hashtableInvoke = @{ ComputerName = $ComputerName; ScriptBlock = $ScriptBlock; ArgumentList = $ArgumentList }
-        if ($PSBoundParameters.ContainsKey('Credential')) { $hashtableInvoke['Credential'] = $Credential }
-        $arrItem = @()
-        $arrProblem = @()
-        $arrDetail = @()
-        try {
-            $objRaw = @(Invoke-ActionDeviceScript @hashtableInvoke) | Select-Object -Last 1
-            if ($null -eq $objRaw) {
-                $arrProblem = @('The device returned no result.')
-            } else {
-                $arrItem = @($objRaw.Items | Where-Object { $null -ne $_ })
-                $arrProblem = @($objRaw.Problems | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
-                $arrDetail = @($objRaw.ProblemDetail | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
-            }
-        } catch {
-            $arrProblem = @('Cannot read {0}. The log file has the reason.' -f $ComputerName)
-            $arrDetail = @([string]$_.Exception.Message)
-        }
-        [pscustomobject]@{
-            ComputerName  = $ComputerName
-            ReadAt        = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
-            Items         = [object[]]$arrItem
-            Problems      = [string[]]$arrProblem
-            ProblemDetail = [string[]]$arrDetail
-        }
-    }
-}
-
 function Add-SoftwareUpdateRowText {
     # .SYNOPSIS
     # Adds the texts and marks of one update row that the device sent as numbers.
@@ -287,7 +234,7 @@ function Get-DeviceInspectorSoftwareUpdate {
             ArgumentList = @(, [string[]]@($UpdateId))
         }
         if ($PSBoundParameters.ContainsKey('Credential')) { $hashtableRead['Credential'] = $Credential }
-        $objResult = Invoke-SoftwareUpdateRead @hashtableRead
+        $objResult = Invoke-ActionDeviceRead @hashtableRead
         $objResult.Items = [object[]]@($objResult.Items | ForEach-Object { Add-SoftwareUpdateRowText -Item $_ })
         $intRequired = @($objResult.Items | Where-Object { $_.IsRequired }).Count
         $intInstalled = @($objResult.Items | Where-Object { $_.ComplianceState -eq 1 }).Count
@@ -560,7 +507,7 @@ function Get-DeviceInspectorUpdateStatus {
     process {
         $hashtableRead = @{ ComputerName = $ComputerName; ScriptBlock = $script:scriptBlockReadUpdateStatus }
         if ($PSBoundParameters.ContainsKey('Credential')) { $hashtableRead['Credential'] = $Credential }
-        Invoke-SoftwareUpdateRead @hashtableRead
+        Invoke-ActionDeviceRead @hashtableRead
     }
 }
 

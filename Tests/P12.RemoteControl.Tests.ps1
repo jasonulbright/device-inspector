@@ -8,8 +8,6 @@ BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P12.RemoteControl.ps1'
     Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
-    # The module does not dot-source the file yet. Load it into the module scope.
-    . (Get-Module -Name DeviceInspectorCommon) { . $args[0] } $script:strFile
 
     function New-FakeRead {
         param ($PolicyCount = 1, $Enabled = $true, $AccessLevel = 2, $PermissionRequired = $true, $UnattendedAllowed = $true, $ServiceState = 'Running', $UserSignedIn = $true)

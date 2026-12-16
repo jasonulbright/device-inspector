@@ -3,18 +3,12 @@
 param ()
 
 # Module\DeviceInspector.P4.Health.ps1: the client health report and the installed
-# components. The test dot-sources the file into the module, so it works before and after
-# the module file does the same. No test reaches a device: the remote call is mocked.
+# components. No test reaches a device: the remote call is mocked.
 
 BeforeAll {
     $strRepositoryPath = Split-Path -Path $PSScriptRoot -Parent
     $script:strFeatureFile = Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspector.P4.Health.ps1'
-    $objModule = Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force -PassThru
-    . $objModule { . $args[0] } $script:strFeatureFile
-    foreach ($strName in 'Get-DeviceInspectorHealth', 'ConvertFrom-DeviceInspectorCcmEvalReport', 'ConvertTo-DeviceInspectorHealthStatus', 'ConvertTo-DeviceInspectorComponentRow', 'ConvertTo-DeviceInspectorHealthJson') {
-        $objCommand = & $objModule { Get-Command -Name $args[0] -CommandType Function } $strName
-        Set-Item -Path ('function:script:{0}' -f $strName) -Value $objCommand.ScriptBlock
-    }
+    Import-Module -Name (Join-Path -Path $strRepositoryPath -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
 
     # The form of the report of a lab client, cut to four checks.
     $script:strReport = @'
