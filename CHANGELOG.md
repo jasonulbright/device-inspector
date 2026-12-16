@@ -46,6 +46,7 @@ All notable changes to Device Inspector are documented in this file.
 - Show correct maintenance window, deadline and evaluation times for devices outside UTC.
 - Make the Problems view readable in the dark theme.
 - Device Details shows the signed-in user of a remote or enhanced session.
+- User Policy Evaluation on the Deployments page runs the schedule of each signed-in user. Before, it always failed with Not found.
 
 ## [2026.12.14.0028] - 2026-12-14
 
