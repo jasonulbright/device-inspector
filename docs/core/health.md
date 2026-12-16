@@ -23,7 +23,7 @@ Use it when the site shows a device with failed client checks, or when the clien
 4. Review the summary line. It shows the result of the report, the time of the last evaluation and the result of the checks.
 5. Pick **Evaluation Report**, **Client Checks** or **Components** in the box.
 
-In **Evaluation Report**, right-click a row and select **Open CcmEval Log** to view the client health evaluation log in the [Logs panel](logs.md). The right-click menu of each of the three lists has **Copy Row as JSON**.
+In **Evaluation Report**, right-click a row and select **Open CcmEval Log** to open that log. It shows on the [Logs panel](logs.md). The right-click menu of each of the three lists has **Copy Row as JSON**.
 
 ## Options and settings of this page
 
