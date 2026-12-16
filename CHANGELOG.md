@@ -10,7 +10,7 @@ All notable changes to Device Inspector are documented in this file.
 - Start Process writes only the program to the action log, never the arguments.
 - The shipped scripts that reset the client identity, repair the client certificate or repair WMI start the SMS Agent Host service again when a step fails.
 - Reset the Client Identity and Restart Client Setup are marked as disruptive.
-- Policy reset, device restart, client repair, a stop or restart of a client service and an agent setting with a restart of the agent are refused during a task sequence, client setup or installation.
+- Policy reset and a stop or restart of a client service are refused during a task sequence, client setup or installation. A restart of the SMS Agent Host service, a device restart and a client repair are refused only while a setup, repair or task sequence process or Windows Installer runs, and warn about a stuck state.
 - A reinstall of the client keeps /UsePKICert and /NoCRLCheck.
 
 ### Added

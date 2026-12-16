@@ -425,9 +425,10 @@ $script:scriptBlockAgentSettingChange = {
     }
 
     # A busy text comes only with a restart of the agent, so nothing is written then.
+    # The restart adds the warning lines to its own steps, so they are dropped here.
     if ($BusyText) {
         try {
-            $strBusy = [string](& ([scriptblock]::Create($BusyText)))
+            $strBusy = [string](& ([scriptblock]::Create($BusyText)) (New-Object -TypeName 'System.Collections.Generic.List[string]'))
         } catch {
             $strBusy = 'it is not known whether an installation runs'
         }

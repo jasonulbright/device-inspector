@@ -335,7 +335,7 @@ $script:scriptBlockDeviceRestart = {
     $ErrorActionPreference = 'Stop'
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     try {
-        $strBusy = if ($BusyText) { [string](& ([scriptblock]::Create($BusyText))) } else { '' }
+        $strBusy = if ($BusyText) { [string](& ([scriptblock]::Create($BusyText)) $listStep) } else { '' }
     } catch {
         $strBusy = 'it is not known whether an installation runs'
     }
@@ -389,7 +389,7 @@ $script:scriptBlockClientRepair = {
     $ErrorActionPreference = 'Stop'
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     try {
-        $strBusy = if ($BusyText) { [string](& ([scriptblock]::Create($BusyText))) } else { '' }
+        $strBusy = if ($BusyText) { [string](& ([scriptblock]::Create($BusyText)) $listStep) } else { '' }
         if ($strBusy) {
             return [pscustomobject]@{ Succeeded = $false; Summary = ('Nothing changed: {0} on the device. Try again when it ends.' -f $strBusy); Steps = @($listStep) }
         }

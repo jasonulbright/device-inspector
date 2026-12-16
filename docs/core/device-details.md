@@ -35,7 +35,7 @@ Use it to check one part of a device without a remote desktop session.
 
 1. Turn on **Enable Actions**.
 2. In **Client Agent Settings**, right-click a row, then select **Change Value...**.
-3. In the **Change Agent Setting** dialog, enter the new value. For automatic site assignment, enter True or False. Select **Restart SMS Agent Host** when the client must restart. With this selection, the tool changes nothing during a task sequence, client setup or an installation.
+3. In the **Change Agent Setting** dialog, enter the new value. For automatic site assignment, enter True or False. Select **Restart SMS Agent Host** when the client must restart. With this selection, the tool changes nothing while a client setup, client repair or task sequence process or Windows Installer runs.
 4. Select **Continue**.
 5. Select **Dry Run** or **Run**.
 

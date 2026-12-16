@@ -165,10 +165,14 @@ $script:scriptBlockServiceAction = {
             return & $scriptBlockResult $false ('These services do not accept a stop: {0}. Nothing changed.' -f ($arrFixed -join ', '))
         }
         # A stop of the client or of a service that it installs with breaks work in progress.
-        $arrGuarded = @($listStop | Where-Object { @('CcmExec', 'ccmsetup', 'smstsmgr', 'Winmgmt', 'msiserver', 'wuauserv', 'BITS') -contains $_ })
+        # ccmsetup is not in the list, so that a hung client setup can be stopped.
+        $arrGuarded = @($listStop | Where-Object { @('CcmExec', 'smstsmgr', 'Winmgmt', 'msiserver', 'wuauserv', 'BITS') -contains $_ })
         if ($BusyText -and $arrGuarded.Count -gt 0) {
+            # A restart of CcmExec is a remedy for a stuck state, so a state only warns.
+            $arrWarningTarget = @()
+            if ($Operation -eq 'Restart' -and $listStop -contains 'CcmExec') { $arrWarningTarget = @(, $listStep) }
             try {
-                $strBusy = [string](& ([scriptblock]::Create($BusyText)))
+                $strBusy = [string](& ([scriptblock]::Create($BusyText)) @arrWarningTarget)
             } catch {
                 $strBusy = 'it is not known whether an installation runs'
             }

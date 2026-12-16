@@ -58,7 +58,8 @@ if ($answers -and -not $Force) {
 }
 $pattern = 'CcmSetup is exiting with return code (\d+)|CcmSetup failed with error code (0x[0-9A-Fa-f]+)'
 if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Reinstall the client')) {
-    $arguments = @("/mp:$ManagementPoint", '/forceinstall', "SMSSITECODE=$SiteCode", 'RESETKEYINFORMATION=TRUE')
+    # ccmsetup parameters (/) come before client.msi properties.
+    $arguments = @("/mp:$ManagementPoint", '/forceinstall')
     # Without these switches a client that uses a certificate cannot communicate after the reinstall.
     $recorded = Get-ItemProperty -LiteralPath $SetupKey -ErrorAction SilentlyContinue
     foreach ($switchName in '/UsePKICert', '/NoCRLCheck') {
@@ -70,6 +71,7 @@ if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Reinstall the client')) {
             }
         }
     }
+    $arguments += "SMSSITECODE=$SiteCode", 'RESETKEYINFORMATION=TRUE'
     if ($Source) { $arguments = @("/source:`"$Source`"") + $arguments }
     $before = ''
     if (Test-Path -LiteralPath $LogPath) { $before = [string](@(Select-String -LiteralPath $LogPath -Pattern $pattern) | Select-Object -Last 1).Line }

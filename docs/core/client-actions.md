@@ -50,7 +50,8 @@ The history columns are **Started (UTC)**, **Action**, **Mode**, **Outcome**, **
 
 ## Limits
 
-- Policy Reset, SMS Agent Host Restart, Device Restart and Client Repair are refused during a task sequence, client setup or an installation.
+- Policy Reset is refused during a task sequence, client setup or an installation.
+- SMS Agent Host Restart, Device Restart and Client Repair are refused only while a client setup, client repair or task sequence process or Windows Installer runs. A stuck state that the client reports gives a warning in the steps.
 - The history holds only the runs that the action log of this computer holds.
 - A schedule that the client does not have changes nothing, and the result says so.
 

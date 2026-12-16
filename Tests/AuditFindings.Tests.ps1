@@ -131,3 +131,66 @@ Describe 'Start process writes no argument to the action log' {
         $global:diAuditListDetail.Count | Should -Be 0
     }
 }
+
+Describe 'Remedies for a stuck state' {
+    BeforeEach {
+        Mock -ModuleName DeviceInspectorCommon Get-Process { }
+        Mock -ModuleName DeviceInspectorCommon Get-CimInstance {
+            switch ($ClassName) {
+                'SMS_Client' { [pscustomobject]@{ ClientVersion = '5.00' } }
+                'CCM_SoftwareUpdate' { [pscustomobject]@{ EvaluationState = 7 } }
+                'CCM_Application' { throw 'cannot be read' }
+                'Win32_Service' {
+                    foreach ($strName in 'CcmExec', 'ccmsetup') { [pscustomobject]@{ Name = $strName; State = 'Running'; StartMode = 'Auto'; AcceptStop = $true } }
+                }
+            }
+        }
+        Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ 'Local SMS Path' = 'C:\Windows\CCM\' } }
+        Mock -ModuleName DeviceInspectorCommon Test-Path { $true }
+    }
+
+    It '<Block> goes on and warns about a stuck update and an unreadable class' -ForEach @(
+        @{ Block = 'scriptBlockDeviceRestart'; Before = @($true, 60) }
+        @{ Block = 'scriptBlockClientRepair'; Before = @($true) }
+        @{ Block = 'scriptBlockServiceAction'; Before = @($true, 'Restart', [string[]]@('CcmExec'), $true, 1) }
+    ) {
+        InModuleScope DeviceInspectorCommon -Parameters @{ Block = $Block; Before = $Before } {
+            param($Block, $Before)
+            $arrArgument = @($Before) + $script:scriptBlockP20Busy.ToString()
+            $objRaw = & (Get-Variable -Name $Block -Scope Script -ValueOnly) @arrArgument
+            $objRaw.Succeeded | Should -BeTrue -Because $objRaw.Summary
+            $objRaw.Steps -join ' ' | Should -Match 'Warning: the client reports that a software update installation runs'
+            $objRaw.Steps -join ' ' | Should -Match 'Warning: .*CCM_Application cannot be read'
+        }
+    }
+
+    It '<Block> is refused while a task sequence process runs' -ForEach @(
+        @{ Block = 'scriptBlockDeviceRestart'; Before = @($false, 60) }
+        @{ Block = 'scriptBlockClientRepair'; Before = @($false) }
+        @{ Block = 'scriptBlockServiceAction'; Before = @($false, 'Restart', [string[]]@('CcmExec'), $true, 1) }
+    ) {
+        Mock -ModuleName DeviceInspectorCommon Get-Process { [pscustomobject]@{ Id = 1 } } -ParameterFilter { $Name -contains 'TSManager' }
+        InModuleScope DeviceInspectorCommon -Parameters @{ Block = $Block; Before = $Before } {
+            param($Block, $Before)
+            $arrArgument = @($Before) + $script:scriptBlockP20Busy.ToString()
+            $objRaw = & (Get-Variable -Name $Block -Scope Script -ValueOnly) @arrArgument
+            $objRaw.Succeeded | Should -BeFalse
+            $objRaw.Summary | Should -Match 'a task sequence runs'
+        }
+    }
+
+    It 'still refuses a stop of CcmExec for a stuck update' {
+        InModuleScope DeviceInspectorCommon {
+            $objRaw = & $script:scriptBlockServiceAction $true 'Stop' @('CcmExec') $true 1 $script:scriptBlockP20Busy.ToString()
+            $objRaw.Succeeded | Should -BeFalse
+        }
+    }
+
+    It 'stops a hung ccmsetup while client setup runs' {
+        Mock -ModuleName DeviceInspectorCommon Get-Process { [pscustomobject]@{ Id = 1 } }
+        InModuleScope DeviceInspectorCommon {
+            $objRaw = & $script:scriptBlockServiceAction $true 'Stop' @('ccmsetup') $true 1 $script:scriptBlockP20Busy.ToString()
+            $objRaw.Succeeded | Should -BeTrue -Because $objRaw.Summary
+        }
+    }
+}

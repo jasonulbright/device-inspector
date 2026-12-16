@@ -73,7 +73,7 @@ Describe 'Reinstall the client' {
         $null = New-ItemProperty -LiteralPath $script:strSetupKey -Name 'InitialCommandLine' -Value '"C:\ccmsetup.exe" /UsePKICert SMSSITECODE=XYZ'
         $null = New-ItemProperty -LiteralPath $script:strSetupKey -Name 'LastSuccessfulInstallParams' -Value '"/NoCRLCheck" "/mp:MP01"'
         $null = & $script:strScript @script:hashtableCall
-        $global:diStubListStart[0] | Should -Match ' /UsePKICert /NoCRLCheck\z'
+        $global:diStubListStart[0] | Should -Match ' /forceinstall /UsePKICert /NoCRLCheck SMSSITECODE=XYZ RESETKEYINFORMATION=TRUE\z'
     }
 
     It 'adds no certificate switch to a client that had none' {
