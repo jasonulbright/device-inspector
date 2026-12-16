@@ -158,6 +158,7 @@ Describe 'No credential in the window' {
     It 'has no password box and asks for no account in <Name>' -ForEach @(@{ Name = 'DeviceInspector.Shell.ps1' }, @{ Name = 'MainWindow.xaml' }) {
         $text = [System.IO.File]::ReadAllText((Join-Path $script:AppRoot $Name))
         $text | Should -Not -Match 'PasswordBox|Get-Credential|PSCredential|SecureString'
-        $text | Should -Not -Match 'x:Name="(txt|cbo)\w*(User|Password|Account|Credential)\w*"'
+        # The boxes of the User Applications page show the applications of a user; they take no account.
+        $text | Should -Not -Match 'x:Name="(?!(txt|cbo)UserApp)(txt|cbo)\w*(User|Password|Account|Credential)\w*"'
     }
 }
