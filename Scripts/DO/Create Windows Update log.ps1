@@ -11,6 +11,6 @@ param (
 $ErrorActionPreference = 'Stop'
 "Log file: $LogPath."
 if ($PSCmdlet.ShouldProcess($LogPath, 'Write the Windows Update log')) {
-    $null = Get-WindowsUpdateLog -LogPath $LogPath
+    $null = Get-WindowsUpdateLog -LogPath $LogPath *>&1
     "Written: $(Test-Path -LiteralPath $LogPath)."
 }

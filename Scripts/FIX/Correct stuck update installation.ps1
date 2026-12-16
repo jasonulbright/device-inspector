@@ -28,7 +28,11 @@ if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Restart services and start the u
     Restart-Service -Name 'CcmExec' -Force
     Restart-Service -Name 'wuauserv' -Force
     foreach ($id in '012', '024', '023', '021', '022', '042', '113', '108') {
-        $null = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = ('{{00000000-0000-0000-0000-000000000{0}}}' -f $id) }
+        try {
+            $null = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = ('{{00000000-0000-0000-0000-000000000{0}}}' -f $id) }
+        } catch {
+            Write-Error -Message "Schedule ${id}: $($_.Exception.Message)" -ErrorAction Continue
+        }
     }
     'Restarted the services and started the cycles.'
 }

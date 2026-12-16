@@ -66,6 +66,14 @@ function Get-DeviceInspectorScriptConfirmText {
     $strText
 }
 
+# Runs on the target. Warnings and host messages join the output, so that they reach the result row.
+$script:scriptBlockP22Remote = {
+    param ($ScriptText, $ScriptParameter)
+    $hashtableSplat = @{}
+    foreach ($strKey in @($ScriptParameter.Keys)) { $hashtableSplat[$strKey] = $ScriptParameter[$strKey] }
+    & ([scriptblock]::Create($ScriptText)) @hashtableSplat 3>&1 6>&1
+}
+
 function Start-DeviceInspectorScriptJob {
     # .SYNOPSIS
     # Starts the script on one device as a job. It exists so that tests can replace it.
@@ -82,12 +90,7 @@ function Start-DeviceInspectorScriptJob {
         ComputerName = $ComputerName
         AsJob        = $true
         ArgumentList = @($Text, $Parameter)
-        ScriptBlock  = {
-            param ($ScriptText, $ScriptParameter)
-            $hashtableSplat = @{}
-            foreach ($strKey in @($ScriptParameter.Keys)) { $hashtableSplat[$strKey] = $ScriptParameter[$strKey] }
-            & ([scriptblock]::Create($ScriptText)) @hashtableSplat
-        }
+        ScriptBlock  = $script:scriptBlockP22Remote
     }
     if ($null -ne $Credential) { $hashtableInvoke['Credential'] = $Credential }
     Invoke-Command @hashtableInvoke

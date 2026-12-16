@@ -177,8 +177,7 @@ Describe 'Script run' {
         $script:strLog = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N') + '.log')
         $script:objPolicy = New-DeviceInspectorScriptPolicy -AllowUnsigned
         # A local job stands in for the remote job.
-        $script:scriptBlockLocal = [scriptblock]::Create('param($t, $p) & ([scriptblock]::Create($t)) @p')
-        Mock Start-DeviceInspectorScriptJob { Start-Job -ScriptBlock $script:scriptBlockLocal -ArgumentList $Text, $Parameter }
+        Mock Start-DeviceInspectorScriptJob { Start-Job -ScriptBlock $script:scriptBlockP22Remote -ArgumentList $Text, $Parameter }
     }
 
     It 'lists the targets in a dry run and starts nothing' {
@@ -208,6 +207,13 @@ Describe 'Script run' {
         $strLogText | Should -Match 'STARTED'
         $strLogText | Should -Match 'WS01: Succeeded'
         $strLogText | Should -Not -Match 'Hunter2abc|ParameterMarker|seen '
+    }
+
+    It 'puts warnings and host messages in the output' {
+        $objScript = New-DeviceInspectorEditorScript -Name 'streams' -Text "Write-Warning 'careful'; Write-Host 'shown'"
+        $strOutput = (Invoke-DeviceInspectorScript -Script $objScript -ComputerName 'WS01' -Policy $script:objPolicy).Results.Output
+        $strOutput | Should -Match 'careful'
+        $strOutput | Should -Match 'shown'
     }
 
     It 'marks a run with errors and a run that throws' {

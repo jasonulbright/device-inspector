@@ -14,7 +14,11 @@ foreach ($item in @(
         @{ Id = '{00000000-0000-0000-0000-000000000123}'; Name = 'Application global evaluation' }
     )) {
     if ($PSCmdlet.ShouldProcess($item.Name, 'Trigger client schedule')) {
-        $null = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = $item.Id }
-        "Triggered $($item.Name)."
+        try {
+            $null = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = $item.Id }
+            "Triggered $($item.Name)."
+        } catch {
+            Write-Error -Message "$($item.Name): $($_.Exception.Message)" -ErrorAction Continue
+        }
     }
 }

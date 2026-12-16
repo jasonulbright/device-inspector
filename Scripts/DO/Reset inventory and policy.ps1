@@ -12,7 +12,11 @@ if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Delete inventory status and purg
     foreach ($record in $status) { Remove-CimInstance -InputObject $record }
     $null = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'ResetPolicy' -Arguments @{ uFlags = [uint32]1 }
     foreach ($id in '001', '002', '003', '021', '022', '040', '108', '113', '112', '111') {
-        $null = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = ('{{00000000-0000-0000-0000-000000000{0}}}' -f $id) }
+        try {
+            $null = Invoke-CimMethod -Namespace 'root\ccm' -ClassName 'SMS_Client' -MethodName 'TriggerSchedule' -Arguments @{ sScheduleID = ('{{00000000-0000-0000-0000-000000000{0}}}' -f $id) }
+        } catch {
+            Write-Error -Message "Schedule ${id}: $($_.Exception.Message)" -ErrorAction Continue
+        }
     }
     (New-Object -ComObject 'Microsoft.CCM.UpdatesStore').RefreshServerComplianceState()
     Start-Process -FilePath (Join-Path -Path $env:windir -ChildPath 'CCM\ccmeval.exe')

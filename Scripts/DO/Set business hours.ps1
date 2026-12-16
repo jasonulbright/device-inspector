@@ -18,7 +18,7 @@ param (
 )
 
 $ErrorActionPreference = 'Stop'
-$current = Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUXSettings' -MethodName 'GetBusinessHours'
+$current = Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUXSettings' -MethodName 'GetBusinessHours' -WhatIf:$false
 "Business hours now: $($current.StartTime) to $($current.EndTime), working days mask $($current.WorkingDays)."
 if ($PSCmdlet.ShouldProcess("$StartHour to $EndHour, days $WorkingDays", 'Set business hours')) {
     $result = Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUXSettings' -MethodName 'SetBusinessHours' -Arguments @{ StartTime = [uint32]$StartHour; EndTime = [uint32]$EndHour; WorkingDays = [uint32]$WorkingDays }
