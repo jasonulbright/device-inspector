@@ -91,6 +91,8 @@ Describe 'Destructive scripts on temporary test objects' {
             $null = New-Item -ItemType File -Path (Join-Path -Path $strRoot -ChildPath $strFile) -Force
         }
         $strScript = Join-Path -Path $script:strScripts -ChildPath 'FIX\Delete temporary files of all users.ps1'
+        foreach ($objFile in Get-ChildItem -LiteralPath $strRoot -Recurse -File) { $objFile.LastWriteTime = (Get-Date).AddDays(-30) }
+        (Get-Item -LiteralPath (Join-Path -Path $strRoot -ChildPath 'Windows\SoftwareDistribution\Download\new.bin')).LastWriteTime = Get-Date
         $null = & $strScript -Root $strRoot -WhatIf
         Join-Path -Path $strRoot -ChildPath 'Windows\Temp\b.tmp' | Should -Exist
         $null = & $strScript -Root $strRoot
@@ -106,9 +108,10 @@ Describe 'Destructive scripts on temporary test objects' {
         $strKey = 'HKCU:\Software\DiP22Test-{0}' -f [guid]::NewGuid().ToString('N')
         try {
             $null = New-Item -Path "$strKey\S-1-5-21-1" -Force
+            $null = New-ItemProperty -LiteralPath "$strKey\S-1-5-21-1" -Name 'ProfileImagePath' -Value 'C:\Users\TEMP'
             $null = New-Item -Path "$strKey\S-1-5-21-1.bak" -Force
             $null = New-ItemProperty -LiteralPath "$strKey\S-1-5-21-1.bak" -Name 'State' -Value 256 -PropertyType DWord
-            $null = & (Join-Path -Path $script:strScripts -ChildPath 'FIX\Correct a temporary profile.ps1') -ProfileListPath $strKey
+            $null = & (Join-Path -Path $script:strScripts -ChildPath 'FIX\Correct a temporary profile.ps1') -ProfileListPath $strKey -UserHivePath "$strKey\none"
             "$strKey\S-1-5-21-1.bak" | Should -Not -Exist
             (Get-ItemProperty -LiteralPath "$strKey\S-1-5-21-1").State | Should -Be 0
             @(Get-ChildItem -LiteralPath $strKey | Where-Object PSChildName -Like '*.temp-*').Count | Should -Be 1

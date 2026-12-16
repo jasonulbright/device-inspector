@@ -175,7 +175,9 @@ function Get-DeviceInspectorCatalogSource {
     $hashtablePack = @{}
     $objRoot = Get-DeviceInspectorPackRoot -PackRoot $PackRoot
     $objName = New-Object -TypeName 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($strFolder in @(Get-DeviceInspectorPackFolder -Path $objRoot.Path)) {
+    $arrFolder = @()
+    if ($objRoot.Problem) { $listProblem.Add($objRoot.Problem) } else { $arrFolder = @(Get-DeviceInspectorPackFolder -Path $objRoot.Path) }
+    foreach ($strFolder in $arrFolder) {
         $objPack = Read-DeviceInspectorPackContent -Path $strFolder -AuthoringSha256 $AuthoringSha256
         if (-not $objPack.Trusted) {
             $listProblem.Add(('The pack in "{0}" is not used. {1}' -f $strFolder, $objPack.Reason))
@@ -448,9 +450,17 @@ function Invoke-DeviceInspectorPackProcess {
         $objErr = $objProcess.StandardError.ReadToEndAsync()
         $objProcess.StandardInput.Write([System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($strRequest)))
         $objProcess.StandardInput.Close()
-        if (-not $objProcess.WaitForExit($TimeoutSeconds * 1000)) {
-            $objProcess.Kill()
-            return [pscustomobject]@{ Succeeded = $false; Output = ''; Error = 'No result in {0} seconds. The process was stopped.' -f $TimeoutSeconds }
+        # A process that the script started can keep the output open, so the same time limit
+        # applies to the output.
+        $objWatch = [System.Diagnostics.Stopwatch]::StartNew()
+        $boolDone = $objProcess.WaitForExit($TimeoutSeconds * 1000)
+        if ($boolDone) {
+            $intLeft = [int][math]::Max(0, ($TimeoutSeconds * 1000) - $objWatch.ElapsedMilliseconds)
+            $boolDone = [System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]@($objOut, $objErr), $intLeft)
+        }
+        if (-not $boolDone) {
+            Stop-DeviceInspectorProcessTree -ProcessId $objProcess.Id -StartTime $objProcess.StartTime
+            return [pscustomobject]@{ Succeeded = $false; Output = ''; Error = 'No result in {0} seconds. The process and the processes that it started were stopped.' -f $TimeoutSeconds }
         }
         $strLine = @($objOut.Result -split '\r?\n' | Where-Object { $_.StartsWith('DIRESULT:') }) | Select-Object -Last 1
         if (-not $strLine) {
@@ -461,6 +471,26 @@ function Invoke-DeviceInspectorPackProcess {
     } finally {
         $objProcess.Dispose()
     }
+}
+
+function Stop-DeviceInspectorProcessTree {
+    # .SYNOPSIS
+    # Stops a process and the processes that it started, also when the first one ended.
+    [CmdletBinding()]
+    [OutputType([void])]
+    param (
+        [Parameter(Mandatory = $true)][int]$ProcessId,
+        [Parameter(Mandatory = $true)][datetime]$StartTime
+    )
+
+    # A child started after its parent. This skips a process with a reused parent ID.
+    foreach ($objChild in @(Get-CimInstance -ClassName 'Win32_Process' -Filter ('ParentProcessId = {0}' -f $ProcessId) -ErrorAction SilentlyContinue)) {
+        if ($objChild.CreationDate -ge $StartTime.AddSeconds(-1)) {
+            Stop-DeviceInspectorProcessTree -ProcessId $objChild.ProcessId -StartTime $objChild.CreationDate
+        }
+    }
+    $objProcess = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    if ($objProcess -and $objProcess.StartTime -ge $StartTime.AddSeconds(-1)) { Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue }
 }
 
 function Invoke-DeviceInspectorPackTarget {

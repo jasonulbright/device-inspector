@@ -199,8 +199,17 @@ function Initialize-DeviceInspectorPackRoot {
     $listFolder.Add($Path)
     # The default root also has a protected parent, so nobody can replace the root.
     if ($Path -eq (Join-Path -Path $env:ProgramData -ChildPath 'DeviceInspector\Packs')) { $listFolder.Insert(0, (Split-Path -Path $Path -Parent)) }
+    # A standard user can create folders and junctions below ProgramData. No create and no
+    # access list change follows a link or takes over a folder of another account.
+    $strOwnSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    foreach ($strFolder in $listFolder) {
+        $strRisk = Get-DeviceInspectorFolderRisk -Path $strFolder
+        if ($strRisk) { throw ('The pack folder is not created. {0}' -f $strRisk) }
+    }
     foreach ($strFolder in $listFolder) {
         $null = [System.IO.Directory]::CreateDirectory($strFolder)
+        $strRisk = Get-DeviceInspectorFolderRisk -Path $strFolder -UserSid $strOwnSid
+        if ($strRisk) { throw ('The pack folder is not created. {0}' -f $strRisk) }
         $objAcl = New-Object -TypeName 'System.Security.AccessControl.DirectorySecurity'
         $objAcl.SetSecurityDescriptorSddlForm('O:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)')
         Set-Acl -LiteralPath $strFolder -AclObject $objAcl
@@ -228,10 +237,15 @@ function Install-DeviceInspectorPack {
     $objSource = Read-DeviceInspectorPackContent -Path $Source -SkipPathCheck
     if (-not $objSource.Trusted) { throw ('The pack is not installed. {0}' -f $objSource.Reason) }
     $strName = (ConvertFrom-DeviceInspectorPackManifest -Pack $objSource).Name.TrimEnd(' ', '.')
-    $strRoot = (Get-DeviceInspectorPackRoot -PackRoot $PackRoot).Path
+    $objRoot = Get-DeviceInspectorPackRoot -PackRoot $PackRoot
+    if ($objRoot.Problem) { throw ('The pack is not installed. {0}' -f $objRoot.Problem) }
+    $strRoot = $objRoot.Path
     $strTarget = Join-Path -Path $strRoot -ChildPath $strName
     if (-not $PSCmdlet.ShouldProcess($strTarget, 'Install the pack')) { return }
     if (-not (Test-Path -LiteralPath $strRoot -PathType Container)) { $null = Initialize-DeviceInspectorPackRoot -Path $strRoot }
+    # The root and the folders above it, before any write.
+    $strRisk = Test-DeviceInspectorPackPath -PackRoot $strRoot -Path $strRoot
+    if ($strRisk) { throw ('The pack is not installed. {0}' -f $strRisk) }
     $strStaging = '{0}.staging' -f $strTarget
     $strPrevious = '{0}.previous' -f $strTarget
     foreach ($strOld in $strStaging, $strPrevious) {

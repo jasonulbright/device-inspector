@@ -30,7 +30,8 @@ $script:scriptBlockP20Repair = {
         [Parameter(Mandatory = $true)][bool]$DryRun,
         [Parameter(Mandatory = $true)][ValidateSet('SalvageWmiRepository', 'ResetWmiRepository', 'DeleteClientNamespace', 'RegisterLibrary', 'CleanMessageQueue', 'DeleteClientCertificate')][string]$Repair,
         [Parameter(Mandatory = $true)][string]$BusyText,
-        [Parameter(Mandatory = $true)][string]$WmiStateText
+        [Parameter(Mandatory = $true)][string]$WmiStateText,
+        [Parameter(Mandatory = $false)][string]$WinmgmtPath = ''
     )
 
     $ErrorActionPreference = 'Stop'
@@ -42,7 +43,8 @@ $script:scriptBlockP20Repair = {
     }
     $strStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $strBackupFolder = Join-Path -Path $env:windir -ChildPath 'Temp'
-    $strWinmgmt = Join-Path -Path $env:windir -ChildPath 'System32\wbem\winmgmt.exe'
+    $strWinmgmt = $WinmgmtPath
+    if (-not $strWinmgmt) { $strWinmgmt = Join-Path -Path $env:windir -ChildPath 'System32\wbem\winmgmt.exe' }
     $scriptBlockClientAnswer = {
         for ($intTry = 0; $intTry -lt 3; $intTry++) {
             if ($intTry -gt 0) { Start-Sleep -Seconds 5 }
@@ -85,6 +87,7 @@ $script:scriptBlockP20Repair = {
                     return (& $scriptBlockResult $true 'Dry run: the repository is inconsistent. Nothing changed.')
                 }
                 & $scriptBlockWinmgmt @('/backup', (Join-Path -Path $strBackupFolder -ChildPath ('DeviceInspector-wmi-{0}.rec' -f $strStamp)))
+                if ($LASTEXITCODE -ne 0) { return (& $scriptBlockResult $false 'The backup of the WMI repository failed. Nothing was repaired.') }
                 & $scriptBlockWinmgmt @('/salvagerepository')
                 $objState = & $scriptBlockState
                 $listStep.Add(('After the salvage: {0}.' -f $objState.State))

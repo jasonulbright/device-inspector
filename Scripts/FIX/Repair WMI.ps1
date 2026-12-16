@@ -16,7 +16,9 @@ if ($consistent -and -not $Force) { 'The repository is consistent. Nothing to re
 if ($PSCmdlet.ShouldProcess('WMI repository', 'Salvage')) {
     Stop-Service -Name 'CcmExec' -Force -ErrorAction SilentlyContinue
     winmgmt.exe /salvagerepository
+    $code = $LASTEXITCODE
     Start-Service -Name 'Winmgmt'
     Start-Service -Name 'CcmExec' -ErrorAction SilentlyContinue
+    if ($code -ne 0) { throw "winmgmt /salvagerepository failed with exit code $code." }
     'Salvaged the repository and started the services.'
 }

@@ -4,9 +4,9 @@
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param (
-    [Parameter()]
-    [ValidateRange(0, 10080)]
-    [int]$Minutes = 0,
+    [Parameter(Mandatory = $true)]
+    [ValidateRange(1, 10080)]
+    [int]$Minutes,
 
     [Parameter()]
     [string]$RebootKey = 'HKLM:\SOFTWARE\Microsoft\SMS\Mobile Client\Reboot Management\RebootData',

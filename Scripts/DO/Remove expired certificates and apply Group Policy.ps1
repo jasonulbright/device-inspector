@@ -31,4 +31,5 @@ else {
 }
 if (-not $NoGroupPolicy -and $PSCmdlet.ShouldProcess('Group Policy', 'Run gpupdate')) {
     gpupdate.exe /target:computer
+    if ($LASTEXITCODE -ne 0) { throw "gpupdate failed with exit code $LASTEXITCODE." }
 }

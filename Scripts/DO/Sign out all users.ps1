@@ -6,13 +6,13 @@
 param ()
 
 $ErrorActionPreference = 'Stop'
-$sessions = @(foreach ($line in @(quser.exe 2>$null)) {
-        if ($line -match '\s(\d+)\s+(Active|Disc)') { [int]$Matches[1] }
-    })
+# The sessions that run a Windows shell. This does not depend on the language of Windows.
+$sessions = @(Get-Process -Name 'explorer' -ErrorAction SilentlyContinue | ForEach-Object { [int]$_.SessionId } | Sort-Object -Unique)
 "User sessions: $($sessions.Count)."
 foreach ($id in $sessions) {
     if ($PSCmdlet.ShouldProcess("session $id", 'Sign out')) {
         logoff.exe $id
+        if ($LASTEXITCODE -ne 0) { throw "logoff.exe failed for session $id with exit code $LASTEXITCODE." }
         "Signed out session $id."
     }
 }

@@ -15,4 +15,5 @@ if ($deadline.Count -gt 0) { $message = '{0} They install automatically on {1:yy
 "Message: $message"
 if ($PSCmdlet.ShouldProcess('all sessions', 'Show message')) {
     msg.exe * /time:600 $message
+    if ($LASTEXITCODE -ne 0) { throw "msg.exe did not show the message (exit code $LASTEXITCODE)." }
 }

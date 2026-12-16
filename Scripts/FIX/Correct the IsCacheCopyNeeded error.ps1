@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Deletes the stored cache callback value when CAS.log reports the error, restarts the agent and installs required updates.
+    Deletes the stored cache callback value when CAS.log reports the error and restarts the agent.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param (
@@ -14,24 +14,23 @@ param (
     [switch]$NoServiceRestart,
 
     [Parameter()]
-    [switch]$NoUpdateInstall
+    [switch]$InstallUpdates
 )
 
 $ErrorActionPreference = 'Stop'
 $found = (Test-Path -LiteralPath $LogPath) -and (Select-String -LiteralPath $LogPath -Pattern 'IsCacheCopyNeeded' -SimpleMatch -Quiet)
 "CAS.log reports the error: $found."
-if ($found) {
-    $value = Get-ItemProperty -LiteralPath $KeyPath -Name 'IsCacheCopyNeededCallBack' -ErrorAction SilentlyContinue
-    if ($value -and $PSCmdlet.ShouldProcess($KeyPath, 'Delete IsCacheCopyNeededCallBack')) {
-        Remove-ItemProperty -LiteralPath $KeyPath -Name 'IsCacheCopyNeededCallBack'
-        'Deleted the value.'
-    }
-    if (-not $NoServiceRestart -and $PSCmdlet.ShouldProcess('CcmExec', 'Restart service')) {
-        Restart-Service -Name 'CcmExec' -Force
-        'Restarted the SMS Agent Host service.'
-    }
+if (-not $found) { 'Nothing changed.'; return }
+$value = Get-ItemProperty -LiteralPath $KeyPath -Name 'IsCacheCopyNeededCallBack' -ErrorAction SilentlyContinue
+if ($value -and $PSCmdlet.ShouldProcess($KeyPath, 'Delete IsCacheCopyNeededCallBack')) {
+    Remove-ItemProperty -LiteralPath $KeyPath -Name 'IsCacheCopyNeededCallBack'
+    'Deleted the value.'
 }
-if ($NoUpdateInstall) { return }
+if (-not $NoServiceRestart -and $PSCmdlet.ShouldProcess('CcmExec', 'Restart service')) {
+    Restart-Service -Name 'CcmExec' -Force
+    'Restarted the SMS Agent Host service.'
+}
+if (-not $InstallUpdates) { return }
 $updates = @(Get-CimInstance -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_SoftwareUpdate' -Filter 'ComplianceState = 0')
 "Updates to install: $($updates.Count)."
 foreach ($update in $updates) { "  $($update.ArticleID) $($update.Name)" }

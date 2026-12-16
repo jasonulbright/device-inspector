@@ -520,11 +520,14 @@ function Get-DeviceInspectorClientInstallScript {
             '$ErrorActionPreference = ''Stop'''
             ('$strPoint = ''{0}''' -f $ManagementPoint)
             ('$strSite = ''{0}''' -f $SiteCode)
-            '$strFile = Join-Path $env:windir ''Temp\ccmsetup.exe'''
+            '$strFolder = Join-Path $env:windir (''Temp\DeviceInspector-ccmsetup-{0}'' -f [guid]::NewGuid().ToString(''N''))'
+            '$null = New-Item -Path $strFolder -ItemType Directory'
+            '$strFile = Join-Path $strFolder ''ccmsetup.exe'''
             'Invoke-WebRequest -Uri "http://$strPoint/CCM_Client/ccmsetup.exe" -OutFile $strFile -UseBasicParsing'
             '$objSignature = Get-AuthenticodeSignature -LiteralPath $strFile'
             'if ($objSignature.Status -ne ''Valid'' -or $objSignature.SignerCertificate.Subject -notmatch ''O=Microsoft Corporation'') { throw ''No valid Microsoft signature.'' }'
             'Start-Process -FilePath $strFile -ArgumentList "/mp:$strPoint /forceinstall SMSSITECODE=$strSite" -Wait'
+            'Remove-Item -LiteralPath $strFolder -Recurse -Force -ErrorAction SilentlyContinue'
         ) -join [System.Environment]::NewLine
     }
 }

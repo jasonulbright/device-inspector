@@ -51,10 +51,17 @@ function ConvertTo-DeviceInspectorHostList {
         $listInvalid = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $setSeen = New-Object -TypeName 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
         $intDuplicate = 0
-        foreach ($strItem in @($Text -split '[\s,;]+' | Where-Object { $_ })) {
+        $arrItem = @($Text -split '[\s,;]+' | Where-Object { $_ })
+        # Two names with different domains are two devices. A short name is the same device
+        # as a full name that starts with it.
+        $setFullShort = New-Object -TypeName 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($strItem in $arrItem) {
+            if ($strItem -match '^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+\z') { [void]$setFullShort.Add($strItem.Split('.')[0]) }
+        }
+        foreach ($strItem in $arrItem) {
             if ($strItem -notmatch '^[A-Za-z0-9_.-]{1,255}\z') {
                 $listInvalid.Add($strItem)
-            } elseif ($setSeen.Add($strItem.Split('.')[0])) {
+            } elseif (($strItem.Contains('.') -or -not $setFullShort.Contains($strItem)) -and $setSeen.Add($strItem.TrimEnd('.'))) {
                 $listName.Add($strItem)
             } else {
                 $intDuplicate++
@@ -325,6 +332,28 @@ function Get-DeviceInspectorCollectionMemberList {
     }
 }
 
+function Test-DeviceInspectorRecordDomain {
+    # .SYNOPSIS
+    # Returns $true when the site record is in the domain of a full device name.
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param (
+        [Parameter(Mandatory = $true)][int]$ResourceId,
+        [Parameter(Mandatory = $true)][ValidatePattern('^[A-Za-z0-9_.-]{1,255}\z')][string]$ComputerName
+    )
+
+    $strName = $ComputerName.TrimEnd('.')
+    $strDomain = $strName.Substring($strName.IndexOf('.') + 1)
+    $objRecord = @(Invoke-SiteQuery -Query ('SELECT ResourceID, FullDomainName, ResourceDomainORWorkgroup, ResourceNames FROM SMS_R_System WHERE ResourceID = {0}' -f $ResourceId)) | Select-Object -First 1
+    if ($null -eq $objRecord) { return $false }
+    $hashtableValue = @{}
+    foreach ($strProperty in 'FullDomainName', 'ResourceDomainORWorkgroup', 'ResourceNames') {
+        if ($null -ne $objRecord.PSObject.Properties[$strProperty]) { $hashtableValue[$strProperty] = $objRecord.$strProperty }
+    }
+    ([string]$hashtableValue['FullDomainName'] -eq $strDomain) -or ([string]$hashtableValue['ResourceDomainORWorkgroup'] -eq $strDomain) -or
+    (@($hashtableValue['ResourceNames']) -contains $strName)
+}
+
 function Invoke-DeviceInspectorCollectionBatch {
     # .SYNOPSIS
     # Adds or removes the direct rules of a list of devices in one collection.
@@ -350,6 +379,9 @@ function Invoke-DeviceInspectorCollectionBatch {
     #
     # .PARAMETER Operation
     # Add or Remove.
+    #
+    # .PARAMETER ExpectedResourceId
+    # Optional, for one device: the resource ID of the record that the user saw.
     #
     # .PARAMETER Limit
     # The most devices of one batch.
@@ -404,6 +436,10 @@ function Invoke-DeviceInspectorCollectionBatch {
         [int]$Limit = 200,
 
         [Parameter(Mandatory = $false)]
+        [ValidateRange(0, 2147483647)]
+        [int]$ExpectedResourceId = 0,
+
+        [Parameter(Mandatory = $false)]
         [switch]$DryRun,
 
         [Parameter(Mandatory = $false)]
@@ -434,6 +470,9 @@ function Invoke-DeviceInspectorCollectionBatch {
         if ($CollectionId.StartsWith('SMS', [System.StringComparison]::OrdinalIgnoreCase)) {
             return (& $scriptBlockEnd $false ('{0} is a built-in collection. Built-in collections have no direct membership rules.' -f $CollectionId))
         }
+        if ($ExpectedResourceId -gt 0 -and $ComputerName.Count -ne 1) {
+            return (& $scriptBlockEnd $false 'A resource ID applies to one device only. Nothing changed.')
+        }
         if ($ComputerName.Count -gt $Limit) {
             return (& $scriptBlockEnd $false ('The list has {0} devices. The limit is {1}. Nothing changed.' -f $ComputerName.Count, $Limit))
         }
@@ -463,8 +502,15 @@ function Invoke-DeviceInspectorCollectionBatch {
                     $strShort = $strHost.Split('.')[0]
                     $arrDevice = @(Get-CMDevice -Name $strShort -Fast -DisableWildcardHandling -ErrorAction Stop -WarningAction SilentlyContinue)
                     if ($arrDevice.Count -eq 0) { & $scriptBlockRow $strHost 'Not found' 0 'The site has no device record with this name.'; continue }
+                    if ($strHost.TrimEnd('.').Contains('.')) {
+                        $arrDevice = @($arrDevice | Where-Object { Test-DeviceInspectorRecordDomain -ResourceId ([int]$_.ResourceID) -ComputerName $strHost })
+                        if ($arrDevice.Count -eq 0) { & $scriptBlockRow $strHost 'Other domain' 0 'No record with this name is in the domain of the name.'; continue }
+                    }
                     if ($arrDevice.Count -gt 1) { & $scriptBlockRow $strHost 'Ambiguous' 0 ('The site has {0} records with this name.' -f $arrDevice.Count); continue }
                     $intResource = [int]$arrDevice[0].ResourceID
+                    if ($ExpectedResourceId -gt 0 -and $intResource -ne $ExpectedResourceId) {
+                        & $scriptBlockRow $strHost 'Failed' $intResource ('The record has resource ID {0}, not {1}. Search again.' -f $intResource, $ExpectedResourceId); continue
+                    }
                     $arrRule = @(Get-CMDeviceCollectionDirectMembershipRule -CollectionId $CollectionId -ResourceId $intResource -ErrorAction Stop)
                     if ($Operation -eq 'Remove' -and $arrRule.Count -eq 0) { & $scriptBlockRow $strHost 'Skipped' $intResource 'No direct rule. A query or include rule is not changed.'; continue }
                     if ($Operation -eq 'Add' -and $arrRule.Count -gt 0) { & $scriptBlockRow $strHost 'Skipped' $intResource 'A direct rule is there.'; continue }
@@ -525,7 +571,7 @@ function Invoke-DeviceInspectorCollectionBatch {
                     & $scriptBlockRow $objItem.Host 'Changed' $objItem.Id $strText
                 }
             }
-            $intFailed = @($listRow | Where-Object { $_.Status -in 'Failed', 'Not found', 'Ambiguous' }).Count
+            $intFailed = @($listRow | Where-Object { $_.Status -in 'Failed', 'Not found', 'Ambiguous', 'Other domain' }).Count
             & $scriptBlockEnd ($intFailed -eq 0) ('{0} of {1} devices changed, {2} failed or not found.' -f $listChanged.Count, $ComputerName.Count, $intFailed)
         } catch {
             Write-Debug -Message $_.Exception.Message

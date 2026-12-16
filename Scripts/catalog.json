@@ -206,7 +206,7 @@
     {
       "path": "DO/Reset the restart countdown.ps1",
       "category": "DO",
-      "description": "Starts the restart countdown of the client again and restarts the agent.",
+      "description": "Sets the restart countdown of the client to the given number of minutes and restarts the agent.",
       "changes": true,
       "disruptive": true
     },
@@ -227,7 +227,7 @@
     {
       "path": "DO/Reinstall the client.ps1",
       "category": "DO",
-      "description": "Uninstalls the client, deletes its folder and identity, and installs it again for the given site.",
+      "description": "Reinstalls a client that does not answer, for the given site, with ccmsetup /forceinstall. Force reinstalls a client that answers.",
       "changes": true,
       "disruptive": true
     },
@@ -255,16 +255,16 @@
     {
       "path": "DO/Enable Wake On LAN.ps1",
       "category": "DO",
-      "description": "Enables wake on magic packet on the physical network adapters.",
+      "description": "Enables wake on magic packet on the physical network adapters. It does not restart an adapter.",
       "changes": true,
       "disruptive": false
     },
     {
       "path": "FIX/Delete temporary files of all users.ps1",
       "category": "FIX",
-      "description": "Deletes temporary files, dumps, old logs, error reports and recycle bin content.",
+      "description": "Deletes temporary files, dumps, logs, error reports and the recycle bin content of all users that are older than 15 days.",
       "changes": true,
-      "disruptive": false
+      "disruptive": true
     },
     {
       "path": "FIX/Delete expired computer certificates.ps1",
@@ -283,9 +283,9 @@
     {
       "path": "FIX/Correct the IsCacheCopyNeeded error.ps1",
       "category": "FIX",
-      "description": "Deletes the stored cache callback value when CAS.log reports the error, restarts the agent and installs required updates.",
+      "description": "Deletes the stored cache callback value and restarts the agent when CAS.log reports the error. Installs required updates only when asked.",
       "changes": true,
-      "disruptive": false
+      "disruptive": true
     },
     {
       "path": "FIX/Correct remote management access.ps1",
@@ -311,9 +311,9 @@
     {
       "path": "FIX/Correct a temporary profile.ps1",
       "category": "FIX",
-      "description": "Renames the profile list keys so that the profile key with the .bak suffix is used again.",
+      "description": "Restores the .bak profile key of a user whose profile key points to a temporary profile.",
       "changes": true,
-      "disruptive": false
+      "disruptive": true
     },
     {
       "path": "FIX/Reset Windows Update.ps1",

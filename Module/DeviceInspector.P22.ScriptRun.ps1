@@ -36,7 +36,7 @@ function Get-DeviceInspectorScriptConfirmText {
     $strTarget = $ComputerName[0]
     if (@($ComputerName).Count -gt 1) { $strTarget = '{0} devices' -f @($ComputerName).Count }
     $strText = 'Run the script "{0}" on {1}?' -f $Script.Name, $strTarget
-    if ($Script.Disruptive) { $strText += ' This script can restart the device or sign out users.' }
+    if ($Script.Disruptive) { $strText += ' This script can restart the device, sign out users or delete data.' }
     elseif ($Script.Changes) { $strText += ' The script can change the device.' }
     $strText
 }
@@ -167,14 +167,16 @@ function Invoke-DeviceInspectorScript {
         [Parameter()][string]$LogPath
     )
 
-    $arrTarget = @($ComputerName | Select-Object -Unique)
+    # A device name is not case-sensitive. Each device runs the script once.
+    $setTarget = New-Object -TypeName 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    $arrTarget = @($ComputerName | Where-Object { $setTarget.Add($_) })
     $boolMulti = $arrTarget.Count -gt 1
     $objCheck = Test-DeviceInspectorScriptRun -Script $Script -Policy $Policy -MultiDevice:$boolMulti
     $strReason = $objCheck.Reason
     if ($objCheck.Allowed -and $arrTarget.Count -gt $BatchLimit) {
         $strReason = 'The list has {0} devices. The batch limit is {1}.' -f $arrTarget.Count, $BatchLimit
     } elseif ($objCheck.Allowed -and $Script.Disruptive -and -not $ConfirmDisruptive -and -not $DryRun) {
-        $strReason = 'This script can restart the device or sign out users. Confirm that first.'
+        $strReason = 'This script can restart the device, sign out users or delete data. Confirm that first.'
     }
 
     $listResult = New-Object -TypeName 'System.Collections.Generic.List[object]'

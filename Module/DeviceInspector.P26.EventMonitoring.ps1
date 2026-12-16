@@ -401,7 +401,11 @@ function Get-DeviceInspectorPolicyBody {
                 $objSource = New-Object -TypeName 'System.IO.MemoryStream' -ArgumentList (, $arrByte)
                 $objInflate = New-Object -TypeName 'System.IO.Compression.DeflateStream' -ArgumentList $objSource, ([System.IO.Compression.CompressionMode]::Decompress)
                 $objTarget = New-Object -TypeName 'System.IO.MemoryStream'
-                $objInflate.CopyTo($objTarget)
+                $arrBuffer = New-Object -TypeName 'byte[]' -ArgumentList 65536
+                while (($intRead = $objInflate.Read($arrBuffer, 0, $arrBuffer.Length)) -gt 0) {
+                    $objTarget.Write($arrBuffer, 0, $intRead)
+                    if ($objTarget.Length -gt 10485760) { throw 'The unpacked policy is larger than the limit.' }
+                }
                 $objDocument = ConvertTo-PolicyXmlDocument -Text (ConvertFrom-PolicyByte -Byte $objTarget.ToArray())
             }
             $objWriterSetting = New-Object -TypeName 'System.Xml.XmlWriterSettings'

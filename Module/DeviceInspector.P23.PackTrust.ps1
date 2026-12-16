@@ -204,6 +204,49 @@ function Test-DeviceInspectorPackSecurity {
     ''
 }
 
+function Get-DeviceInspectorFolderOwner {
+    # .SYNOPSIS
+    # Returns the owner SID of a folder. It exists so that tests can replace it.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param ([Parameter(Mandatory = $true)][string]$Path)
+
+    (Get-Acl -LiteralPath $Path -ErrorAction Stop).GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+}
+
+function Get-DeviceInspectorFolderRisk {
+    # .SYNOPSIS
+    # Returns why an elevated process must not create or change a folder, or an empty text.
+    #
+    # .DESCRIPTION
+    # Refuses a link in any existing part of the path, and an existing folder whose owner is
+    # not Administrators, SYSTEM, TrustedInstaller or UserSid.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter()][AllowEmptyString()][string]$UserSid = ''
+    )
+
+    try {
+        $strFull = [System.IO.Path]::GetFullPath($Path).TrimEnd('\')
+        $strCurrent = $strFull
+        while ($strCurrent) {
+            if (Test-Path -LiteralPath $strCurrent) {
+                if ([System.IO.File]::GetAttributes($strCurrent) -band [System.IO.FileAttributes]::ReparsePoint) { return ('"{0}" is a link (reparse point).' -f $strCurrent) }
+            }
+            $strCurrent = [System.IO.Path]::GetDirectoryName($strCurrent)
+        }
+        if (Test-Path -LiteralPath $strFull) {
+            $strOwner = Get-DeviceInspectorFolderOwner -Path $strFull
+            if (@($script:arrP23TrustedSid) + @($UserSid) -notcontains $strOwner) { return ('The owner of "{0}" is not trusted. Check the folder, then delete it or set its owner to Administrators.' -f $strFull) }
+        }
+        ''
+    } catch {
+        'The safety of the folder cannot be checked.'
+    }
+}
+
 function Test-DeviceInspectorPackPath {
     # .SYNOPSIS
     # Returns why a pack file is not safe to use, or an empty text.
@@ -225,7 +268,7 @@ function Test-DeviceInspectorPackPath {
         }
         $strRoot = [System.IO.Path]::GetFullPath($PackRoot).TrimEnd('\')
         $strFull = [System.IO.Path]::GetFullPath($Path)
-        if (-not $strFull.StartsWith($strRoot + '\', [System.StringComparison]::OrdinalIgnoreCase)) { return 'The file is not below the pack folder.' }
+        if ($strFull.TrimEnd('\') -ne $strRoot -and -not $strFull.StartsWith($strRoot + '\', [System.StringComparison]::OrdinalIgnoreCase)) { return 'The file is not below the pack folder.' }
         $strVolume = [System.IO.Path]::GetPathRoot($strFull)
         $objDrive = New-Object -TypeName 'System.IO.DriveInfo' -ArgumentList $strVolume
         if ($objDrive.DriveType -ne [System.IO.DriveType]::Fixed -or $objDrive.DriveFormat -ne 'NTFS') { return 'A pack must be on a local NTFS drive.' }
@@ -407,9 +450,14 @@ function Get-DeviceInspectorPackRoot {
         $strPath = $env:DEVICEINSPECTOR_PACK_ROOT
         $strSource = 'Environment'
     }
-    $strPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($strPath).TrimEnd('\')
+    $strProblem = ''
+    try {
+        $strPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($strPath).TrimEnd('\')
+    } catch {
+        $strProblem = 'The pack folder "{0}" cannot be used. {1}' -f $strPath, $_.Exception.Message
+    }
     $boolDefault = $strPath -eq $strDefault -or $strPath.StartsWith($strDefault + '\', [System.StringComparison]::OrdinalIgnoreCase)
-    [pscustomobject]@{ Path = $strPath; Source = $strSource; IsDefault = $boolDefault; DefaultPath = $strDefault }
+    [pscustomobject]@{ Path = $strPath; Source = $strSource; IsDefault = $boolDefault; DefaultPath = $strDefault; Problem = $strProblem }
 }
 
 function Read-DeviceInspectorPackContent {

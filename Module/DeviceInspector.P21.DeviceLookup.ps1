@@ -208,6 +208,9 @@ function Set-DeviceInspectorReimageMark {
     # .PARAMETER ReimageNameSuffix
     # The name suffix, when no ID is set.
     #
+    # .PARAMETER ExpectedResourceId
+    # Optional. The resource ID of the record that the user saw.
+    #
     # .PARAMETER DryRun
     # Check only.
     #
@@ -252,6 +255,10 @@ function Set-DeviceInspectorReimageMark {
         [string]$ReimageNameSuffix = '',
 
         [Parameter(Mandatory = $false)]
+        [ValidateRange(0, 2147483647)]
+        [int]$ExpectedResourceId = 0,
+
+        [Parameter(Mandatory = $false)]
         [switch]$DryRun,
 
         [Parameter(Mandatory = $false)]
@@ -284,7 +291,7 @@ function Set-DeviceInspectorReimageMark {
             }
             $strId = $objCatalog.Collection[0].CollectionID
         }
-        $objResult = Invoke-DeviceInspectorCollectionBatch @hashtableSite -ComputerName $ComputerName -CollectionId $strId -Operation Add -DryRun:$DryRun
+        $objResult = Invoke-DeviceInspectorCollectionBatch @hashtableSite -ComputerName $ComputerName -CollectionId $strId -Operation Add -ExpectedResourceId $ExpectedResourceId -DryRun:$DryRun
         $objResult.Record.Action = 'Mark for reimage'
         $objResult
     }

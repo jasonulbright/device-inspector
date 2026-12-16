@@ -40,6 +40,42 @@ function Get-DeviceInspectorOrgScriptWarning {
     'Organization scripts run with your permissions on the target. Run only a script that you know.'
 }
 
+function Get-DeviceInspectorOrgScriptRisk {
+    # .SYNOPSIS
+    # Returns why a user without administrator rights could change an organization script, or an empty text.
+    #
+    # .DESCRIPTION
+    # Checks the folder above the library, the library and each folder down to the file: no
+    # link, a trusted owner and no write access for other accounts.
+    [CmdletBinding()]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $true)][string]$Root,
+        [Parameter(Mandatory = $true)][string]$Path
+    )
+
+    try {
+        $strRoot = [System.IO.Path]::GetFullPath($Root).TrimEnd('\')
+        $listItem = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        $strCurrent = [System.IO.Path]::GetFullPath($Path)
+        while ($strCurrent -and $strCurrent.Length -ge $strRoot.Length) {
+            $listItem.Add($strCurrent)
+            $strCurrent = [System.IO.Path]::GetDirectoryName($strCurrent)
+        }
+        $listItem.Add([System.IO.Path]::GetDirectoryName($strRoot))
+        foreach ($strItem in $listItem) {
+            if ([System.IO.File]::GetAttributes($strItem) -band [System.IO.FileAttributes]::ReparsePoint) { return ('"{0}" is a link.' -f $strItem) }
+            $objAcl = Get-Acl -LiteralPath $strItem -ErrorAction Stop
+            $objDescriptor = New-Object -TypeName 'System.Security.AccessControl.RawSecurityDescriptor' -ArgumentList $objAcl.GetSecurityDescriptorBinaryForm(), 0
+            $strReason = Test-DeviceInspectorPackSecurity -Descriptor $objDescriptor -Ancestor:($strItem.Length -lt $strRoot.Length)
+            if ($strReason) { return ('"{0}" is not safe. {1}' -f $strItem, $strReason) }
+        }
+        ''
+    } catch {
+        'The safety of the folder cannot be checked.'
+    }
+}
+
 function Get-DeviceInspectorSignatureInfo {
     # .SYNOPSIS
     # Returns the signature status and signer of a file. It exists so that tests can replace it.
@@ -80,9 +116,14 @@ function Read-DeviceInspectorScriptFile {
     } finally {
         $objSha.Dispose()
     }
-    $objReader = New-Object -TypeName 'System.IO.StreamReader' -ArgumentList (New-Object -TypeName 'System.IO.MemoryStream' -ArgumentList (, $arrByte)), ([System.Text.Encoding]::UTF8), $true
+    # A file without a byte order mark must be valid UTF-8. A replaced character would change
+    # what a signed script does.
+    $objUtf8 = New-Object -TypeName 'System.Text.UTF8Encoding' -ArgumentList $false, $true
+    $objReader = New-Object -TypeName 'System.IO.StreamReader' -ArgumentList (New-Object -TypeName 'System.IO.MemoryStream' -ArgumentList (, $arrByte)), $objUtf8, $true
     try {
         $strText = $objReader.ReadToEnd()
+    } catch {
+        throw 'The file is not valid UTF-8. Save it as UTF-8 with a byte order mark.'
     } finally {
         $objReader.Dispose()
     }
@@ -274,8 +315,8 @@ function Test-DeviceInspectorScriptRun {
     }
 
     $strRoot = [System.IO.Path]::GetFullPath([string]$Script.Root).TrimEnd('\') + '\'
-    if ($Script.Tier -eq 'Shipped') {
-        $strRoot = [System.IO.Path]::GetFullPath((Get-DeviceInspectorScriptFolder -Tier 'Shipped')).TrimEnd('\') + '\'
+    if ($Script.Tier -eq 'Shipped' -or $Script.Tier -eq 'Org') {
+        $strRoot = [System.IO.Path]::GetFullPath((Get-DeviceInspectorScriptFolder -Tier $Script.Tier)).TrimEnd('\') + '\'
     }
     $strFull = [System.IO.Path]::GetFullPath([string]$Script.FullPath)
     if (-not $strFull.StartsWith($strRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -285,7 +326,7 @@ function Test-DeviceInspectorScriptRun {
     try {
         $objRead = Read-DeviceInspectorScriptFile -Path $strFull
     } catch {
-        return (& $scriptBlockNo 'The file cannot be read.')
+        return (& $scriptBlockNo ('The file cannot be read. {0}' -f $_.Exception.Message))
     }
     if ($objRead.Sha256 -ne $Script.Sha256) { return (& $scriptBlockNo 'The file changed after it was chosen. Scan again.') }
     switch ($objRead.Status) {
@@ -295,6 +336,10 @@ function Test-DeviceInspectorScriptRun {
             }
         }
         'NotSigned' {
+            if ($Script.Tier -eq 'Org') {
+                $strRisk = Get-DeviceInspectorOrgScriptRisk -Root (Get-DeviceInspectorScriptFolder -Tier 'Org') -Path $strFull
+                if ($strRisk) { return (& $scriptBlockNo ('An unsigned organization script runs only from a folder that only administrators can change. {0}' -f $strRisk)) }
+            }
             if ($Script.Tier -ne 'Shipped') {
                 if ($MultiDevice) { return (& $scriptBlockNo 'A run on more than one device needs a signed script.') }
                 if (-not $Policy.AllowUnsigned) { return (& $scriptBlockNo 'The script is not signed. The settings require a signed script.') }
