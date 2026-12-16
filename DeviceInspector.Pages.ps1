@@ -989,6 +989,7 @@ function Clear-PageView {
         Clear-BaselineView
         Clear-FactView
         Clear-DeploymentView
+        Clear-AdminPageView
     }
     Show-FactList
     Show-DeploymentList
@@ -1000,6 +1001,7 @@ function Update-PageControlState {
     $has = [bool]$script:Inspection
     foreach ($button in $btnServicesRefresh, $btnHealthRefresh, $btnProcessRefresh, $btnBaselineRefresh, $btnFactsRefresh, $btnDeploymentsRefresh, $btnHistoryRefresh) { $button.IsEnabled = $idle -and $has }
     foreach ($control in $cboHealthShow, $cboFactsShow, $cboDeploymentShow) { $control.IsEnabled = $idle }
+    Update-AdminControlState
     $ready = Test-DeviceActionReady
     $reason = Get-DeviceInspectorRunBlock -Run @($script:RunList) -ComputerName (Get-ActionTargetName) -ResourceId (Get-ActionTargetResourceId)
     $action = $gridClientActions.SelectedItem

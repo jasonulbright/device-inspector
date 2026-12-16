@@ -298,7 +298,7 @@
                             ToolTip="Set the SMS Provider and the site code."/>
                 </StackPanel>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="scrollViews" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <Button x:Name="btnViewDeviceList"  Content="Device List"  Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Search the devices of the site by name or collection."/>
@@ -330,6 +330,20 @@
                                 ToolTip="The content in the client cache of the inspected device."/>
                         <Button x:Name="btnViewProblems"    Content="Problems"     Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the parts of the inspection that failed."/>
+                        <Button x:Name="btnViewMaintenance" Content="Maintenance" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Client maintenance actions, repairs, client setup and DCOM permissions."/>
+                        <Button x:Name="btnViewLookup" Content="Device Lookup" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Find a device on the site and change collection membership."/>
+                        <Button x:Name="btnViewScripts" Content="Scripts" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Run library scripts or your own script on devices."/>
+                        <Button x:Name="btnViewCatalog" Content="Action Catalog" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Built-in actions and the actions of trusted action packs."/>
+                        <Button x:Name="btnViewTools" Content="Tools" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Remote and admin tools, and the folders of the device."/>
+                        <Button x:Name="btnViewReport" Content="Report" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="The workstation report of the device."/>
+                        <Button x:Name="btnViewMonitor" Content="Event Monitoring" Style="{StaticResource ViewButtonStyle}"
+                                ToolTip="Watch the client events of the device."/>
 
                     </StackPanel>
                 </ScrollViewer>
@@ -1247,6 +1261,564 @@
                     <TextBox x:Name="txtProblems" ToolTip="The problems that the inspection found for the device." Style="{StaticResource DetailTextStyle}"
                              Text="No inspection yet."/>
                 </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Client maintenance (P20)                           -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewMaintenance" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="3*" MinHeight="120"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="2*" MinHeight="90"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <ComboBox x:Name="cboMaintShow" Width="220" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the part to show.">
+                            <ComboBoxItem Content="Maintenance Actions" Tag="Actions" IsSelected="True"/>
+                            <ComboBoxItem Content="Repairs" Tag="Repairs"/>
+                            <ComboBoxItem Content="Client Setup" Tag="Setup"/>
+                            <ComboBoxItem Content="DCOM Permissions" Tag="Dcom"/>
+                        </ComboBox>
+                        <Button x:Name="btnMaintRun" Content="Run..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the selected action or repair on the inspected device (needs Enable Actions)."/>
+                        <Button x:Name="btnWmiCheck" Content="Check WMI Repository" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Read whether the WMI repository of the inspected device is consistent."/>
+                        <Button x:Name="btnDcomRead" Content="Read Permissions" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="View the DCOM permissions of the inspected device."/>
+                        <Button x:Name="btnDcomReset" Content="Reset Permission..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Reset the selected DCOM permission to the Windows default (needs Enable Actions)."/>
+                        <Button x:Name="btnSetupRead" Content="Read Setup Values" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="View the values that a client installation on the inspected device keeps."/>
+                        <Button x:Name="btnSetupInstall" Content="Install Client..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Install or reinstall the Configuration Manager client (needs Enable Actions)."/>
+                        <Button x:Name="btnSetupRemove" Content="Remove Client..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Remove the Configuration Manager client from the device (needs Enable Actions)."/>
+                        <Button x:Name="btnSetupScript" Content="Load Install Script" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Write the default install script in the box, where you can edit it."/>
+                        <Button x:Name="btnSetupRunScript" Content="Run Install Script..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the script of the box on the device (needs Enable Actions)."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtMaintSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select an action."/>
+                    <DataGrid x:Name="gridMaintActions" ToolTip="The maintenance actions of the client. Select one, then select Run." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuMaintRun" Header="Run..." ToolTip="Run the selected action on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuMaintLog" Header="Open Log" ToolTip="Show the client log of the selected action." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Action" Width="Auto" MinWidth="220" MaxWidth="420" Binding="{Binding ActionText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Kind" Width="Auto" MinWidth="80" MaxWidth="100" Binding="{Binding Kind}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Client Log" Width="Auto" MinWidth="130" MaxWidth="260" Binding="{Binding LogName}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Effect" Width="*" MinWidth="180" Binding="{Binding Warning}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridRepairs" ToolTip="The client and WMI repairs. Select one, then select Run." Grid.Row="2" SelectionMode="Single" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuRepairRun" Header="Run..." ToolTip="Run the selected repair on the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Repair" Width="Auto" MinWidth="260" MaxWidth="360" Binding="{Binding Title}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Effect" Width="*" MinWidth="400" Binding="{Binding Effect}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid x:Name="gridDcom" ToolTip="The machine-wide DCOM permissions of the device." Grid.Row="2" SelectionMode="Single" Visibility="Collapsed"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuDcomReset" Header="Reset Permission..." ToolTip="Reset the selected DCOM permission." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuDcomCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Permission" Width="Auto" MinWidth="200" MaxWidth="260" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="SDDL" Width="Auto" MinWidth="200" MaxWidth="700" Binding="{Binding Sddl}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Note" Width="*" MinWidth="200" Binding="{Binding Note}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <ScrollViewer x:Name="panelSetup" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="8,0,8,0">
+                            <WrapPanel >
+                                <TextBlock Text="Management Point" Style="{StaticResource FieldLabelStyle}" Margin="0,0,8,4"/>
+                                <TextBox x:Name="txtSetupMp" Height="26" Width="320" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Empty: the one of the device" ToolTip="The management point that client setup uses."/>
+                                <TextBlock Text="Site Code" Style="{StaticResource FieldLabelStyle}" Margin="0,0,8,4"/>
+                                <TextBox x:Name="txtSetupCode" Height="26" Width="80" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Empty" ToolTip="The assigned site code. Empty keeps the site of the device."/>
+                                <CheckBox x:Name="chkSetupClearCache" Content="Clear Cache First" FontSize="12" Margin="0,0,12,4" VerticalAlignment="Center" MinWidth="0" ToolTip="Delete the cache items that are not in use before client setup."/>
+                            </WrapPanel>
+                            <TextBox x:Name="txtSetupValues" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select Read Setup Values." ToolTip="The values that client setup keeps."/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <GridSplitter x:Name="splitMaint" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the list and the details." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <TextBox x:Name="txtMaintDetail" Grid.Row="4" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select a row to see its details." ToolTip="The details of the selected row or of the last read."/>
+                    <TextBox x:Name="txtSetupScript" Grid.Row="4" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="False" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select Load Install Script." ToolTip="The install script that runs on the device. Enter no password in it." Visibility="Collapsed"/>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Device lookup and collections (P21)                -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewLookup" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <ComboBox x:Name="cboLookupShow" Width="220" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the part to show.">
+                            <ComboBoxItem Content="Device Lookup" Tag="Lookup" IsSelected="True"/>
+                            <ComboBoxItem Content="Collections" Tag="Collections"/>
+                            <ComboBoxItem Content="Members and Batch" Tag="Batch"/>
+                        </ComboBox>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtLookupSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Set the SMS Provider and the site code in Options. These pages read the site."/>
+                    <Grid x:Name="panelLookup" Grid.Row="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*" MinHeight="70"/>
+                            <RowDefinition Height="5"/>
+                            <RowDefinition Height="3*" MinHeight="110"/>
+                        </Grid.RowDefinitions>
+                        <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                            <TextBox x:Name="txtLookupText" Height="26" Width="340" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Name, serial number, MAC, IP address or user" ToolTip="Enter what you know about the device, then press Enter."/>
+                            <Button x:Name="btnLookupFind" Content="Find Device" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Find the device on the site."/>
+                            <TextBox x:Name="txtReimageId" Height="26" Width="190" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Reimage collection ID" ToolTip="The ID of the collection that holds the devices to reimage."/>
+                            <Button x:Name="btnReimage" Content="Mark for Reimage..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Add the found device to the reimage collection (needs Enable Actions)."/>
+                            <Button x:Name="btnSiteDelete" Content="Remove from Site..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Delete the record of the found device from the site (needs Enable Actions)."/>
+                        </WrapPanel>
+                        <DataGrid x:Name="gridCandidates" ToolTip="The devices that match. Select one to see its data." Grid.Row="1" SelectionMode="Single"
+                                  Style="{StaticResource ViewDataGrid}"
+                                  ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                                  CellStyle="{StaticResource GridCellStyle}">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="menuCandidateCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="140" MaxWidth="320" Binding="{Binding Name}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Resource ID" Width="Auto" MinWidth="100" MaxWidth="140" Binding="{Binding ResourceId}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Domain" Width="Auto" MinWidth="120" MaxWidth="260" Binding="{Binding Domain}"/>
+                                <DataGridTemplateColumn Header="" Width="*" MinWidth="0" CanUserResize="False" CanUserSort="False" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <GridSplitter x:Name="splitLookup" Grid.Row="2" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the matches and the device data." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                        <DataGrid x:Name="gridCard" ToolTip="The data that the site holds for the device." Grid.Row="3" SelectionMode="Extended"
+                                  Style="{StaticResource ViewDataGrid}"
+                                  ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                                  CellStyle="{StaticResource GridCellStyle}">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="menuCardCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Property" Width="Auto" MinWidth="180" MaxWidth="300" Binding="{Binding Name}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Value" Width="*" MinWidth="240" Binding="{Binding Value}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                    <Grid x:Name="panelCatalog" Grid.Row="2" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                            <Button x:Name="btnCatalogRead" Content="List Collections" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the device collections of the site."/>
+                            <TextBox x:Name="txtCatalogFilter" Height="26" Width="320" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name or ID..." ToolTip="Show only the collections that hold the text."/>
+                            <Button x:Name="btnUseCollection" Content="Use for Members and Batch" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Take the selected collection to the Members and Batch part."/>
+                        </WrapPanel>
+                        <DataGrid x:Name="gridCatalog" ToolTip="The device collections of the site. Select one, then select Use for Members and Batch." Grid.Row="1" SelectionMode="Single"
+                                  Style="{StaticResource ViewDataGrid}"
+                                  ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                                  CellStyle="{StaticResource GridCellStyle}">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="menuCatalogUse" Header="Use for Members and Batch" ToolTip="Take the selected collection to the Members and Batch part." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="menuCatalogCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Collection ID" Width="Auto" MinWidth="110" MaxWidth="140" Binding="{Binding CollectionID}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="200" MaxWidth="440" Binding="{Binding Name}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Members" Width="Auto" MinWidth="90" MaxWidth="110" Binding="{Binding MemberCount}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Built-In" Width="Auto" MinWidth="80" MaxWidth="90" Binding="{Binding BuiltInText}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Comment" Width="*" MinWidth="200" Binding="{Binding Comment}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                    <Grid x:Name="panelBatch" Grid.Row="2" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="5"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                                <TextBox x:Name="txtBatchCollection" Height="26" Width="140" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Collection ID" ToolTip="The ID of the collection to list or to change."/>
+                                <Button x:Name="btnMembersRead" Content="List Members" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the members of the collection."/>
+                                <Button x:Name="btnMembersRemove" Content="Remove Selected (0)..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Remove the selected members from the collection (needs Enable Actions)."/>
+                            </WrapPanel>
+                            <DataGrid x:Name="gridMembers" ToolTip="The members of the collection." Grid.Row="1" SelectionMode="Extended"
+                                      Style="{StaticResource ViewDataGrid}"
+                                      ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                                      CellStyle="{StaticResource GridCellStyle}">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem x:Name="menuMembersRemove" Header="Remove from Collection..." ToolTip="Remove the selected members from the collection." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                        <MenuItem x:Name="menuMembersCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="140" MaxWidth="260" Binding="{Binding Name}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Resource ID" Width="Auto" MinWidth="100" MaxWidth="130" Binding="{Binding ResourceId}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Domain" Width="Auto" MinWidth="100" MaxWidth="180" Binding="{Binding Domain}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Rule" Width="Auto" MinWidth="100" MaxWidth="220" Binding="{Binding RuleSource}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Active" Width="*" MinWidth="140" Binding="{Binding LastSeen}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                        <GridSplitter x:Name="splitBatch" Grid.Column="1" Width="5" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" ToolTip="Drag to change the width of the members and the device list." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Columns"/>
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*" MinHeight="70"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*" MinHeight="70"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Devices to Add or Remove" Style="{StaticResource FieldLabelStyle}" Margin="8,0,8,4"/>
+                            <TextBox x:Name="txtBatchNames" Grid.Row="1" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="False" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="One device name in each line" ToolTip="The device names, one in each line."/>
+                            <WrapPanel Grid.Row="2" Margin="8,0,8,4">
+                                <Button x:Name="btnBatchAdd" Content="Add Devices (0)..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Add the listed devices to the collection (needs Enable Actions)."/>
+                                <Button x:Name="btnBatchRemove" Content="Remove Devices (0)..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Remove the listed devices from the collection (needs Enable Actions)."/>
+                            </WrapPanel>
+                            <DataGrid x:Name="gridBatchResult" ToolTip="The result of the last change for each device." Grid.Row="3" SelectionMode="Extended"
+                                      Style="{StaticResource ViewDataGrid}"
+                                      ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                                      CellStyle="{StaticResource GridCellStyle}">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem x:Name="menuBatchCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Device" Width="Auto" MinWidth="110" MaxWidth="200" Binding="{Binding Hostname}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Status" Width="Auto" MinWidth="90" MaxWidth="140" Binding="{Binding Status}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Detail" Width="*" MinWidth="160" Binding="{Binding Detail}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Scripts (P22)                                      -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewScripts" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <ComboBox x:Name="cboScriptShow" Width="220" FontSize="12" Margin="0,0,8,4" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}" ToolTip="Choose the part to show.">
+                            <ComboBoxItem Content="Script Library" Tag="Library" IsSelected="True"/>
+                            <ComboBoxItem Content="Editor and Saved Scripts" Tag="Editor"/>
+                            <ComboBoxItem Content="Results" Tag="Results"/>
+                        </ComboBox>
+                        <Button x:Name="btnScriptRun" Content="Run on Inspected Device..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the selected script on the inspected device (needs Enable Actions)."/>
+                        <Button x:Name="btnScriptRunList" Content="Run on Listed Devices (0)..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the selected script on the devices of the list (needs Enable Actions)."/>
+                        <CheckBox x:Name="chkScriptUnsigned" Content="Allow Unsigned Scripts" FontSize="12" Margin="0,0,12,4" VerticalAlignment="Center" MinWidth="0" ToolTip="Let a script without a signature run on one device. Off at each start."/>
+                        <CheckBox x:Name="chkScriptAnySigner" Content="Trust Any Valid Signer" FontSize="12" Margin="0,0,12,4" VerticalAlignment="Center" MinWidth="0" ToolTip="Accept each script whose signature this computer trusts. Off at each start."/>
+                    </WrapPanel>
+                    <WrapPanel Grid.Row="1" Margin="8,0,8,4">
+                        <TextBox x:Name="txtScriptTargets" Height="26" Width="620" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Devices for a run on several devices, separated by commas" ToolTip="The devices of a run on several devices."/>
+                        <Button x:Name="btnScriptAddSelected" Content="Add Device List Selection" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Add the selected devices of the Device List page to the list."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtScriptSummary" Grid.Row="2" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Select List Scripts, then select a script."/>
+                    <Grid x:Name="panelScriptLibrary" Grid.Row="3">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="3*" MinHeight="110"/>
+                            <RowDefinition Height="5"/>
+                            <RowDefinition Height="2*" MinHeight="90"/>
+                        </Grid.RowDefinitions>
+                        <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                            <Button x:Name="btnScriptScan" Content="List Scripts" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the scripts of the organization, user and shipped folders."/>
+                            <TextBox x:Name="txtScriptFilter" Height="26" Width="280" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by folder, name or description..." ToolTip="Show only the scripts that hold the text."/>
+                            <Button x:Name="btnScriptFolder" Content="Open My Folder" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Open your script folder in File Explorer."/>
+                        </WrapPanel>
+                        <DataGrid x:Name="gridScripts" ToolTip="The scripts of the library. Select one to see its text." Grid.Row="1" SelectionMode="Single"
+                                  Style="{StaticResource ViewDataGrid}"
+                                  ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                                  CellStyle="{StaticResource GridCellStyle}">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="menuScriptCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Folder" Width="Auto" MinWidth="80" MaxWidth="160" Binding="{Binding Folder}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="180" MaxWidth="360" Binding="{Binding Name}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Library" Width="Auto" MinWidth="70" MaxWidth="90" Binding="{Binding Tier}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Signature" Width="Auto" MinWidth="90" MaxWidth="130" Binding="{Binding Status}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Changes Device" Width="Auto" MinWidth="120" MaxWidth="130" Binding="{Binding ChangesText}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Disruptive" Width="Auto" MinWidth="90" MaxWidth="100" Binding="{Binding DisruptiveText}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Description" Width="*" MinWidth="110" Binding="{Binding Description}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <GridSplitter x:Name="splitScripts" Grid.Row="2" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the list and the script text." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                        <TextBox x:Name="txtScriptPreview" Grid.Row="3" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select a script to see its text." ToolTip="The text of the selected script."/>
+                    </Grid>
+                    <Grid x:Name="panelScriptEditor" Grid.Row="3" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="5"/>
+                            <ColumnDefinition Width="5*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <DataGrid x:Name="gridSaved" ToolTip="Your saved scripts. Select one to edit it." Grid.Row="0" SelectionMode="Single"
+                                      Style="{StaticResource ViewDataGrid}"
+                                      ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                                      CellStyle="{StaticResource GridCellStyle}">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem x:Name="menuSavedDelete" Header="Delete..." ToolTip="Delete the selected saved script." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="140" MaxWidth="320" Binding="{Binding Name}"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Last Run" Width="*" MinWidth="140" Binding="{Binding LastRun}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                        <GridSplitter x:Name="splitEditor" Grid.Column="1" Width="5" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" ToolTip="Drag to change the width of the saved scripts and the editor." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Columns"/>
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                                <TextBox x:Name="txtSavedName" Height="26" Width="240" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Name of the saved script" ToolTip="The name under which the script is saved."/>
+                                <Button x:Name="btnSavedSave" Content="Save" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Save the editor text under the name."/>
+                                <Button x:Name="btnSavedCopy" Content="Duplicate" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Make a copy of the selected saved script."/>
+                                <Button x:Name="btnSavedDelete" Content="Delete..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Delete the selected saved script."/>
+                                <Button x:Name="btnSavedExport" Content="Export..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Write the selected saved script to a file."/>
+                            </WrapPanel>
+                            <TextBox x:Name="txtScriptEditor" Grid.Row="1" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="False" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Type a script here" ToolTip="The script of the editor. It runs on one device only. Enter no password in it."/>
+                        </Grid>
+                    </Grid>
+                    <Grid x:Name="panelScriptResults" Grid.Row="3" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="2*" MinHeight="90"/>
+                            <RowDefinition Height="5"/>
+                            <RowDefinition Height="3*" MinHeight="90"/>
+                        </Grid.RowDefinitions>
+                        <DataGrid x:Name="gridScriptResults" ToolTip="The result of the last run for each device. Select one to see its output." Grid.Row="0" SelectionMode="Single"
+                                  Style="{StaticResource ViewDataGrid}"
+                                  ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                                  CellStyle="{StaticResource GridCellStyle}">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="menuScriptResultCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Device" Width="Auto" MinWidth="140" MaxWidth="260" Binding="{Binding ComputerName}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Status" Width="Auto" MinWidth="100" MaxWidth="180" Binding="{Binding Status}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Seconds" Width="Auto" MinWidth="80" MaxWidth="100" Binding="{Binding Duration}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Detail" Width="*" MinWidth="240" Binding="{Binding Detail}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <GridSplitter x:Name="splitResults" Grid.Row="1" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the results and the output." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                        <TextBox x:Name="txtScriptOutput" Grid.Row="2" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select a device to see its output." ToolTip="The output of the selected device."/>
+                    </Grid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Action catalog (P23)                               -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewCatalog" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="3*" MinHeight="110"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="2*" MinHeight="120"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnCatalogList" Content="List Actions" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the built-in actions and the trusted action packs of this computer."/>
+                        <TextBox x:Name="txtActionFilter" Height="26" Width="280" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name, category or description..." ToolTip="Show only the actions that hold the text."/>
+                        <Button x:Name="btnCatalogRun" Content="Run Action..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Run the selected action (needs Enable Actions)."/>
+                        <Button x:Name="btnPackCheck" Content="Check Pack Folder..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Check a pack folder. Nothing of the pack runs."/>
+                        <Button x:Name="btnPackInstall" Content="Install Pack..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Install a trusted pack on this computer (needs Enable Actions)."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtCatalogSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Select List Actions."/>
+                    <DataGrid x:Name="gridCatalogActions" ToolTip="The actions of the catalog. Select one to enter its parameters." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuCatalogRun" Header="Run Action..." ToolTip="Run the selected action." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuActionCatalogCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Category" Width="Auto" MinWidth="110" MaxWidth="200" Binding="{Binding Category}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Action" Width="Auto" MinWidth="180" MaxWidth="420" Binding="{Binding ActionText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Source" Width="Auto" MinWidth="90" MaxWidth="200" Binding="{Binding Source}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Runs On" Width="Auto" MinWidth="90" MaxWidth="120" Binding="{Binding RunsOnText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Confirmation" Width="Auto" MinWidth="100" MaxWidth="130" Binding="{Binding TierText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Unavailable Because" Width="*" MinWidth="130" Binding="{Binding DisabledReason}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitCatalog" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the list and the parameters." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <Grid Grid.Row="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="5"/>
+                            <ColumnDefinition Width="3*"/>
+                        </Grid.ColumnDefinitions>
+                        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="panelParameters" Margin="8,4,8,4"/>
+                        </ScrollViewer>
+                        <GridSplitter x:Name="splitParameters" Grid.Column="1" Width="5" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" ToolTip="Drag to change the width of the parameters and the output." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Columns"/>
+                        <TextBox x:Name="txtCatalogOutput" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="The output of an action shows here." ToolTip="The output of the last run." Grid.Column="2"/>
+                    </Grid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Remote and admin tools (P24)                       -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewTools" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="3*" MinHeight="100"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="2*" MinHeight="90"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnToolsList" Content="List Tools and Folders" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="List the admin tools of this computer and the folders of the inspected device."/>
+                        <Button x:Name="btnToolStart" Content="Start Tool..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Start the selected tool for the inspected device (needs Enable Actions)."/>
+                        <Button x:Name="btnFolderOpen" Content="Open Folder..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Open the selected folder of the device in File Explorer (needs Enable Actions)."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtToolsSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select List Tools and Folders."/>
+                    <DataGrid x:Name="gridTools" ToolTip="The remote and admin tools of this computer." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuToolStart" Header="Start Tool..." ToolTip="Start the selected tool for the device." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Tool" Width="Auto" MinWidth="200" MaxWidth="320" Binding="{Binding Title}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Available" Width="Auto" MinWidth="90" MaxWidth="100" Binding="{Binding AvailableText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Program" Width="*" MinWidth="300" Binding="{Binding Path}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitTools" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the tools and the folders." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <DataGrid x:Name="gridFolders" ToolTip="The folders of the device that File Explorer can open." Grid.Row="4" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuFolderOpen" Header="Open Folder..." ToolTip="Open the selected folder in File Explorer." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                                <MenuItem x:Name="menuFolderCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Folder" Width="Auto" MinWidth="180" MaxWidth="300" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Path" Width="*" MinWidth="300" Binding="{Binding Path}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Workstation report (P25)                           -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewReport" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnReportRead" Content="Read Report" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="View the chosen sections of the inspected device."/>
+                        <Button x:Name="btnReportExport" Content="Export..." Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Save the report as an HTML or text file."/>
+                        <Button x:Name="btnReportCopy" Content="Copy" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Copy the report as text to the clipboard."/>
+                    </WrapPanel>
+                    <WrapPanel x:Name="panelSections" Grid.Row="1" Margin="8,0,8,4">
+
+                    </WrapPanel>
+                    <TextBlock x:Name="txtReportSummary" Grid.Row="2" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select Read Report."/>
+                    <DataGrid x:Name="gridReport" ToolTip="The values of the report, by section." Grid.Row="3" SelectionMode="Extended"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuReportCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Section" Width="Auto" MinWidth="180" MaxWidth="320" Binding="{Binding Section}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="200" MaxWidth="360" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Value" Width="*" MinWidth="240" Binding="{Binding Value}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <!-- ============================================================ -->
+                <!-- View: Event monitoring (P26)                             -->
+                <!-- ============================================================ -->
+                <Grid x:Name="viewMonitor" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="3*" MinHeight="110"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="2*" MinHeight="90"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnWatchStart" Content="Start Watching" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Watch the client events of the inspected device."/>
+                        <Button x:Name="btnWatchStop" Content="Stop Watching" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Stop the watch."/>
+                        <Button x:Name="btnWatchClear" Content="Clear" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Remove the events from the list."/>
+                        <Button x:Name="btnPolicyBody" Content="Read Policy Body" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="View the policy of the selected download event, from the management point."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtWatchSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select Start Watching. The watch only reads."/>
+                    <DataGrid x:Name="gridWatch" ToolTip="The client events since the watch started. Select one to see its properties." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuWatchCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Time" Width="Auto" MinWidth="130" MaxWidth="180" Binding="{Binding TimeText}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Event Class" Width="Auto" MinWidth="260" MaxWidth="460" Binding="{Binding ClassName}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Download Source" Width="*" MinWidth="240" Binding="{Binding DownloadSource}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter x:Name="splitWatch" Grid.Row="3" Height="5" HorizontalAlignment="Stretch" ToolTip="Drag to change the height of the events and the details." Background="{DynamicResource MahApps.Brushes.Gray8}" ResizeDirection="Rows"/>
+                    <TextBox x:Name="txtWatchDetail" Grid.Row="4" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select an event to see its properties." ToolTip="The properties of the selected event, or the policy text."/>
+                </Grid>
+
 
                 <Border x:Name="progressOverlay"
                         Visibility="Collapsed"

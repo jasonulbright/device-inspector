@@ -140,6 +140,10 @@ $script:MeasureFunctions = {
             if ($e -isnot [System.Windows.FrameworkElement] -or -not $e.Name) { continue }
             if (-not (Test-VisibleInTree $e) -or $e.ActualWidth -le 0) { continue }
             if ($e -isnot [System.Windows.Controls.Primitives.ButtonBase] -and $e -isnot [System.Windows.Controls.TextBox] -and $e -isnot [System.Windows.Controls.Primitives.Selector] -and $e -isnot [System.Windows.Controls.TreeView]) { continue }
+            # The list of view buttons scrolls: a button below its end is reached with the scroll bar.
+            $scroll = [System.Windows.Media.VisualTreeHelper]::GetParent($e)
+            while ($scroll -and -not ($scroll -is [System.Windows.Controls.ScrollViewer] -and $scroll.Name -eq 'scrollViews')) { $scroll = [System.Windows.Media.VisualTreeHelper]::GetParent($scroll) }
+            if ($scroll -and $scroll.ScrollableHeight -gt 0) { continue }
             $p = $e.TransformToAncestor($Window).Transform([System.Windows.Point]::new(0, 0))
             if ($p.X -lt -1 -or $p.Y -lt -1 -or ($p.X + $e.ActualWidth) -gt ($content.ActualWidth + 1) -or ($p.Y + $e.ActualHeight) -gt ($content.ActualHeight + 1)) {
                 $rows += [PSCustomObject]@{ Name = $e.Name; X = [math]::Round($p.X); Y = [math]::Round($p.Y); W = [math]::Round($e.ActualWidth); H = [math]::Round($e.ActualHeight); ContentW = [math]::Round($content.ActualWidth); ContentH = [math]::Round($content.ActualHeight) }

@@ -6,6 +6,13 @@ All notable changes to Device Inspector are documented in this file.
 
 ### Added
 
+- Maintenance page: client maintenance actions, client and WMI repairs, client installation, removal and install script, and DCOM permissions.
+- Device Lookup page: find a device on the site, list collections and members, add or remove devices with a result for each device, mark a device for reimage and remove its record.
+- Scripts page: the script library, an editor with saved scripts, and a run on the inspected device or on several devices.
+- Action Catalog page: built-in actions and action packs with their parameters, a pack check and a pack installation.
+- Tools page: remote and admin tools and the folders of the device.
+- Report page: the workstation report with a choice of sections, an export and a copy.
+- Event Monitoring page: the client events of the device while you watch, and the policy of a download event.
 - Pages for services, health, client actions, processes, compliance baselines, device details and deployments, with their menus. Each change asks for a confirmation and offers a dry run, behind Enable Actions.
 - Services page: list, filter and change the services of the device.
 - Health page: the client health report, the client checks and the client components. It repairs nothing.

@@ -332,6 +332,13 @@
         'Get-DeviceInspectorConsoleFolder'
         'Register-DeviceInspectorConsoleExtension'
         'Unregister-DeviceInspectorConsoleExtension'
+
+        # Adapters of the window pages of steps P20 to P26.
+        'Invoke-DeviceInspectorPageCollectionBatch'
+        'Invoke-DeviceInspectorPageReimageMark'
+        'Invoke-DeviceInspectorPageScript'
+        'Invoke-DeviceInspectorPageCatalogAction'
+        'Invoke-DeviceInspectorPagePackInstall'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()

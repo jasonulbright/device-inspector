@@ -201,6 +201,13 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $viewCache = [pscustomobject]@{ Visibility = $null }
         $viewServices = [pscustomobject]@{ Visibility = $null }
         $viewHealth = [pscustomobject]@{ Visibility = $null }
+        $viewMaintenance = [pscustomobject]@{ Visibility = $null }
+        $viewLookup = [pscustomobject]@{ Visibility = $null }
+        $viewScripts = [pscustomobject]@{ Visibility = $null }
+        $viewCatalog = [pscustomobject]@{ Visibility = $null }
+        $viewTools = [pscustomobject]@{ Visibility = $null }
+        $viewReport = [pscustomobject]@{ Visibility = $null }
+        $viewMonitor = [pscustomobject]@{ Visibility = $null }
         $viewActions = [pscustomobject]@{ Visibility = $null }
         $viewProcesses = [pscustomobject]@{ Visibility = $null }
         $viewBaselines = [pscustomobject]@{ Visibility = $null }
@@ -214,8 +221,8 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
     }
 
-    It 'has a title and a subtitle for each of the fifteen views' {
-        @($script:ViewMeta.Keys).Count | Should -Be 15
+    It 'has a title and a subtitle for each of the twenty-two views' {
+        @($script:ViewMeta.Keys).Count | Should -Be 22
         foreach ($k in $script:ViewMeta.Keys) {
             $script:ViewMeta[$k].Title | Should -Not -BeNullOrEmpty
             $script:ViewMeta[$k].Subtitle | Should -Not -BeNullOrEmpty
@@ -238,10 +245,17 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         @{ View = 'Baselines'; Name = 'viewBaselines' }
         @{ View = 'Device Details'; Name = 'viewFacts' }
         @{ View = 'Deployments'; Name = 'viewDeployments' }
+        @{ View = 'Maintenance'; Name = 'viewMaintenance' }
+        @{ View = 'Device Lookup'; Name = 'viewLookup' }
+        @{ View = 'Scripts'; Name = 'viewScripts' }
+        @{ View = 'Action Catalog'; Name = 'viewCatalog' }
+        @{ View = 'Tools'; Name = 'viewTools' }
+        @{ View = 'Report'; Name = 'viewReport' }
+        @{ View = 'Event Monitoring'; Name = 'viewMonitor' }
     ) {
         Set-ActiveView -View $View
         $script:ActiveView | Should -Be $View
-        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewCache', 'viewProblems', 'viewServices', 'viewHealth', 'viewActions', 'viewProcesses', 'viewBaselines', 'viewFacts', 'viewDeployments') {
+        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewCache', 'viewProblems', 'viewServices', 'viewHealth', 'viewActions', 'viewProcesses', 'viewBaselines', 'viewFacts', 'viewDeployments', 'viewMaintenance', 'viewLookup', 'viewScripts', 'viewCatalog', 'viewTools', 'viewReport', 'viewMonitor') {
             $v = Get-Variable -Name $n -ValueOnly
             [string]$v.Visibility | Should -Be $(if ($n -eq $Name) { 'Visible' } else { 'Collapsed' })
         }
@@ -411,9 +425,12 @@ Describe 'Script contract' {
         # The start script dot-sources the page file, so the functions of that file exist too.
         $pages = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:AppRoot 'DeviceInspector.Pages.ps1'), [ref]$null, [ref]$null)
         $own += @($pages.FindAll({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name)
+        $admin = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:AppRoot 'DeviceInspector.AdminPages.ps1'), [ref]$null, [ref]$null)
+        $own += @($admin.FindAll({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name)
         $called = @($script:Ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) |
                 ForEach-Object { $_.GetCommandName() } | Where-Object { $_ } | Sort-Object -Unique)
         $called += @($pages.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })
+        $called += @($admin.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ })
         Import-Module (Join-Path $script:AppRoot 'Lib\SuiteCommon\SuiteCommon.psd1') -Global -DisableNameChecking -ErrorAction SilentlyContinue
         $missing = @($called | Where-Object { $_ -notin $own -and -not (Get-Command $_ -ErrorAction SilentlyContinue) })
         $missing | Where-Object { $_ -notmatch '^(Get|Set|New|Remove|Start|Invoke|Add|Copy)-CM' } | Should -BeNullOrEmpty

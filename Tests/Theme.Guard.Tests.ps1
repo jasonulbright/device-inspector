@@ -12,7 +12,7 @@
 BeforeDiscovery {
     . "$PSScriptRoot\ThemeGuardHelpers.ps1"
     $script:arrPsFileD = @(
-        'start-deviceinspector.ps1', 'Invoke-DeviceInspector.ps1', 'Module\DeviceInspectorCommon.psm1', 'Module\DeviceInspectorActions.ps1', 'Module\DeviceInspectorPanels.ps1', 'DeviceInspector.Pages.ps1', 'Module\DeviceInspectorPageRows.ps1', 'Lib\SuiteCommon\SuiteCommon.psm1'
+        'start-deviceinspector.ps1', 'Invoke-DeviceInspector.ps1', 'Module\DeviceInspectorCommon.psm1', 'Module\DeviceInspectorActions.ps1', 'Module\DeviceInspectorPanels.ps1', 'DeviceInspector.Pages.ps1', 'DeviceInspector.AdminPages.ps1', 'Module\DeviceInspector.PageActions.ps1', 'Module\DeviceInspectorPageRows.ps1', 'Lib\SuiteCommon\SuiteCommon.psm1'
     ) | ForEach-Object { @{ Name = $_; Path = (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath $_) } }
     $script:arrAppPsFileD = @($script:arrPsFileD | Where-Object { $_.Name -notmatch 'SuiteCommon' })
     $script:arrXamlDocD = @(Get-XamlDocument)
@@ -936,6 +936,12 @@ Describe 'No raw exception text in the window (e)' {
     It 'shows no exception text in a log line, a status text, a message box or a Text property of start-deviceinspector.ps1' {
         $arrBad = @(Get-UiExceptionText -Path $script:strShellPath)
         $arrBad | Should -BeNullOrEmpty
+    }
+
+    It 'shows no exception text in the pages of DeviceInspector.AdminPages.ps1' {
+        $strPages = Join-Path -Path $script:strRepoRoot -ChildPath 'DeviceInspector.AdminPages.ps1'
+        @(Get-UiExceptionText -Path $strPages) | Should -BeNullOrEmpty
+        @(Get-CatchTextAssignment -Path $strPages | Where-Object { $_.Right -match $script:strExceptionPattern }) | Should -BeNullOrEmpty
     }
 
     It 'assigns no exception text to a Text property in a catch block of start-deviceinspector.ps1' {
