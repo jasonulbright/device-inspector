@@ -203,6 +203,26 @@ Describe 'Run as the signed-in user' {
         }
     }
 
+    It 'starts 10 applications with real ID lengths within the command line limit' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Register-ScheduledTask { $script:intTestLength = $Action.Execute.Length + $Action.Arguments.Length + 3 }
+            $arrId = [string[]]@(1..10 | ForEach-Object { 'ScopeId_{0}/Application_{0}' -f [guid]::NewGuid() })
+            $objResult = & $script:scriptBlockChangeAsUser $false 'Uninstall' $arrId '' 0 $script:scriptBlockUserSession.ToString() $script:scriptBlockReadSignedInUser.ToString()
+            $objResult.Succeeded | Should -BeTrue
+            $script:intTestLength | Should -BeLessThan 32767
+        }
+    }
+
+    It 'refuses a request that is too long for a command line, and registers no task' {
+        InModuleScope DeviceInspectorCommon {
+            $arrId = [string[]]@(1..10 | ForEach-Object { 'a' * 200 })
+            $objResult = & $script:scriptBlockChangeAsUser $false 'Install' $arrId '' 0 $script:scriptBlockUserSession.ToString() $script:scriptBlockReadSignedInUser.ToString()
+            $objResult.Succeeded | Should -BeFalse
+            $objResult.Summary | Should -BeLike '*too long*'
+            Should -Invoke Register-ScheduledTask -Times 0
+        }
+    }
+
     It 'removes the task when the start fails' {
         InModuleScope DeviceInspectorCommon {
             Mock Start-ScheduledTask { throw 'no session' }
@@ -221,6 +241,21 @@ Describe 'Public functions' {
             $objResult = Invoke-DeviceInspectorUserApplicationAction -ComputerName 'WS01' -Operation Install -ApplicationId 'ScopeId_A/Application_B' -DryRun
             $objResult.Mode | Should -Be 'DRY RUN'
             Should -Invoke Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter { $ArgumentList[0] -eq $true -and $ArgumentList[1] -eq 'Install' }
+        }
+    }
+
+    It 'takes 10 applications at most' {
+        InModuleScope DeviceInspectorCommon {
+            { Invoke-DeviceInspectorUserApplicationAction -ComputerName 'WS01' -Operation Install -ApplicationId ([string[]](1..11)) -DryRun } | Should -Throw
+        }
+    }
+
+    It 'lists items with an error code that is not a number or not there' {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @(); Detail = @(); UserName = 'CONTOSO\user1'; Items = @([pscustomobject]@{ Id = 'a'; ErrorCode = 'forged' }, [pscustomobject]@{ Id = 'b' }, [pscustomobject]@{ Id = 'c'; ErrorCode = -1 }) } }
+            $objResult = Get-DeviceInspectorUserApplication -ComputerName 'WS01'
+            $objResult.Problems.Count | Should -Be 0
+            $objResult.Items.Count | Should -Be 3
         }
     }
 

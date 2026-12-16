@@ -141,6 +141,14 @@ Describe 'Guards of Enable and Restore' {
         }
     }
 
+    It 'says that a failed restore can be partial' {
+        InModuleScope DeviceInspectorCommon {
+            $script:objState.HasRecord = $true
+            Mock Wait-WinRmDeviceResult { [pscustomobject]@{ Code = 'Failed'; Steps = @(); Error = 'x' } }
+            (Restore-DeviceInspectorWinRm -ComputerName 'WS01' -ExpectedDeviceId 'WS01|1111').Summary | Should -BeLike '*partly back*'
+        }
+    }
+
     It 'restores only when the device has a record' {
         InModuleScope DeviceInspectorCommon {
             (Restore-DeviceInspectorWinRm -ComputerName 'WS01' -DryRun).Succeeded | Should -BeFalse
@@ -160,7 +168,7 @@ Describe 'Device script' {
         # Runs the device script on the test key. The stand-ins change only $script:dev
         # and keys under the test key.
         function Invoke-DeviceScript {
-            param ([string]$Operation, [switch]$FailEnable)
+            param ([string]$Operation, [switch]$FailEnable, [switch]$FailRule)
             $strText = (. (Get-Module DeviceInspectorCommon) { $script:scriptBlockChangeWinRm }).ToString()
             $strText = $strText.Replace("'SOFTWARE\DeviceInspector\WinRM'", "'$($script:strRoot)\State'")
             $strText = $strText.Replace("'SOFTWARE\Microsoft\Windows\CurrentVersion\WSMAN'", "'$($script:strRoot)\WSMAN'")
@@ -168,7 +176,7 @@ Describe 'Device script' {
             $strText = $strText.Replace("'SYSTEM\CurrentControlSet\Services\WinRM'", "'$($script:strRoot)\Svc'")
             $strText = $strText.Replace('Global\DeviceInspectorWinRm', 'Local\DeviceInspectorWinRmTest')
             & {
-                param($strOperation, $strRunId, $strText, $boolFail)
+                param($strOperation, $strRunId, $strText, $boolFail, $boolFailRule)
                 function Get-CimInstance { param($ClassName, $Filter) [pscustomobject]@{ State = $script:dev.State; StartMode = $script:dev.Start } }
                 function Get-Service { param($Name) [pscustomobject]@{ Status = $script:dev.State } }
                 function Stop-Service { param($Name, [switch]$Force) $script:dev.State = 'Stopped' }
@@ -177,7 +185,7 @@ Describe 'Device script' {
                 function Get-NetFirewallRule { param($Name) @($script:dev.Rules.Values | Where-Object { $_.Name -like $Name }) }
                 function Get-NetFirewallAddressFilter { process { [pscustomobject]@{ RemoteAddress = $_.Address } } }
                 function Disable-NetFirewallRule { param($Name) $script:dev.Rules[$Name].Enabled = 'False' }
-                function Set-NetFirewallRule { param($Name, $Enabled, $Profile, $RemoteAddress) $script:dev.Rules[$Name].Enabled = $Enabled; $script:dev.Rules[$Name].Profile = $Profile -join ', '; $script:dev.Rules[$Name].Address = @($RemoteAddress) }
+                function Set-NetFirewallRule { param($Name, $Enabled, $Profile, $RemoteAddress) if ($boolFailRule) { throw 'access denied' }; $script:dev.Rules[$Name].Enabled = $Enabled; $script:dev.Rules[$Name].Profile = $Profile -join ', '; $script:dev.Rules[$Name].Address = @($RemoteAddress) }
                 function Enable-PSRemoting {
                     param([switch]$Force, [switch]$Confirm)
                     $script:dev.State = 'Running'
@@ -191,7 +199,7 @@ Describe 'Device script' {
                     if ($boolFail) { throw 'public network' }
                 }
                 . ([scriptblock]::Create($strText))
-            } $Operation 'run1' $strText $FailEnable.IsPresent
+            } $Operation 'run1' $strText $FailEnable.IsPresent $FailRule.IsPresent
             $objKey = $script:objHive.OpenSubKey("$($script:strRoot)\State")
             $objResult = [string]$objKey.GetValue('Result') | ConvertFrom-Json
             $script:boolRecord = $null -ne $objKey.GetValue('Snapshot')
@@ -259,6 +267,32 @@ Describe 'Device script' {
             $null = Invoke-DeviceScript -Operation Restore
             $script:dev.Start | Should -Be 'Manual'
             Get-TestConfig | Should -Be '<old/>'
+        }
+    }
+
+    It 'restores the service when a recorded firewall rule is gone' {
+        if (-not $script:boolAdmin) { Set-ItResult -Skipped -Because 'needs an elevated session' }
+        else {
+            $null = Invoke-DeviceScript -Operation Enable
+            $script:dev.Rules.Remove('WINRM-A')
+            $objResult = Invoke-DeviceScript -Operation Restore
+            $objResult.Code | Should -Be 'Restored'
+            $objResult.Steps -join ' ' | Should -BeLike '*WINRM-A is not on the device*'
+            $script:dev.Start | Should -Be 'Manual'
+            $script:dev.State | Should -Be 'Stopped'
+            $script:boolRecord | Should -BeFalse
+        }
+    }
+
+    It 'restores the service and keeps the record when a firewall rule fails' {
+        if (-not $script:boolAdmin) { Set-ItResult -Skipped -Because 'needs an elevated session' }
+        else {
+            $null = Invoke-DeviceScript -Operation Enable
+            $objResult = Invoke-DeviceScript -Operation Restore -FailRule
+            $objResult.Code | Should -Be 'Failed'
+            $objResult.Error | Should -BeLike '*access denied*'
+            $script:dev.Start | Should -Be 'Manual'
+            $script:boolRecord | Should -BeTrue
         }
     }
 

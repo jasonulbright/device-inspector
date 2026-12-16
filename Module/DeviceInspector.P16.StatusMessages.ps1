@@ -205,7 +205,8 @@ function Get-DeviceInspectorStatusMessage {
     # Read only. Opens the site drive, queries SMS_StatusMessage and closes the drive.
     # A message of a client carries the short computer name, and a message of a
     # console or provider action carries the full name, so a short name matches both
-    # unless ExactMachineName is set. At most Maximum messages are returned;
+    # unless ExactMachineName is set. A full name also matches its short name; an IP
+    # address does not. At most Maximum messages are returned;
     # Truncated and Summary say when the site had more. A site failure becomes a
     # text in Problems, and the raw text goes to ProblemDetail.
     #
@@ -305,6 +306,11 @@ function Get-DeviceInspectorStatusMessage {
         if (-not $ExactMachineName -and $ComputerName.IndexOf('.') -lt 0) {
             # The underscore is a wildcard of LIKE.
             $strMachine = "({0} OR MachineName LIKE '{1}.%')" -f $strMachine, $ComputerName.Replace('_', '[_]')
+        } elseif (-not $ExactMachineName) {
+            $objAddress = $null
+            if (-not [System.Net.IPAddress]::TryParse($ComputerName, [ref]$objAddress)) {
+                $strMachine = "({0} OR MachineName = '{1}')" -f $strMachine, $ComputerName.Split('.')[0]
+            }
         }
         $listCondition = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $listCondition.Add($strMachine)

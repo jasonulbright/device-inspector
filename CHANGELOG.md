@@ -23,9 +23,9 @@ All notable changes to Device Inspector are documented in this file.
 - Module function for the group policy result of a device as an HTML report.
 - Module function for the resource record that the site holds for a device.
 - Module functions for the status messages of a device.
-- Module functions for WMI: browse namespaces, classes and instances, and run named queries.
+- Module functions for WMI: browse namespaces, classes and instances, and run named queries. A class of the Windows Installer provider, such as Win32_Product, is not read, because a read of it can repair installed products.
 - Module functions for software updates: list, install the selected, required or mandatory updates, wait, read the update status and open a remote console.
-- Module functions for maintenance windows: list them with a calendar, create and delete a local window and put a deleted window back.
+- Module functions for maintenance windows: list them with a calendar, create and delete a local window and put a deleted window back. A delete that leaves no window, and a restore of a window that is open, give a warning.
 
 ### Changed
 
