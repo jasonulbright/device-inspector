@@ -353,7 +353,10 @@ function Protect-DeviceInspectorPackText {
 $script:strP23ChildBootstrap = @'
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$objRequest = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String([System.Console]::In.ReadToEnd().Trim())) | ConvertFrom-Json
+# Windows PowerShell 5.1 starts the input with the byte order mark of a UTF-8 console, which
+# arrives here as other characters. Only the base64 characters are the request.
+$strInput = [System.Console]::In.ReadToEnd() -replace '[^A-Za-z0-9+/=]', ''
+$objRequest = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($strInput)) | ConvertFrom-Json
 $global:DeviceInspectorTarget = [string]$objRequest.TargetName
 $global:DeviceInspectorPack = [string]$objRequest.PackName
 $script:listSecret = New-Object 'System.Collections.Generic.List[string]'
@@ -427,7 +430,7 @@ function Invoke-DeviceInspectorPackProcess {
     $strExe = Join-Path -Path $PSHOME -ChildPath $(if ($PSVersionTable.PSVersion.Major -ge 6) { 'pwsh.exe' } else { 'powershell.exe' })
     $objStart = New-Object -TypeName 'System.Diagnostics.ProcessStartInfo'
     $objStart.FileName = $strExe
-    $objStart.Arguments = '-NoProfile -NonInteractive -EncodedCommand {0}' -f [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($script:strP23ChildBootstrap))
+    $objStart.Arguments = '-NoProfile -NonInteractive -OutputFormat Text -EncodedCommand {0}' -f [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($script:strP23ChildBootstrap))
     $objStart.UseShellExecute = $false
     $objStart.CreateNoWindow = $true
     $objStart.RedirectStandardInput = $true
@@ -464,7 +467,7 @@ function Invoke-DeviceInspectorPackProcess {
         }
         $strLine = @($objOut.Result -split '\r?\n' | Where-Object { $_.StartsWith('DIRESULT:') }) | Select-Object -Last 1
         if (-not $strLine) {
-            return [pscustomobject]@{ Succeeded = $false; Output = ''; Error = ('The process returned no result (exit code {0}). {1}' -f $objProcess.ExitCode, $objErr.Result).Trim() }
+            return [pscustomobject]@{ Succeeded = $false; Output = ''; Error = ('The process returned no result (exit code {0}). {1}' -f $objProcess.ExitCode, $objErr.Result.Trim()).Trim() }
         }
         $objResult = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($strLine.Substring(9))) | ConvertFrom-Json
         [pscustomobject]@{ Succeeded = (-not $objResult.Error); Output = [string]$objResult.Output; Error = [string]$objResult.Error }

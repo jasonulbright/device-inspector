@@ -98,6 +98,24 @@ Describe 'Action catalog' {
         $objResult.Output | Should -Be "text=$strText flag=True target=WS01 pack=Contoso Pack env="
     }
 
+    It 'reads the request when the console writes a byte order mark' {
+        $objBefore = [System.Console]::InputEncoding
+        try {
+            [System.Console]::InputEncoding = [System.Text.Encoding]::UTF8
+            $objResult = Invoke-DeviceInspectorPackProcess -Text "'done'"
+        } finally {
+            [System.Console]::InputEncoding = $objBefore
+        }
+        $objResult.Error | Should -Be ''
+        $objResult.Output | Should -Be 'done'
+    }
+
+    It 'gives the error text of a child process that returns no result' {
+        $objResult = Invoke-DeviceInspectorPackProcess -Text "[System.Console]::Error.WriteLine('child detail'); [System.Environment]::Exit(7)"
+        $objResult.Error | Should -Match 'exit code 7\)\. child detail'
+        $objResult.Error | Should -Not -Match 'CLIXML'
+    }
+
     It 'keeps non-ASCII values' {
         $strText = 'Gr' + [char]0x00FC + [char]0x00DF + 'e'
         (Invoke-DeviceInspectorCatalogAction -ActionId 'contoso-pack.echo' -PackRoot $script:strRoot -Parameter @{ Text = $strText }).Output | Should -Match $strText
