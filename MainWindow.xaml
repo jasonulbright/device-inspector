@@ -625,9 +625,9 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*" MinHeight="80"/>
+                        <RowDefinition Height="2*" MinHeight="80"/>
                         <RowDefinition Height="5"/>
-                        <RowDefinition Height="2*" MinHeight="120"/>
+                        <RowDefinition Height="3*" MinHeight="120"/>
                         <RowDefinition Height="74"/>
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0" Margin="8,0,8,8">
