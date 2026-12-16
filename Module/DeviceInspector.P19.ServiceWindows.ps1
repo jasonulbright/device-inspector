@@ -93,7 +93,9 @@ $script:scriptBlockReadServiceWindowBackup = {
         $listProblem.Add('The saved copies cannot be read. The log file has the reason.')
         $listDetail.Add(('Backup key: {0}' -f $_.Exception.Message))
     }
-    [pscustomobject]@{ Items = @($listItem); Problems = @($listProblem); ProblemDetail = @($listDetail) }
+    $objCulture = [System.Globalization.CultureInfo]::InvariantCulture
+    # The clock of the device, to tell if a window is open now.
+    [pscustomobject]@{ Items = @($listItem); Problems = @($listProblem); ProblemDetail = @($listDetail); DeviceNow = [datetime]::Now.ToString('yyyy-MM-ddTHH:mm:ss', $objCulture); DeviceUtcNow = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss', $objCulture) }
 }
 
 #endregion Remote script blocks that read
@@ -141,7 +143,7 @@ $script:scriptBlockChangeServiceWindowCreate = {
         }
         try {
             $objReboot = Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUtilities' -MethodName 'DetermineIfRebootPending'
-            if ([bool]$objReboot.RebootPending) {
+            if ([bool]$objReboot.RebootPending -or [bool]$objReboot.IsHardRebootPending) {
                 $listStep.Add('A restart is pending on the device. The client can restart it inside this window.')
             }
         } catch {
@@ -280,6 +282,13 @@ $script:scriptBlockChangeServiceWindowDelete = {
             }
         }
     }
+    # Without a window that holds them, installs and restarts wait for nothing.
+    $arrGoneId = @($listDeleted)
+    if ($DryRun) { $arrGoneId = @($listTarget | ForEach-Object { [string]$_.ServiceWindowID }) }
+    $boolHeld = @($listTarget | Where-Object { [int]$_.ServiceWindowType -ne 6 -and $arrGoneId -contains [string]$_.ServiceWindowID }).Count -gt 0
+    if ($boolHeld -and @($arrAll | Where-Object { [int]$_.ServiceWindowType -ne 6 -and $arrGoneId -notcontains [string]$_.ServiceWindowID }).Count -eq 0) {
+        $listStep.Add('No maintenance window remains on the device. Required installs and restarts can run at any time, also at once.')
+    }
     if ($DryRun) {
         return & $scriptBlockResult ($intRefused -eq 0) ('Dry run: {0} local windows can be deleted. Nothing changed.' -f $intDone)
     }
@@ -304,13 +313,17 @@ $script:scriptBlockChangeServiceWindowRestore = {
     param (
         [Parameter(Mandatory = $true)][bool]$DryRun,
         [Parameter(Mandatory = $true)][string[]]$BackupId,
-        [Parameter(Mandatory = $true)][string]$BackupKey
+        [Parameter(Mandatory = $true)][string]$BackupKey,
+        # The copies of windows that are open at this time.
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][string[]]$OpenBackupId,
+        [Parameter(Mandatory = $true)][bool]$OpenUnknown
     )
 
     $ErrorActionPreference = 'Stop'
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $intDone = 0
+    if ($OpenUnknown) { $listStep.Add('The saved copies cannot be checked for a window that is open now.') }
     foreach ($strId in $BackupId) {
         try {
             $objBase = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
@@ -336,6 +349,9 @@ $script:scriptBlockChangeServiceWindowRestore = {
             if ($arrNow.Count -gt 0 -and -not $boolSame) {
                 $listStep.Add(('{0}: the window exists with other data. It stays as it is, and the saved copy {1} remains.' -f $strWindow, $strId))
                 continue
+            }
+            if (-not $boolSame -and $OpenBackupId -contains $strId) {
+                $listStep.Add(('{0}: the window is open now. A required deployment can install, and a waiting restart can happen.' -f $strWindow))
             }
             if ($DryRun) {
                 $listStep.Add(('Dry run: would restore {0} from copy {1}.' -f $strWindow, $strId))
@@ -766,7 +782,14 @@ function Get-DeviceInspectorServiceWindowCalendar {
         $arrEntry = foreach ($objWindow in $Window) {
             if ($HideBusinessHours -and $objWindow.Type -eq 6) { continue }
             foreach ($objSchedule in @($objWindow.Schedules)) {
-                foreach ($objOccurrence in @(Get-DeviceInspectorScheduleOccurrence -Schedule $objSchedule -From $datetimeFrom -To $datetimeTo)) {
+                # The range is in the clock of this computer, the occurrences of a UTC schedule are in UTC.
+                $datetimeScheduleFrom = $datetimeFrom
+                $datetimeScheduleTo = $datetimeTo
+                if ($objSchedule.IsUtc) {
+                    $datetimeScheduleFrom = [datetime]::SpecifyKind($datetimeFrom, 'Local').ToUniversalTime()
+                    $datetimeScheduleTo = [datetime]::SpecifyKind($datetimeTo, 'Local').ToUniversalTime()
+                }
+                foreach ($objOccurrence in @(Get-DeviceInspectorScheduleOccurrence -Schedule $objSchedule -From $datetimeScheduleFrom -To $datetimeScheduleTo)) {
                     $datetimeStart = $objOccurrence.Start
                     $datetimeEnd = $objOccurrence.End
                     if ($objSchedule.IsUtc) {
@@ -1014,9 +1037,32 @@ function Restore-DeviceInspectorServiceWindow {
             Action       = 'Restore local maintenance windows'
             ComputerName = $ComputerName
             ScriptBlock  = $script:scriptBlockChangeServiceWindowRestore
-            ArgumentList = @([string[]]$BackupId, $script:strServiceWindowBackupKey)
+            ArgumentList = @()
             DryRun       = $DryRun
         }
+        $hashtableRead = @{
+            ComputerName = $ComputerName
+            ScriptBlock  = $script:scriptBlockReadServiceWindowBackup
+            ArgumentList = @($script:strServiceWindowBackupKey)
+        }
+        if ($PSBoundParameters.ContainsKey('Credential')) { $hashtableRead['Credential'] = $Credential }
+        $objSaved = Invoke-ServiceWindowRead @hashtableRead
+        $boolUnknown = $null -eq $objSaved.PSObject.Properties['DeviceNow'] -or @($objSaved.Problems | Where-Object { $null -ne $_ }).Count -gt 0
+        $listOpen = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        if (-not $boolUnknown) {
+            $objCulture = [System.Globalization.CultureInfo]::InvariantCulture
+            $datetimeLocal = [datetime]::ParseExact($objSaved.DeviceNow, 'yyyy-MM-ddTHH:mm:ss', $objCulture)
+            $datetimeUtc = [datetime]::ParseExact($objSaved.DeviceUtcNow, 'yyyy-MM-ddTHH:mm:ss', $objCulture)
+            foreach ($objCopy in @($objSaved.Items | Where-Object { $null -ne $_ -and $BackupId -contains $_.BackupId -and $_.Type -ne 6 })) {
+                foreach ($objSchedule in @(ConvertFrom-DeviceInspectorSchedule -ScheduleString $objCopy.Schedules)) {
+                    $datetimeNow = $datetimeLocal
+                    if ($objSchedule.IsUtc) { $datetimeNow = $datetimeUtc }
+                    $arrOpen = @(Get-DeviceInspectorScheduleOccurrence -Schedule $objSchedule -From $datetimeNow -To $datetimeNow.AddSeconds(1) | Where-Object { $_.Start -le $datetimeNow })
+                    if ($arrOpen.Count -gt 0) { $listOpen.Add([string]$objCopy.BackupId) }
+                }
+            }
+        }
+        $hashtableAction['ArgumentList'] = @([string[]]$BackupId, $script:strServiceWindowBackupKey, [string[]]$listOpen.ToArray(), $boolUnknown)
         if ($PSBoundParameters.ContainsKey('Credential')) { $hashtableAction['Credential'] = $Credential }
         Invoke-ActionOnDevice @hashtableAction
     }

@@ -10,9 +10,16 @@ Set-StrictMode -Version Latest
 # key values, so no WQL text is built from data of the device or of the caller.
 #
 # Secret values are replaced on the device, so they do not cross the connection.
+#
+# A read of a class of the Windows Installer WMI provider (MSIProv), such as
+# Win32_Product, makes Windows Installer check and repair the installed products. That
+# changes the device, so these classes are not read.
 
 $script:strWmiNamespacePattern = '^root(\\[A-Za-z0-9_]{1,128}){0,10}\z'
 $script:strWmiClassPattern = '^[A-Za-z_][A-Za-z0-9_]{0,255}\z'
+# Refused before the connection. The device refuses the other classes of the provider.
+$script:arrWmiRepairClass = @('Win32_Product', 'CIM_Product')
+$script:strWmiRepairText = '{0} is not read: a read of it makes Windows Installer check and repair the installed MSI products. Read the installed applications from the Uninstall registry keys (HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall, and the same below WOW6432Node).'
 
 #region Remote script blocks that read
 
@@ -140,6 +147,18 @@ $script:scriptBlockReadWmiInstance = {
             KeyNames   = [string[]]$listKeyName.ToArray()
             KeyTexts   = [string[]]$listKeyText.ToArray()
             KeyTypes   = [string[]]$listKeyType.ToArray()
+        }
+    }
+
+    # A read of a class also reads its subclasses, so a class above a class of the
+    # Windows Installer provider is refused too. The provider exists in root\cimv2 only.
+    if ($Namespace -eq 'root\cimv2') {
+        foreach ($objClass in @(Get-CimClass -Namespace $Namespace -OperationTimeoutSec 120)) {
+            $objQualifier = $objClass.CimClassQualifiers['provider']
+            if ($null -eq $objQualifier -or [string]$objQualifier.Value -ne 'MSIProv') { continue }
+            for ($objUp = $objClass; $null -ne $objUp; $objUp = $objUp.CimSuperClass) {
+                if ($objUp.CimClassName -eq $ClassName) { throw 'DeviceInspectorRepairClass' }
+            }
         }
     }
 
@@ -351,7 +370,9 @@ function Invoke-WmiBrowserRead {
         } catch {
             $strRaw = [string]$_.Exception.Message
             $arrDetail = @($strRaw)
-            if ($strRaw -match '(?i)invalid namespace') {
+            if ($strRaw -match 'DeviceInspectorRepairClass') {
+                $arrProblem = @($script:strWmiRepairText -f $ArgumentList[1])
+            } elseif ($strRaw -match '(?i)invalid namespace') {
                 $arrProblem = @('The namespace is not on {0}.' -f $ComputerName)
             } elseif ($strRaw -match '(?i)invalid class') {
                 $arrProblem = @('The class is not in this namespace on {0}.' -f $ComputerName)
@@ -479,7 +500,9 @@ function Get-DeviceInspectorWmiInstance {
     # when the class has more. Each row holds Label (the key values), Path (the WMI
     # object path), Keys and Properties (Name, Type, Value, IsKey). A list value is one
     # text with ; between the parts. A secret value shows as (hidden). Lazy properties
-    # are empty here; Get-DeviceInspectorWmiInstanceDetail fills them.
+    # are empty here; Get-DeviceInspectorWmiInstanceDetail fills them. A class of the
+    # Windows Installer provider, such as Win32_Product, is not read, because a read of
+    # it can repair installed products; Problems says so.
     #
     # .PARAMETER ComputerName
     # The device name.
@@ -542,7 +565,11 @@ function Get-DeviceInspectorWmiInstance {
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableRead['Credential'] = $Credential
         }
-        $objRead = Invoke-WmiBrowserRead @hashtableRead
+        if ($script:arrWmiRepairClass -contains $ClassName) {
+            $objRead = [pscustomobject]@{ Raw = [object[]]@(); Problems = [string[]]@($script:strWmiRepairText -f $ClassName); ProblemDetail = [string[]]@() }
+        } else {
+            $objRead = Invoke-WmiBrowserRead @hashtableRead
+        }
         $arrItem = @($objRead.Raw | Select-Object -First $Maximum | ForEach-Object {
                 ConvertTo-WmiInstanceRow -Raw $_ -ComputerName $ComputerName -Namespace $Namespace -ClassName $ClassName
             })
@@ -614,6 +641,9 @@ function Get-DeviceInspectorWmiInstanceDetail {
         }
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableRead['Credential'] = $Credential
+        }
+        if ($script:arrWmiRepairClass -contains $strClass) {
+            return [pscustomobject]@{ Item = $null; Problems = [string[]]@($script:strWmiRepairText -f $strClass); ProblemDetail = [string[]]@() }
         }
         $objRead = Invoke-WmiBrowserRead @hashtableRead
         $objItem = $null

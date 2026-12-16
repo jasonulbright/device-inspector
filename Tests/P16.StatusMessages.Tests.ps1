@@ -57,6 +57,17 @@ Describe 'Status message list' {
         }
     }
 
+    It 'matches the short name too for a full name, but not for an IP address' {
+        InModuleScope DeviceInspectorCommon {
+            $null = Get-DeviceInspectorStatusMessage -SiteServer 'sms01' -SiteCode 'XYZ' -ComputerName 'WS01.contoso.com'
+            $script:listTestQuery[0] | Should -BeLike "*(MachineName = 'WS01.contoso.com' OR MachineName = 'WS01')*"
+            $null = Get-DeviceInspectorStatusMessage -SiteServer 'sms01' -SiteCode 'XYZ' -ComputerName '192.168.50.100'
+            $script:listTestQuery[1] | Should -Not -BeLike '* OR *'
+            $null = Get-DeviceInspectorStatusMessage -SiteServer 'sms01' -SiteCode 'XYZ' -ComputerName 'WS01.contoso.com' -ExactMachineName
+            $script:listTestQuery[2] | Should -Not -BeLike '* OR *'
+        }
+    }
+
     It 'puts the time window, severity and component into the query' {
         InModuleScope DeviceInspectorCommon {
             $datetimeBefore = [datetime]::UtcNow.AddHours(-4).AddSeconds(-2)

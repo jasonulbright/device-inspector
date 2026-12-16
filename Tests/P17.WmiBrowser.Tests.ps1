@@ -141,6 +141,46 @@ Describe 'WMI browser on standard classes of this computer' {
     }
 }
 
+Describe 'Classes that repair MSI products' {
+    BeforeEach {
+        InModuleScope DeviceInspectorCommon {
+            Mock Invoke-ActionDeviceScript { & $ScriptBlock @ArgumentList }
+            # No test may read these classes for real.
+            Mock Get-CimInstance { }
+        }
+    }
+
+    It 'refuses <Name> before it connects' -ForEach @(@{ Name = 'Win32_Product' }, @{ Name = 'win32_product' }, @{ Name = 'CIM_Product' }) {
+        InModuleScope DeviceInspectorCommon -Parameters @{ Name = $Name } {
+            $objResult = Get-DeviceInspectorWmiInstance -ComputerName 'WS01' -Namespace 'root\cimv2' -ClassName $Name
+            $objResult.Items.Count | Should -Be 0
+            $objResult.Problems[0] | Should -BeLike '*Uninstall registry keys*'
+            $objRow = [pscustomobject]@{ ComputerName = 'WS01'; Namespace = 'root\cimv2'; ClassName = $Name; Keys = @() }
+            (Get-DeviceInspectorWmiInstanceDetail -Instance $objRow).Problems[0] | Should -BeLike '*Uninstall registry keys*'
+            $objQuery = [pscustomobject]@{ Name = 'Mine'; Namespace = 'root\cimv2'; ClassName = $Name; Property = @('Name') }
+            (Invoke-DeviceInspectorAdhocQuery -ComputerName 'WS01' -Name 'Mine' -Definition $objQuery).Problems[0] | Should -BeLike '*Uninstall registry keys*'
+            Should -Invoke Invoke-ActionDeviceScript -Times 0 -Exactly
+        }
+    }
+
+    It 'refuses <Name> on the device, without a read of it' -ForEach @(
+        @{ Name = 'Win32_SoftwareElement' }, @{ Name = 'Win32_SoftwareFeature' }, @{ Name = 'CIM_SoftwareElement' }, @{ Name = 'Win32_MSIResource' }
+    ) {
+        InModuleScope DeviceInspectorCommon -Parameters @{ Name = $Name } {
+            $objResult = Get-DeviceInspectorWmiInstance -ComputerName 'WS01' -Namespace 'root\cimv2' -ClassName $Name
+            $objResult.Problems[0] | Should -BeLike '*repair the installed MSI products*'
+            Should -Invoke Get-CimInstance -Times 0 -Exactly
+        }
+    }
+
+    It 'reads a class of another provider' {
+        InModuleScope DeviceInspectorCommon {
+            (Get-DeviceInspectorWmiInstance -ComputerName 'WS01' -Namespace 'root\cimv2' -ClassName 'Win32_Service').Problems.Count | Should -Be 0
+            Should -Invoke Get-CimInstance -Times 1 -Exactly
+        }
+    }
+}
+
 Describe 'Secrets, escaping and the query list' {
     BeforeEach {
         InModuleScope DeviceInspectorCommon {

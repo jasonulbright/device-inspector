@@ -112,11 +112,23 @@ $script:scriptBlockChangeWinRm = {
         foreach ($objRule in @(Get-NetFirewallRule -Name 'WINRM*')) {
             if ($arrRuleName -notcontains $objRule.Name) { Disable-NetFirewallRule -Name $objRule.Name }
         }
+        # A rule that fails must not keep the service settings from going back.
+        $listRuleError = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        $arrRuleNow = @(Get-NetFirewallRule -Name 'WINRM*')
         foreach ($objBefore in @($Snapshot.Rules)) {
-            $objRule = Get-NetFirewallRule -Name $objBefore.Name
-            $arrAddress = @(($objRule | Get-NetFirewallAddressFilter).RemoteAddress)
-            if ([string]$objRule.Enabled -ne $objBefore.Enabled -or [string]$objRule.Profile -ne $objBefore.Profile -or ($arrAddress -join ';') -ne (@($objBefore.RemoteAddress) -join ';')) {
-                Set-NetFirewallRule -Name $objBefore.Name -Enabled $objBefore.Enabled -Profile ($objBefore.Profile -split ', ') -RemoteAddress @($objBefore.RemoteAddress)
+            $objRule = @($arrRuleNow | Where-Object { $_.Name -eq $objBefore.Name }) | Select-Object -First 1
+            if ($null -eq $objRule) {
+                $listStep.Add(('The firewall rule {0} is not on the device now. It was not put back.' -f $objBefore.Name))
+                continue
+            }
+            try {
+                $arrAddress = @(($objRule | Get-NetFirewallAddressFilter).RemoteAddress)
+                if ([string]$objRule.Enabled -ne $objBefore.Enabled -or [string]$objRule.Profile -ne $objBefore.Profile -or ($arrAddress -join ';') -ne (@($objBefore.RemoteAddress) -join ';')) {
+                    Set-NetFirewallRule -Name $objBefore.Name -Enabled $objBefore.Enabled -Profile ($objBefore.Profile -split ', ') -RemoteAddress @($objBefore.RemoteAddress)
+                }
+            } catch {
+                $listRuleError.Add(('{0}: {1}' -f $objBefore.Name, $_.Exception.Message))
+                $listStep.Add(('The firewall rule {0} could not be put back.' -f $objBefore.Name))
             }
         }
         $strStart = @{ Auto = 'Automatic'; Manual = 'Manual'; Disabled = 'Disabled' }[[string]$Snapshot.Start]
@@ -127,6 +139,8 @@ $script:scriptBlockChangeWinRm = {
             $objKey.Close()
         }
         if ($Snapshot.Running) { Start-Service -Name 'WinRM' }
+        # The record stays, so a later restore can try these rules again.
+        if ($listRuleError.Count -gt 0) { throw ('Firewall rules: {0}' -f ($listRuleError -join '; ')) }
     }
     function Remove-Record {
         $objKey = $objHive.OpenSubKey($strStateKey, $true)
@@ -475,7 +489,12 @@ function Invoke-WinRmChange {
                 'RolledBack' { return & $scriptBlockEnd $false 'WinRM did not turn on. The device has its state from before this run. The action log has the reason.' }
                 'RollbackFailed' { return & $scriptBlockEnd $false 'WinRM did not turn on, and the earlier state is not fully back. The device keeps the record. Run the restore.' }
                 'NoRecord' { return & $scriptBlockEnd $false 'The device has no record of an earlier state. Nothing changed.' }
-                default { return & $scriptBlockEnd $false 'The run failed on the device. The action log has the reason.' }
+                default {
+                    if ($Operation -eq 'Restore') {
+                        return & $scriptBlockEnd $false 'The restore failed on the device. The earlier state can be partly back. The device keeps the record. The action log has the reason.'
+                    }
+                    return & $scriptBlockEnd $false 'The run failed on the device. The action log has the reason.'
+                }
             }
         } finally {
             if ($null -ne $objSession -and $objSession -is [Microsoft.Management.Infrastructure.CimSession]) {

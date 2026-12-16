@@ -128,7 +128,8 @@ Describe 'Windows of a device' {
             Mock Invoke-ActionDeviceScript { & $ScriptBlock @ArgumentList }
             Mock Start-Sleep {}
             Mock Get-CimInstance { $script:listTestWindow.ToArray() }
-            Mock Invoke-CimMethod { [pscustomobject]@{ RebootPending = $script:boolTestReboot } }
+            $script:boolTestHardReboot = $false
+            Mock Invoke-CimMethod { [pscustomobject]@{ RebootPending = $script:boolTestReboot; IsHardRebootPending = $script:boolTestHardReboot } }
             Mock New-CimInstance { $script:listTestWindow.Add([pscustomobject]$Property) }
             Mock Remove-CimInstance -RemoveParameterType 'InputObject' { $null = $script:listTestWindow.Remove($InputObject) }
         }
@@ -204,6 +205,69 @@ Describe 'Windows of a device' {
             $script:listTestWindow.Clear()
             $objResult = New-DeviceInspectorServiceWindow -ComputerName 'WS01' -Start (Get-Date).AddDays(1) -DurationMinutes 60 -Type Program -DryRun
             ($objResult.Steps -join ' ') | Should -BeLike '*no other maintenance window*'
+        }
+    }
+
+    It 'warns about a pending hard restart alone' {
+        InModuleScope DeviceInspectorCommon {
+            $script:boolTestHardReboot = $true
+            $objResult = New-DeviceInspectorServiceWindow -ComputerName 'WS01' -Start (Get-Date).AddDays(1) -DurationMinutes 60 -Type Program -DryRun
+            ($objResult.Steps -join ' ') | Should -BeLike '*restart is pending*'
+        }
+    }
+
+    It 'warns when a delete leaves no window, in a dry run and in a run' {
+        InModuleScope DeviceInspectorCommon {
+            $script:listTestWindow.RemoveAt(2)
+            foreach ($boolDry in $true, $false) {
+                $objResult = Remove-DeviceInspectorServiceWindow -ComputerName 'WS01' -AllLocal -DryRun:$boolDry
+                ($objResult.Steps -join ' ') | Should -BeLike '*No maintenance window remains*'
+            }
+        }
+    }
+
+    It 'does not warn about a delete when a window remains or only business hours go' {
+        InModuleScope DeviceInspectorCommon {
+            foreach ($strId in 'local-osd', 'local-hours') {
+                $objResult = Remove-DeviceInspectorServiceWindow -ComputerName 'WS01' -ServiceWindowId $strId -DryRun
+                ($objResult.Steps -join ' ') | Should -Not -BeLike '*No maintenance window remains*'
+            }
+            $script:listTestWindow.RemoveAt(2)
+            $objResult = Remove-DeviceInspectorServiceWindow -ComputerName 'WS01' -ServiceWindowId 'local-hours' -DryRun
+            ($objResult.Steps -join ' ') | Should -Not -BeLike '*No maintenance window remains*'
+        }
+    }
+
+    It 'warns when a restored window is open now (UTC: <Utc>, hours from now: <Hours>)' -ForEach @(
+        @{ Utc = $false; Hours = -1 }, @{ Utc = $true; Hours = -1 }, @{ Utc = $false; Hours = 48 }, @{ Utc = $true; Hours = 48 }
+    ) {
+        InModuleScope DeviceInspectorCommon -Parameters @{ Utc = $Utc; Hours = $Hours } {
+            $datetimeNow = Get-Date
+            if ($Utc) { $datetimeNow = [datetime]::UtcNow }
+            $strToken = ConvertTo-DeviceInspectorScheduleToken -Start $datetimeNow.AddHours($Hours) -DurationMinutes 180
+            if ($Utc) { $strToken = '{0:X16}' -f ([System.Convert]::ToUInt64($strToken, 16) -bor [uint64]1) }
+            $script:listTestWindow[0].Schedules = $strToken
+            $null = Remove-DeviceInspectorServiceWindow -ComputerName 'WS01' -ServiceWindowId 'local-osd'
+            $strId = (Get-DeviceInspectorServiceWindowBackup -ComputerName 'WS01').Items[0].BackupId
+            foreach ($boolDry in $true, $false) {
+                $strStep = (Restore-DeviceInspectorServiceWindow -ComputerName 'WS01' -BackupId $strId -DryRun:$boolDry).Steps -join ' '
+                if ($Hours -lt 0) { $strStep | Should -BeLike '*open now*' } else { $strStep | Should -Not -BeLike '*open now*' }
+            }
+        }
+    }
+
+    It 'keeps a UTC window at the edge of the range (local start hour <Hour>)' -ForEach @(@{ Hour = 23 }, @{ Hour = 0 }) {
+        InModuleScope DeviceInspectorCommon -Parameters @{ Hour = $Hour } {
+            # The test needs a computer whose clock differs from UTC; the lab does.
+            $datetimeLocal = New-Object -TypeName System.DateTime -ArgumentList 2027, 6, 10, $Hour, 30, 0, ([System.DateTimeKind]::Local)
+            $strToken = ConvertTo-DeviceInspectorScheduleToken -Start $datetimeLocal.ToUniversalTime() -DurationMinutes 20
+            $strToken = '{0:X16}' -f ([System.Convert]::ToUInt64($strToken, 16) -bor [uint64]1)
+            $objWindow = [pscustomobject]@{ ServiceWindowId = 'u'; Type = 1; TypeName = 'All deployments'; IsLocal = $true; Schedules = @(ConvertFrom-DeviceInspectorSchedule -ScheduleString $strToken) }
+            $arrEntry = @(Get-DeviceInspectorServiceWindowCalendar -Window $objWindow -StartDate $datetimeLocal.Date -Days 1)
+            $arrEntry.Count | Should -Be 1
+            $arrEntry[0].Start | Should -Be $datetimeLocal
+            @(Get-DeviceInspectorServiceWindowCalendar -Window $objWindow -StartDate $datetimeLocal.Date.AddDays(1) -Days 1).Count | Should -Be 0
+            @(Get-DeviceInspectorServiceWindowCalendar -Window $objWindow -StartDate $datetimeLocal.Date.AddDays(-1) -Days 1).Count | Should -Be 0
         }
     }
 

@@ -320,13 +320,20 @@ $script:scriptBlockChangeAsUser = {
     $strBody = ($UserScript -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }) -join "`n"
     $strEncoded = [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes(("& {{`n{0}`n}} '{1}'" -f $strBody, $strRequest)))
 
+    $strConsoleHost = Join-Path -Path $env:SystemRoot -ChildPath 'System32\conhost.exe'
+    $strPowerShell = Join-Path -Path $env:SystemRoot -ChildPath 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $strArgument = '--headless "{0}" -NoProfile -NonInteractive -EncodedCommand {1}' -f $strPowerShell, $strEncoded
+    # Windows limits a command line to 32767 characters, with the quoted program path.
+    if ($strConsoleHost.Length + $strArgument.Length + 3 -ge 32767) {
+        return (& $scriptBlockEnd $false 'The request is too long for one run. Select fewer applications.' @() $objUser.UserName)
+    }
+
     $boolRegistered = $false
     $objResult = $null
     $boolDone = $false
     try {
         # A headless console host opens no window, so the run does not take the focus of the user.
-        $strPowerShell = Join-Path -Path $env:SystemRoot -ChildPath 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $objAction = New-ScheduledTaskAction -Execute (Join-Path -Path $env:SystemRoot -ChildPath 'System32\conhost.exe') -Argument ('--headless "{0}" -NoProfile -NonInteractive -EncodedCommand {1}' -f $strPowerShell, $strEncoded)
+        $objAction = New-ScheduledTaskAction -Execute $strConsoleHost -Argument $strArgument
         $objPrincipal = New-ScheduledTaskPrincipal -UserId $objUser.UserName -LogonType Interactive -RunLevel Limited
         # The trigger is in the past, so it never fires. Its end lets the task delete itself.
         $objTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(-1)
@@ -440,7 +447,9 @@ function Get-DeviceInspectorUserApplication {
     # one-time scheduled task that the function removes again. The client has no policy
     # for an available application of a user until the application is requested, so
     # the list holds required applications and applications that were requested
-    # before. Invoke-DeviceInspectorUserApplicationRequest brings a new one.
+    # before. Invoke-DeviceInspectorUserApplicationRequest brings a new one. The
+    # result comes from the session of the user, so a program of that user can change
+    # it. It is not proof of the state of the device.
     #
     # .PARAMETER ComputerName
     # The device name.
@@ -511,9 +520,13 @@ function Get-DeviceInspectorUserApplication {
         }
         foreach ($objItem in $arrItem) {
             $strErrorText = ''
-            # The error text comes from the computer that runs the tool.
-            if ([long]$objItem.ErrorCode -ne 0 -and (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue)) {
-                $intCode = [System.BitConverter]::ToInt32([System.BitConverter]::GetBytes([uint32][long]$objItem.ErrorCode), 0)
+            # The error text comes from the computer that runs the tool. The code comes
+            # from the session of the user, so it can be any text.
+            $longCode = [long]0
+            $objCode = $objItem.PSObject.Properties['ErrorCode']
+            if ($null -ne $objCode -and [long]::TryParse([string]$objCode.Value, [ref]$longCode) -and $longCode -ne 0 -and (Get-Command -Name Get-SuiteErrorText -ErrorAction SilentlyContinue)) {
+                # The low 32 bits, as a signed number.
+                $intCode = [System.BitConverter]::ToInt32([System.BitConverter]::GetBytes($longCode), 0)
                 $strErrorText = ([string](Get-SuiteErrorText -Code $intCode)).Trim()
             }
             $objItem | Add-Member -NotePropertyName 'ErrorText' -NotePropertyValue $strErrorText -Force
@@ -541,7 +554,9 @@ function Invoke-DeviceInspectorUserApplicationAction {
     # Runs on the device over WinRM, in the session of the signed-in user. It refuses
     # when that user is not signed in. The client must allow the action (AllowedActions;
     # for Cancel, a pending job). No restart is forced. The run waits for the outcome.
-    # With DryRun it calls no method.
+    # With DryRun it calls no method. The outcome comes from the session of the user,
+    # so a program of that user can change it. It is not proof of the state of the
+    # device.
     #
     # .PARAMETER ComputerName
     # The device name.
@@ -550,7 +565,8 @@ function Invoke-DeviceInspectorUserApplicationAction {
     # Install, Uninstall, Repair or Cancel.
     #
     # .PARAMETER ApplicationId
-    # The Id values, from Get-DeviceInspectorUserApplication.
+    # The Id values, from Get-DeviceInspectorUserApplication. 10 at most, because the
+    # request travels on the command line of the task.
     #
     # .PARAMETER UserName
     # DOMAIN\user. Needed only when more than one user is signed in.
@@ -592,7 +608,7 @@ function Invoke-DeviceInspectorUserApplicationAction {
         [string]$Operation,
 
         [Parameter(Mandatory = $true)]
-        [ValidateCount(1, 20)]
+        [ValidateCount(1, 10)]
         [ValidatePattern('^[A-Za-z0-9_./-]{1,200}\z')]
         [string[]]$ApplicationId,
 
@@ -642,7 +658,9 @@ function Invoke-DeviceInspectorUserApplicationRequest {
     # Deny takes the request back. The application then leaves the list of the client
     # and stays installed, unless the site has the optional feature "Approve
     # application requests for users per device". Deny therefore refuses while the
-    # application is installed. Uninstall it first. With DryRun it changes nothing.
+    # application is installed. Uninstall it first. That check reads the list from the
+    # session of the user, which a program of that user can change, so it guards
+    # against a mistake and not against the user. With DryRun it changes nothing.
     #
     # .PARAMETER ComputerName
     # The device name.
