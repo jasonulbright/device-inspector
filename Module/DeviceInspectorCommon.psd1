@@ -68,6 +68,52 @@
         'Get-DeviceInspectorApplicationLabel'
         'Test-DeviceInspectorProcessOwner'
         'Test-DeviceInspectorExitNeeded'
+
+        # Services
+        'Get-DeviceInspectorService'
+        'Select-DeviceInspectorService'
+        'ConvertTo-DeviceInspectorServiceJson'
+        'Get-DeviceInspectorServiceWarning'
+        'Invoke-DeviceInspectorServiceAction'
+        'Invoke-DeviceInspectorServiceStartTypeChange'
+
+        # Client actions
+        'Get-DeviceInspectorClientAction'
+        'Invoke-DeviceInspectorClientAction'
+        'Get-DeviceInspectorClientActionHistory'
+
+        # Processes
+        'Get-DeviceInspectorProcessList'
+        'Select-DeviceInspectorProcess'
+        'ConvertTo-DeviceInspectorProcessJson'
+        'Invoke-DeviceInspectorProcessStop'
+        'Invoke-DeviceInspectorProcessStart'
+
+        # Compliance baselines
+        'Get-DeviceInspectorBaselineList'
+        'Select-DeviceInspectorBaseline'
+        'ConvertFrom-DeviceInspectorComplianceReport'
+        'ConvertTo-DeviceInspectorBaselineJson'
+        'Invoke-DeviceInspectorBaselineEvaluation'
+
+        # Device facts and client agent settings
+        'Get-DeviceInspectorHardwareFact'
+        'Get-DeviceInspectorClientEvent'
+        'Get-DeviceInspectorAgentSetting'
+        'Set-DeviceInspectorAgentSetting'
+        'Get-DeviceInspectorPowerSetting'
+        'Get-DeviceInspectorCollectionVariable'
+
+        # Packages, programs and application deployments
+        'Get-DeviceInspectorDeployedApplication'
+        'Get-DeviceInspectorDeployedProgram'
+        'Get-DeviceInspectorInstalledProductDetail'
+        'Select-DeviceInspectorDeployment'
+        'Get-DeviceInspectorDeploymentLogName'
+        'Invoke-DeviceInspectorDeploymentAction'
+        'Invoke-DeviceInspectorProgramRerun'
+        'Set-DeviceInspectorDeploymentPolicyValue'
+        'Invoke-DeviceInspectorApplicationEvaluation'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()

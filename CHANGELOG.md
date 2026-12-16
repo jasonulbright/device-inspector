@@ -9,6 +9,12 @@ All notable changes to Device Inspector are documented in this file.
 - Logs panel: list the client logs of the inspected device and read the last lines of one log, with the type, the component and the text of each error code. It reads only.
 - Cache panel: list the content in the client cache of the inspected device, with the cache location and size.
 - Delete from Cache, behind Enable Actions: delete one cache item through the client, never forced. Content that persists in the cache or is in use is not deleted.
+- Module functions without pages for Windows services: list them, start, stop, restart and set the start type, with a dry run.
+- Module functions for client actions: policy, inventory, software update cycles, policy reset, restarts, gpupdate for the computer and client repair, with a dry run and the action history of a device.
+- Module functions for processes: list, stop and start, with a dry run. A critical Windows process is not stopped.
+- Module functions for compliance baselines: list, read the report and start an evaluation.
+- Module functions for device data: the hardware of the device, client events, power settings, collection variable names, and read and change of client agent settings.
+- Module functions for deployments: list the deployed applications and programs, install, uninstall, repair or cancel an application, run a program again and start an application evaluation.
 
 ## [2026.12.14.0028] - 2026-12-14
 
