@@ -228,8 +228,8 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
     }
 
-    It 'has a title and a subtitle for each of the twenty-two views' {
-        @($script:ViewMeta.Keys).Count | Should -Be 22
+    It 'has a title and a subtitle for each of the twenty-nine views' {
+        @($script:ViewMeta.Keys).Count | Should -Be 29
         foreach ($k in $script:ViewMeta.Keys) {
             $script:ViewMeta[$k].Title | Should -Not -BeNullOrEmpty
             $script:ViewMeta[$k].Subtitle | Should -Not -BeNullOrEmpty
