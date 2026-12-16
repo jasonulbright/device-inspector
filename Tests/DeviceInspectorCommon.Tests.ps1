@@ -1193,7 +1193,15 @@ Describe 'Module surface' {
                 'Get-DeviceInspectorPolicyBody',
                 'Get-DeviceInspectorDefenderStatus', 'Start-DeviceInspectorDefenderScan', 'Set-DeviceInspectorDefenderRealTimeProtection', 'Get-DeviceInspectorRuckZuckCatalog',
                 'Select-DeviceInspectorRuckZuckPackage', 'Get-DeviceInspectorRuckZuckCategory', 'Open-DeviceInspectorRuckZuckProductPage', 'Get-DeviceInspectorUpdateState',
-                'Install-DeviceInspectorUpdate'
+                'Install-DeviceInspectorUpdate',
+                'ConvertTo-DeviceInspectorStartOption', 'Get-DeviceInspectorUsageText', 'Resolve-DeviceInspectorUserName', 'Get-DeviceInspectorConnectionWarning',
+                'Get-DeviceInspectorWindowTitle', 'Test-DeviceInspectorPing', 'Get-DeviceInspectorSettingDefault', 'Set-DeviceInspectorSetting',
+                'Add-DeviceInspectorRecentDevice', 'Set-DeviceInspectorPinnedPage', 'Select-DeviceInspectorPage', 'Resolve-DeviceInspectorTheme',
+                'Get-DeviceInspectorScriptTrust', 'Get-DeviceInspectorSignerCertificate', 'Resolve-DeviceInspectorSiteSetting', 'Set-DeviceInspectorSiteSetting',
+                'Get-DeviceInspectorFirstRunState', 'Complete-DeviceInspectorFirstRun', 'Remove-DeviceInspectorOldLog', 'Get-DeviceInspectorSettingFileProblem',
+                'Set-DeviceInspectorConnectionOption', 'Get-DeviceInspectorConnectionProbe', 'Get-DeviceInspectorDossier', 'Connect-DeviceInspectorShare',
+                'Disconnect-DeviceInspectorShare', 'Open-DeviceInspectorProjectPage', 'Get-DeviceInspectorAbout', 'Get-DeviceInspectorPrerequisite',
+                'Get-DeviceInspectorConsoleFolder', 'Register-DeviceInspectorConsoleExtension', 'Unregister-DeviceInspectorConsoleExtension'
             ) | Sort-Object)
     }
 
