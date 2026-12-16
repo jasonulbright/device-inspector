@@ -72,7 +72,7 @@ BeforeAll {
             if ($global:DiFail) { throw 'secret text of the exception' }
             [pscustomobject]@{ Name = 'MachineLaunchRestriction'; Sddl = 'O:BAG:BAD:(A;;CC;;;WD)'; Succeeded = $true; Note = '' }
         }
-        function Get-DeviceInspectorClientSetupDefault { param($ComputerName) [pscustomobject]@{ ManagementPoint = 'cm01.contoso.com'; SiteCode = 'MCM'; ClientVersion = '5'; ClientService = $true; CacheSizeMB = 5120; UsePkiCert = $false; SetupRunning = $false; SetupFile = $true } }
+        function Get-DeviceInspectorClientSetupDefault { param($ComputerName) [pscustomobject]@{ ManagementPoint = 'cm01.contoso.com'; SiteCode = 'MCM'; ClientVersion = '5'; ClientService = $true; CacheSizeMB = 5120; UsePkiCert = $false; Property = $null; SetupRunning = $false; SetupFile = $true } }
         function Find-DeviceInspectorDevice {
             param($SearchText, $SiteServer, $SiteCode)
             [pscustomobject]@{ Status = 'Found'; Message = ''; MatchedBy = 'Name'; Candidate = @([pscustomobject]@{ Name = 'WS07'; ResourceId = 16777230; Domain = 'CONTOSO' })
