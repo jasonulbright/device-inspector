@@ -140,6 +140,13 @@ $btnViewProcesses = $window.FindName('btnViewProcesses')
 $btnViewBaselines = $window.FindName('btnViewBaselines')
 $btnViewFacts = $window.FindName('btnViewFacts')
 $btnViewDeployments = $window.FindName('btnViewDeployments')
+$btnViewRemote = $window.FindName('btnViewRemote')
+$btnViewUserApps = $window.FindName('btnViewUserApps')
+$btnViewHistory = $window.FindName('btnViewHistory')
+$btnViewClientUpdates = $window.FindName('btnViewClientUpdates')
+$btnViewWindows = $window.FindName('btnViewWindows')
+$btnViewMessages = $window.FindName('btnViewMessages')
+$btnViewWmi = $window.FindName('btnViewWmi')
 $btnOptions         = $window.FindName('btnOptions')
 
 $txtModuleTitle    = $window.FindName('txtModuleTitle')
@@ -172,6 +179,13 @@ $viewProcesses = $window.FindName('viewProcesses')
 $viewBaselines = $window.FindName('viewBaselines')
 $viewFacts = $window.FindName('viewFacts')
 $viewDeployments = $window.FindName('viewDeployments')
+$viewRemote = $window.FindName('viewRemote')
+$viewUserApps = $window.FindName('viewUserApps')
+$viewHistory = $window.FindName('viewHistory')
+$viewClientUpdates = $window.FindName('viewClientUpdates')
+$viewWindows = $window.FindName('viewWindows')
+$viewMessages = $window.FindName('viewMessages')
+$viewWmi = $window.FindName('viewWmi')
 
 $txtSummary      = $window.FindName('txtSummary')
 $btnPolicyUpdate = $window.FindName('btnPolicyUpdate')
@@ -294,6 +308,13 @@ $script:ViewButtons = @(
     @{ Name = 'Baselines'; Button = $btnViewBaselines }
     @{ Name = 'Device Details'; Button = $btnViewFacts }
     @{ Name = 'Deployments'; Button = $btnViewDeployments }
+    @{ Name = 'Remote Access'; Button = $btnViewRemote }
+    @{ Name = 'User Applications'; Button = $btnViewUserApps }
+    @{ Name = 'Execution History'; Button = $btnViewHistory }
+    @{ Name = 'Software Updates'; Button = $btnViewClientUpdates }
+    @{ Name = 'Service Windows'; Button = $btnViewWindows }
+    @{ Name = 'Status Messages'; Button = $btnViewMessages }
+    @{ Name = 'WMI Browser'; Button = $btnViewWmi }
 )
 $script:ActiveView = 'Device'
 
@@ -398,8 +419,13 @@ function Test-DeviceActionReady {
     return [string]::IsNullOrEmpty((Get-DeviceInspectorActionBlock -Inspection $script:Inspection -ActionsEnabled $script:ActionsEnabled -Busy $script:IsBusy -Kind Device -Run @($script:RunList) -ComputerName (Get-ActionTargetName) -ResourceId (Get-ActionTargetResourceId)))
 }
 
+# An action that needs no answer of the device over WinRM.
+function Test-ConnectActionReady {
+    return [string]::IsNullOrEmpty((Get-ActionBlockText -Kind Connect))
+}
+
 function Get-ActionBlockText {
-    param([Parameter(Mandatory)][ValidateSet('Device', 'Site')][string]$Kind)
+    param([Parameter(Mandatory)][ValidateSet('Device', 'Site', 'Connect')][string]$Kind)
     return [string](Get-DeviceInspectorActionBlock -Inspection $script:Inspection -ActionsEnabled $script:ActionsEnabled -Busy $script:IsBusy -Kind $Kind -Run @($script:RunList) -ComputerName (Get-ActionTargetName) -ResourceId (Get-ActionTargetResourceId))
 }
 
@@ -484,9 +510,16 @@ $script:ViewMeta = @{
     'Baselines'    = @{ Title = 'Compliance Baselines'; Subtitle = 'Compliance baselines of the client and the configuration items in their reports.' }
     'Device Details' = @{ Title = 'Device Details'; Subtitle = 'Hardware, client events, client agent settings, power settings and collection variables of the device.' }
     'Deployments'  = @{ Title = 'Deployments';  Subtitle = 'Application, package and task sequence deployments of the client, and details of the installed software.' }
+    'Remote Access' = @{ Title = 'Remote Access'; Subtitle = 'WinRM, Remote Control and a remote PowerShell console. Each change needs Enable Actions.' }
+    'User Applications' = @{ Title = 'User Applications'; Subtitle = 'Applications that the signed-in user can use, and application requests of that user.' }
+    'Execution History' = @{ Title = 'Execution History'; Subtitle = 'The execution history of the client. A delete saves a copy that you can restore.' }
+    'Software Updates' = @{ Title = 'Software Updates'; Subtitle = 'The software updates of the client on the device and their scan status.' }
+    'Service Windows' = @{ Title = 'Service Windows'; Subtitle = 'The service windows of the client, their open times and local windows.' }
+    'Status Messages' = @{ Title = 'Status Messages'; Subtitle = 'The status messages that the site holds for the device.' }
+    'WMI Browser' = @{ Title = 'WMI Browser'; Subtitle = 'Classes, instances and named queries of WMI on the device. The page only reads.' }
 }
 function Set-ActiveView {
-    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments')][string]$View)
+    param([Parameter(Mandatory)][ValidateSet('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Software Updates', 'Service Windows', 'Status Messages', 'WMI Browser')][string]$View)
     $script:ActiveView = $View
     $vis = [System.Windows.Visibility]::Visible
     $hid = [System.Windows.Visibility]::Collapsed
@@ -505,6 +538,13 @@ function Set-ActiveView {
     $viewBaselines.Visibility = if ($View -eq 'Baselines') { $vis } else { $hid }
     $viewFacts.Visibility = if ($View -eq 'Device Details') { $vis } else { $hid }
     $viewDeployments.Visibility = if ($View -eq 'Deployments') { $vis } else { $hid }
+    $viewRemote.Visibility = if ($View -eq 'Remote Access') { $vis } else { $hid }
+    $viewUserApps.Visibility = if ($View -eq 'User Applications') { $vis } else { $hid }
+    $viewHistory.Visibility = if ($View -eq 'Execution History') { $vis } else { $hid }
+    $viewClientUpdates.Visibility = if ($View -eq 'Software Updates') { $vis } else { $hid }
+    $viewWindows.Visibility = if ($View -eq 'Service Windows') { $vis } else { $hid }
+    $viewMessages.Visibility = if ($View -eq 'Status Messages') { $vis } else { $hid }
+    $viewWmi.Visibility = if ($View -eq 'WMI Browser') { $vis } else { $hid }
     $meta = $script:ViewMeta[$View]
     if ($meta) {
         $txtModuleTitle.Text    = $meta.Title
@@ -1927,7 +1967,9 @@ function Invoke-DeviceAction {
         [scriptblock]$AfterRun,
         [hashtable]$Context = @{},
         [string[]]$Detail = @(),
-        [switch]$SiteAction
+        [switch]$SiteAction,
+        # For an action that needs no answer of the device over WinRM, such as turning WinRM on.
+        [switch]$NoWinRm
     )
     if ($SiteAction) {
         if (-not (Test-SiteActionReady)) {
@@ -1935,11 +1977,17 @@ function Invoke-DeviceAction {
             return
         }
         $Parameters = @{ SiteServer = [string]$script:Inspection.SiteServer; SiteCode = [string]$script:Inspection.SiteCode } + $Parameters
-    } elseif (-not (Test-DeviceActionReady)) {
-        $why = Get-ActionBlockText -Kind Device
+    } elseif ($NoWinRm -and -not (Test-ConnectActionReady)) {
+        $why = Get-ActionBlockText -Kind Connect
         Add-LogLine ('{0}: {1}' -f $Name, $why)
-        if (Get-DeviceInspectorRunBlock -Run @($script:RunList) -ComputerName (Get-ActionTargetName) -ResourceId (Get-ActionTargetResourceId)) { [void](Show-ThemedMessage -Owner $window -Title 'Action' -Message $why -Icon Warn) }
         return
+    } elseif (-not $NoWinRm) {
+        if (-not (Test-DeviceActionReady)) {
+            $why = Get-ActionBlockText -Kind Device
+            Add-LogLine ('{0}: {1}' -f $Name, $why)
+            if (Get-DeviceInspectorRunBlock -Run @($script:RunList) -ComputerName (Get-ActionTargetName) -ResourceId (Get-ActionTargetResourceId)) { [void](Show-ThemedMessage -Owner $window -Title 'Action' -Message $why -Icon Warn) }
+            return
+        }
     }
     $device = [string]$script:Inspection.ComputerName
     $choice = Show-ActionConfirmDialog -Title $Name -Message $Message -Devices @($device)
@@ -2455,6 +2503,7 @@ $gridDeviceList.Add_SelectionChanged({ Update-ControlState })
 
 # === Pages of services, health, client actions, processes, baselines, device facts and deployments ===
 . (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.Pages.ps1')
+. (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.ToolPages.ps1')
 
 # === Log file ===
 $btnOpenLog.Add_Click({
@@ -2521,7 +2570,7 @@ $window.Add_Loaded({
     if (-not (Test-Path -LiteralPath $global:WindowStatePath)) { $window.WindowState = [System.Windows.WindowState]::Maximized }
     Restore-WindowState -Window $window -Path $global:WindowStatePath -OnStateLoaded {
         param($s)
-        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments')) { Set-ActiveView -View ([string]$s.ActiveView) }
+        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Software Updates', 'Service Windows', 'Status Messages', 'WMI Browser')) { Set-ActiveView -View ([string]$s.ActiveView) }
     }
     $isDark = [bool]$global:Prefs['DarkMode']
     if (-not $isDark) { [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($window, 'Light.Blue') }

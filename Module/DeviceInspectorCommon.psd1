@@ -34,6 +34,9 @@
         'ConvertTo-DeviceInspectorApplicationDetailText'
         'ConvertTo-DeviceInspectorProductDetailText'
         'Get-DeviceInspectorApplicationActionBlock'
+        'ConvertTo-DeviceInspectorRemoteRow'
+        'ConvertTo-DeviceInspectorResourceRow'
+        'ConvertTo-DeviceInspectorFieldText'
 
         # Window support
         'Test-DeviceInspectorInput'

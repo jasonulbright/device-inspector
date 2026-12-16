@@ -29,7 +29,7 @@ None.
 
 For a plain extract of the zip (no `suite-manifest.json`), the window makes no call to GitHub. The tool sends no user data and no telemetry.
 
-Some functions that have no page in the window make other calls when you call them from PowerShell. For example, `Get-DeviceInspectorRuckZuckCatalog` connects to `ruckzuck.tools`, `Get-DeviceInspectorUpdateState` connects to `api.github.com`, `Get-DeviceInspectorPolicyBody` connects to the management point, and `Get-DeviceInspectorWinRmState` connects to a device over DCOM. See [Module functions](module-functions.md).
+Some functions that have no page in the window make other calls when you call them from PowerShell. For example, `Get-DeviceInspectorRuckZuckCatalog` connects to `ruckzuck.tools`, `Get-DeviceInspectorUpdateState` connects to `api.github.com`, and `Get-DeviceInspectorPolicyBody` connects to the management point. The Remote Access page reads the WinRM state of a device over DCOM. See [Module functions](module-functions.md).
 
 ## Steps
 
