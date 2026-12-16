@@ -40,7 +40,23 @@ BeforeAll {
         'menuSettingCopy', 'menuPowerCopy', 'menuVariableCopy', 'menuAppInstall', 'menuAppUninstall', 'menuAppRepair',
         'menuAppCancel', 'menuAppCopy', 'menuAppLogs', 'menuProgramRerun', 'menuProgramPolicy', 'menuProgramCopy',
         'menuProgramLogs', 'menuProductCopy', 'cboChoice', 'txtValue', 'chkOption', 'btnValueOk',
-        'btnValueCancel'
+        'btnValueCancel',
+        'btnViewUserApps', 'btnViewHistory', 'btnViewClientUpdates', 'btnViewWindows', 'btnViewRemote', 'btnViewMessages', 'btnViewWmi',
+        'btnGpResult', 'gridResource', 'menuResourceCopy', 'btnRemoteRead', 'btnWinRmOn', 'btnWinRmRestore', 'btnRemoteControl',
+        'btnRemoteConsole', 'gridRemote', 'menuRemoteCopy', 'btnUserAppsRefresh', 'btnUserAppsApprove', 'cboUserAppUser', 'gridUserApps', 'menuUserInstall',
+        'menuUserUninstall', 'menuUserRepair', 'menuUserCancel', 'menuUserDeny', 'menuUserCopy', 'splitUserApps',
+        'txtUserAppsDetail', 'btnHistoryList', 'cboHistoryShow', 'txtHistoryFilter', 'btnHistoryUsers', 'btnHistoryDelete', 'btnHistoryRestore',
+        'gridHistory', 'menuHistoryDelete', 'menuHistoryCopy', 'gridHistoryBackups', 'menuBackupRestore', 'menuBackupCopy', 'splitHistory',
+        'txtHistoryDetail', 'btnClientUpdatesList', 'cboClientUpdatesShow', 'txtClientUpdatesFilter', 'chkRequiredOnly', 'chkMissingOnly', 'chkHideDuplicates',
+        'btnUpdateSelected', 'btnUpdateRequired', 'btnUpdateMandatory', 'gridClientUpdates', 'menuUpdInstall', 'menuUpdCopy', 'menuUpdLogs',
+        'menuUpdLogUpdatesDeployment', 'menuUpdLogUpdatesHandler', 'menuUpdLogWUAHandler', 'menuUpdLogScanAgent', 'gridUpdateStatus', 'menuStatusCopy', 'splitClientUpdates',
+        'txtClientUpdatesDetail', 'btnWindowsList', 'cboWindowsShow', 'cboCalendarDays', 'chkHideBusinessHours', 'btnWindowsDelete', 'btnWindowsRestore',
+        'txtWindowStart', 'txtWindowMinutes', 'cboWindowType', 'btnWindowCreate', 'gridWindows', 'menuWindowDelete', 'menuWindowDeleteAll',
+        'menuWindowCopy', 'gridWindowCalendar', 'menuCalendarCopy', 'gridWindowBackups', 'menuWindowRestore', 'menuWindowBackupCopy', 'btnMessagesList',
+        'cboMessageHours', 'cboMessageSeverity', 'txtMessageComponent', 'chkExactMachine', 'btnMessageText', 'gridMessages', 'menuMessageCopy',
+        'splitMessages', 'txtMessageDetail', 'cboWmiNamespace', 'btnWmiClasses', 'txtWmiClassFilter', 'cboWmiMaximum', 'btnWmiInstances',
+        'cboWmiQuery', 'btnWmiQuery', 'gridWmiClasses', 'gridWmiInstances', 'menuWmiPath', 'menuWmiSnippet', 'menuWmiCopy',
+        'menuWmiReread', 'splitWmi', 'gridWmiProperties', 'menuWmiPropertyCopy', 'txtWmiText'
     )
 
     # Every XAML document of the app: MainWindow.xaml and the XAML here-strings of the start script.

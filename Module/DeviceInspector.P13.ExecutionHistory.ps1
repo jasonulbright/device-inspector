@@ -479,7 +479,8 @@ function Select-DeviceInspectorExecutionHistory {
     # Keeps the history rows that match a filter text.
     #
     # .DESCRIPTION
-    # A row matches when the text is part of its package ID, program ID, user or SID.
+    # A row matches when the text is part of its package ID, program ID, user, user name
+    # (UserText, when the row has it) or SID.
     # The match ignores case, and wildcard characters are plain text. An empty filter
     # keeps every row.
     #
@@ -521,7 +522,10 @@ function Select-DeviceInspectorExecutionHistory {
                 $objItem
                 continue
             }
-            foreach ($strValue in @($objItem.PackageId, $objItem.ProgramId, $objItem.User, $objItem.Context)) {
+            # The window adds the resolved user name as UserText.
+            $objName = $objItem.PSObject.Properties['UserText']
+            $strName = $(if ($null -ne $objName) { [string]$objName.Value } else { '' })
+            foreach ($strValue in @($objItem.PackageId, $objItem.ProgramId, $objItem.User, $strName, $objItem.Context)) {
                 if (([string]$strValue).IndexOf($strFilter, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
                     $objItem
                     break

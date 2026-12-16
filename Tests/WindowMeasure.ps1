@@ -145,7 +145,11 @@ $script:MeasureFunctions = {
                 # A control that a scroll bar brings into view (the sidebar in a low window) is not lost.
                 $scrolls = $false
                 for ($a = [System.Windows.Media.VisualTreeHelper]::GetParent($e); $a -and -not $scrolls; $a = [System.Windows.Media.VisualTreeHelper]::GetParent($a)) {
-                    $scrolls = $a -is [System.Windows.Controls.ScrollViewer] -and $a.ComputedVerticalScrollBarVisibility -eq 'Visible' -and $p.X -ge -1 -and ($p.X + $e.ActualWidth) -le ($content.ActualWidth + 1)
+                    if ($a -isnot [System.Windows.Controls.ScrollViewer] -or $a.ComputedVerticalScrollBarVisibility -ne 'Visible') { continue }
+                    # The scroll area itself must be inside the window, or what it scrolls is lost all the same.
+                    $s = $a.TransformToAncestor($Window).Transform([System.Windows.Point]::new(0, 0))
+                    $inside = $s.X -ge -1 -and $s.Y -ge -1 -and ($s.X + $a.ActualWidth) -le ($content.ActualWidth + 1) -and ($s.Y + $a.ActualHeight) -le ($content.ActualHeight + 1)
+                    $scrolls = $inside -and $p.X -ge -1 -and ($p.X + $e.ActualWidth) -le ($content.ActualWidth + 1)
                 }
                 if ($scrolls) { continue }
                 $rows += [PSCustomObject]@{ Name = $e.Name; X = [math]::Round($p.X); Y = [math]::Round($p.Y); W = [math]::Round($e.ActualWidth); H = [math]::Round($e.ActualHeight); ContentW = [math]::Round($content.ActualWidth); ContentH = [math]::Round($content.ActualHeight) }

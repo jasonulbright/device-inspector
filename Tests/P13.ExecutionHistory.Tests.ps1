@@ -222,6 +222,9 @@ Describe 'Filter, JSON and account names' {
                 [pscustomobject]@{ PackageId = 'XYZ00002'; ProgramId = 'Run'; User = 'CONTOSO\user1'; Context = 'S-1-5-21-1' }
             )
             @(Select-DeviceInspectorExecutionHistory -Item $arrRow -Filter 'user1').Count | Should -Be 1
+            # A row of the window shows the SID as a resolved user name.
+            $objNamed = [pscustomobject]@{ PackageId = 'XYZ00003'; ProgramId = 'Run'; User = 'S-1-5-21-2'; UserText = 'CONTOSO\user2'; Context = 'S-1-5-21-2' }
+            @(Select-DeviceInspectorExecutionHistory -Item $objNamed -Filter 'user2').Count | Should -Be 1
             @(Select-DeviceInspectorExecutionHistory -Item $arrRow -Filter 'xyz').Count | Should -Be 2
             @(Select-DeviceInspectorExecutionHistory -Item $arrRow -Filter '*').Count | Should -Be 0
             @(Select-DeviceInspectorExecutionHistory -Item $arrRow).Count | Should -Be 2

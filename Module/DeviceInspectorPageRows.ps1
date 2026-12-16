@@ -519,3 +519,163 @@ function Get-DeviceInspectorApplicationActionBlock {
         ''
     }
 }
+
+function ConvertTo-DeviceInspectorRemoteRow {
+    # .SYNOPSIS
+    # Turns the WinRM state and the Remote Control state into Area, Name and Value rows.
+    #
+    # .PARAMETER WinRm
+    # The object of Get-DeviceInspectorWinRmState, or $null.
+    #
+    # .PARAMETER Control
+    # The object of Get-DeviceInspectorRemoteControlStatus, or $null.
+    #
+    # .PARAMETER LastLaunch
+    # The object of Get-DeviceInspectorRemoteControlLastLaunch, or $null.
+    #
+    # .EXAMPLE
+    # $arrRow = @(ConvertTo-DeviceInspectorRemoteRow -WinRm $objState -Control $objStatus)
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [pscustomobject] Area, Name, Value.
+    #
+    # .NOTES
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261216.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([pscustomobject])]
+    param (
+        [Parameter(Mandatory = $false)][AllowNull()][object]$WinRm,
+        [Parameter(Mandatory = $false)][AllowNull()][object]$Control,
+        [Parameter(Mandatory = $false)][AllowNull()][object]$LastLaunch
+    )
+
+    process {
+        $scriptBlockRow = {
+            param([string]$strArea, [string]$strName, $objValue)
+            $strValue = 'Not known'
+            if ($objValue -is [bool]) {
+                $strValue = $(if ($objValue) { 'Yes' } else { 'No' })
+            } elseif ($null -ne $objValue -and [string]$objValue -ne '') {
+                $strValue = @($objValue) -join ', '
+            }
+            [pscustomobject]@{ Area = $strArea; Name = $strName; Value = $strValue }
+        }
+        if ($null -ne $WinRm) {
+            & $scriptBlockRow 'WinRM' 'Answers This Computer' $WinRm.Answers
+            if ($WinRm.Succeeded) {
+                & $scriptBlockRow 'WinRM' 'Service State' $WinRm.ServiceState
+                & $scriptBlockRow 'WinRM' 'Start Type' $WinRm.ServiceStartMode
+                & $scriptBlockRow 'WinRM' 'Listeners' $(if (@($WinRm.Listeners).Count) { @($WinRm.Listeners) -join ', ' } else { 'None' })
+                & $scriptBlockRow 'WinRM' 'Firewall Rules' $(if (@($WinRm.FirewallRules).Count) { @($WinRm.FirewallRules) -join ', ' } else { 'None' })
+                & $scriptBlockRow 'WinRM' 'Group Policy Refuses WinRM' $WinRm.PolicyRefuses
+                & $scriptBlockRow 'WinRM' 'Record of an Earlier State' $WinRm.HasRecord
+            } else {
+                & $scriptBlockRow 'WinRM' 'Read over DCOM' 'Failed. The log file has the reason.'
+            }
+        }
+        if ($null -ne $Control) {
+            & $scriptBlockRow 'Remote Control' 'Can Start' $Control.CanLaunch
+            if ($Control.BlockReason) { & $scriptBlockRow 'Remote Control' 'Reason' $Control.BlockReason }
+            & $scriptBlockRow 'Remote Control' 'Turned On in Client Settings' $Control.Enabled
+            & $scriptBlockRow 'Remote Control' 'Access Level' $(switch ([string]$Control.AccessLevel) { '0' { 'No Access' } '1' { 'View Only' } '2' { 'Full Control' } default { $Control.AccessLevel } })
+            & $scriptBlockRow 'Remote Control' 'Service State' $Control.ServiceState
+            & $scriptBlockRow 'Remote Control' 'User Signed In' $Control.UserSignedIn
+            & $scriptBlockRow 'Remote Control' 'Consent' $Control.Consent
+            foreach ($strNote in @($Control.Notes)) { & $scriptBlockRow 'Remote Control' 'Note' $strNote }
+        }
+        if ($null -ne $LastLaunch) {
+            & $scriptBlockRow 'Remote Control' 'Last Start (UTC)' ('{0} by {1}: {2}' -f $LastLaunch.StartedAt, $LastLaunch.Account, $LastLaunch.Summary)
+        }
+    }
+}
+
+function ConvertTo-DeviceInspectorResourceRow {
+    # .SYNOPSIS
+    # Turns the resource records of the site into Resource ID, Name and Value rows.
+    #
+    # .PARAMETER Record
+    # The object of Get-DeviceInspectorResourceRecord.
+    #
+    # .EXAMPLE
+    # $arrRow = @(ConvertTo-DeviceInspectorResourceRow -Record $objRecord)
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [pscustomobject] ResourceId, Name, Value.
+    #
+    # .NOTES
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261216.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([pscustomobject])]
+    param ([Parameter(Mandatory = $true)][object]$Record)
+
+    process {
+        $orderedLabel = [ordered]@{
+            Name = 'Name'; SiteCode = 'Site Code'; Domain = 'Domain'; ClientType = 'Client Type'; AgentName = 'Agent Name'; AgentVersion = 'Agent Version'
+            Active = 'Active'; Approved = 'Approved'; LastCheckIn = 'Last Check-In'; LastClientCheck = 'Last Client Check'; LastPolicyRequest = 'Last Policy Request'
+        }
+        foreach ($objItem in @($Record.Items | Where-Object { $null -ne $_ })) {
+            foreach ($strName in $orderedLabel.Keys) {
+                $objProperty = $objItem.PSObject.Properties[$strName]
+                if ($null -eq $objProperty) { continue }
+                $objValue = $objProperty.Value
+                $strValue = $(if ($objValue -is [bool]) { if ($objValue) { 'Yes' } else { 'No' } } else { @($objValue) -join ', ' })
+                [pscustomobject]@{ ResourceId = $objItem.ResourceId; Name = $orderedLabel[$strName]; Value = $strValue }
+            }
+        }
+    }
+}
+
+function ConvertTo-DeviceInspectorFieldText {
+    # .SYNOPSIS
+    # Writes the named values of one row as lines of the form Label: value.
+    #
+    # .DESCRIPTION
+    # A value that is empty, or a property that the row does not have, gives no line.
+    #
+    # .PARAMETER Row
+    # The row.
+    #
+    # .PARAMETER Field
+    # An ordered table of label to property name.
+    #
+    # .EXAMPLE
+    # ConvertTo-DeviceInspectorFieldText -Row $objRow -Field ([ordered]@{ 'Package ID' = 'PackageId' })
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [string]
+    #
+    # .NOTES
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261216.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $true)][object]$Row,
+        [Parameter(Mandatory = $true)][System.Collections.IDictionary]$Field
+    )
+
+    process {
+        $arrLine = @(foreach ($strLabel in $Field.Keys) {
+                $objProperty = $Row.PSObject.Properties[[string]$Field[$strLabel]]
+                if ($null -eq $objProperty) { continue }
+                $objValue = $objProperty.Value
+                $strValue = $(if ($objValue -is [bool]) { if ($objValue) { 'Yes' } else { 'No' } } else { @($objValue | Where-Object { $null -ne $_ }) -join ', ' })
+                if ($strValue) { '{0}: {1}' -f $strLabel, $strValue }
+            })
+        $arrLine -join [Environment]::NewLine
+    }
+}

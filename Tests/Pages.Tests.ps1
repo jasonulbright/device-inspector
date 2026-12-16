@@ -129,3 +129,59 @@ Describe 'Application action reasons (deployments page)' {
         Get-DeviceInspectorApplicationActionBlock -Application $app -Operation $Operation | Should -Match $Pattern
     }
 }
+
+Describe 'Remote access rows' {
+    BeforeAll {
+        $script:State = [pscustomobject]@{ Succeeded = $true; Answers = $false; ServiceState = 'Stopped'; ServiceStartMode = 'Manual'; Listeners = @(); FirewallRules = @(); PolicyRefuses = $false; HasRecord = $false }
+        $script:Control = [pscustomobject]@{ CanLaunch = $false; BlockReason = 'No viewer.'; Enabled = $null; AccessLevel = 1; ServiceState = ''; UserSignedIn = $true; Consent = 'Not known.'; Notes = @('One note.') }
+    }
+
+    It 'gives <Name> of <Area> as <Value>' -ForEach @(
+        @{ Area = 'WinRM'; Name = 'Answers This Computer'; Value = 'No' }
+        @{ Area = 'WinRM'; Name = 'Listeners'; Value = 'None' }
+        @{ Area = 'Remote Control'; Name = 'Reason'; Value = 'No viewer.' }
+        @{ Area = 'Remote Control'; Name = 'Access Level'; Value = 'View Only' }
+        @{ Area = 'Remote Control'; Name = 'Turned On in Client Settings'; Value = 'Not known' }
+        @{ Area = 'Remote Control'; Name = 'Note'; Value = 'One note.' }
+    ) {
+        $row = @(ConvertTo-DeviceInspectorRemoteRow -WinRm $script:State -Control $script:Control | Where-Object { $_.Area -eq $Area -and $_.Name -eq $Name })
+        $row.Count | Should -Be 1
+        $row[0].Value | Should -Be $Value
+    }
+
+    It 'says that the read over DCOM failed, and gives no state' {
+        $rows = @(ConvertTo-DeviceInspectorRemoteRow -WinRm ([pscustomobject]@{ Succeeded = $false; Answers = $false }))
+        @($rows.Name) | Should -Be @('Answers This Computer', 'Read over DCOM')
+    }
+}
+
+Describe 'Site resource record rows' {
+    It 'writes one row for each value of each record, with the resource ID' {
+        $record = [pscustomobject]@{ Items = @([pscustomobject]@{ ResourceId = 16777220; Name = 'CLIENT01'; Active = $true }, [pscustomobject]@{ ResourceId = 16777221; Name = 'CLIENT01'; Active = $false }) }
+        $rows = @(ConvertTo-DeviceInspectorResourceRow -Record $record)
+        $rows.Count | Should -Be 4
+        @($rows | Where-Object { $_.ResourceId -eq 16777221 -and $_.Name -eq 'Active' })[0].Value | Should -Be 'No'
+    }
+
+    It 'gives no row for no record' {
+        @(ConvertTo-DeviceInspectorResourceRow -Record ([pscustomobject]@{ Items = @() })).Count | Should -Be 0
+    }
+}
+
+Describe 'Field text of a selected row' {
+    It 'writes the fields in order and leaves out an empty or a missing value' {
+        $row = [pscustomobject]@{ A = 'one'; B = ''; C = @('x', 'y'); D = $false }
+        $text = ConvertTo-DeviceInspectorFieldText -Row $row -Field ([ordered]@{ First = 'A'; Second = 'B'; Third = 'C'; Fourth = 'D'; Fifth = 'Missing' })
+        $text | Should -Be ('First: one{0}Third: x, y{0}Fourth: No' -f [Environment]::NewLine)
+    }
+}
+
+Describe 'Action gate of an action that needs no WinRM' {
+    It '<Case>' -ForEach @(
+        @{ Case = 'starts for an inspection that reached no device'; Inspection = [pscustomobject]@{ ComputerName = 'WS01'; Device = $null }; Enabled = $true; Expected = '' }
+        @{ Case = 'does not start without an inspection'; Inspection = $null; Enabled = $true; Expected = 'Inspect a device first.' }
+        @{ Case = 'does not start while Enable Actions is off'; Inspection = [pscustomobject]@{ ComputerName = 'WS01'; Device = $null }; Enabled = $false; Expected = 'Turn on Enable Actions first.' }
+    ) {
+        Get-DeviceInspectorActionBlock -Inspection $Inspection -ActionsEnabled $Enabled -Busy $false -Kind Connect | Should -Be $Expected
+    }
+}
