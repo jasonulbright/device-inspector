@@ -13,6 +13,9 @@ AfterAll {
 }
 
 BeforeAll {
+    # The script reads NativeErrorCode of a CimException, which a test cannot set.
+    class DiTestNotFoundException : System.Exception { [string]$NativeErrorCode = 'NotFound'; DiTestNotFoundException([string]$m) : base($m) {} }
+
     $script:strScripts = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'Scripts'
 
     function Get-ShippedScript([string]$Name) { Join-Path -Path $script:strScripts -ChildPath $Name }
@@ -212,6 +215,49 @@ Describe 'Reset the restart countdown' {
         $objAttribute = (Get-Command -Name $script:strScript).Parameters['Minutes'].Attributes
         ($objAttribute | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] }).Mandatory | Should -BeTrue
         { & $script:strScript -Minutes 0 -RebootKey 'HKCU:\Software\DiReviewTest-none' -NoServiceRestart } | Should -Throw
+    }
+
+    It 'creates no deadline when the key holds none: <Script>' -ForEach @(
+        @{ Script = 'DO\Reset the restart countdown.ps1'; Argument = @{ Minutes = 30 } }
+        @{ Script = 'DO\Make pending restart not forced.ps1'; Argument = @{} }
+    ) {
+        $strKey = New-TestKey
+        try {
+            $null = New-Item -Path $strKey -Force
+            $strOutput = & (Get-ShippedScript $Script) @Argument -RebootKey $strKey -NoServiceRestart
+            $strOutput | Should -BeLike '*Nothing changed.'
+            (Get-Item -LiteralPath $strKey).Property | Should -Not -Contain 'RebootBy'
+        } finally {
+            Remove-Item -Path $strKey -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'tells the operator to restart the service when the deadline is already 0' {
+        $strKey = New-TestKey
+        try {
+            $null = New-Item -Path $strKey -Force
+            $null = New-ItemProperty -Path $strKey -Name 'RebootBy' -Value ([int64]0) -PropertyType QWord
+            $strOutput = & (Get-ShippedScript 'DO\Make pending restart not forced.ps1') -RebootKey $strKey -NoServiceRestart
+            $strOutput | Should -BeLike '*restart the SMS Agent Host service.'
+        } finally {
+            Remove-Item -Path $strKey -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'does not start the user policy schedule and reports a schedule that the client does not have' {
+        Mock Get-CimInstance { [pscustomobject]@{ ClientVersion = '5.00' } }
+        $global:diStubListSchedule = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        Mock Invoke-CimMethod {
+            $global:diStubListSchedule.Add($Arguments.sScheduleID)
+            if ($Arguments.sScheduleID -like '*123}') {
+                throw [DiTestNotFoundException]::new('Not found')
+            }
+        }
+        $arrOut = & (Get-ShippedScript 'DO\Start application deployment evaluation.ps1') 2>&1
+        $global:diStubListSchedule -join ' ' | Should -Not -Match '122}'
+        $arrOut -join ' ' | Should -Match 'no schedule for Application global evaluation'
+        @($arrOut | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }).Count | Should -Be 0
+        Remove-Variable -Name diStubListSchedule -Scope Global
     }
 
     It 'sets the restart time in the future' {
