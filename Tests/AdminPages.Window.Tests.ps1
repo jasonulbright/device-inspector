@@ -55,7 +55,7 @@ BeforeAll {
         function Show-ThemedMessage { param($Owner, $Title, $Message, $Buttons, $Icon) 'No' }
         function Invoke-DeviceAction {
             param($Name, $Message, $Function, $Parameters = @{}, $AfterRun, $Context, $Detail, [switch]$SiteAction, [string[]]$TargetName)
-            [void]$global:DiCall.Add([pscustomobject]@{ Name = $Name; Message = $Message; Function = $Function; Parameters = $Parameters; TargetName = $TargetName })
+            [void]$global:DiCall.Add([pscustomobject]@{ Name = $Name; Message = $Message; Function = $Function; Parameters = $Parameters; TargetName = $TargetName; AfterRun = $AfterRun; Context = $Context })
         }
         function Start-BackgroundWork {
             param($Title, $Step, $Work, $Arguments, $OnDone)
@@ -140,6 +140,7 @@ BeforeAll {
         function Update-ToolPageControlState { }
         . (Join-Path $Root 'DeviceInspector.Pages.ps1')
         . (Join-Path $Root 'DeviceInspector.AdminPages.ps1')
+        $script:RealNewWatchRunspace = ${function:New-WatchRunspace}
         function New-WatchRunspace { New-WatchRunspaceStub }
 
         $out = @{}
@@ -205,6 +206,25 @@ BeforeAll {
         $out.ReimageCall = LastCall
         Press 'btnSiteDelete'
         $out.DeleteCall = LastCall
+        # The hook of the removal acts on a real success only, not on a dry run or a failure.
+        $deleteCard = @((RowCount 'gridCandidates'), (RowCount 'gridCard'))
+        foreach ($result in @(@{ Succeeded = $true; DryRun = $true }, @{ Succeeded = $false; DryRun = $false })) {
+            & $out.DeleteCall.AfterRun ([pscustomobject]$result) $out.DeleteCall.Context
+        }
+        $out.DeleteKept = @((RowCount 'gridCandidates'), (RowCount 'gridCard')) + @([string](BoxText 'txtLookupSummary') -match 'deleted')
+        $out.DeleteDryCard = $deleteCard
+        & $out.DeleteCall.AfterRun ([pscustomobject]@{ Succeeded = $true; DryRun = $false }) $out.DeleteCall.Context
+        $out.DeleteDone = @((RowCount 'gridCandidates'), (RowCount 'gridCard'), (BoxText 'txtLookupSummary'))
+        Press 'btnLookupFind'
+
+        # The watch runspace takes the connection options of the settings.
+        $global:DiShellRunspace = $null
+        function New-SuiteBgRunspace { param($ModulePath, $LogPath) 'runspace-of-the-watch' }
+        function Set-ShellRunspaceConnection { param($Runspace) $global:DiShellRunspace = $Runspace }
+        Set-Variable -Name __modulePath -Value 'module'
+        $script:ToolLogPath = 'tool.log'
+        $out.WatchRunspace = & $script:RealNewWatchRunspace
+        $out.WatchConnection = $global:DiShellRunspace
         $window.FindName('cboLookupShow').SelectedIndex = 1
         Press 'btnCatalogRead'
         $window.FindName('txtCatalogFilter').Text = 'pilot'
@@ -399,6 +419,13 @@ Describe 'Device Lookup page' -Skip:(-not $script:WindowGuard.Allowed) {
         @($script:Result.DeleteCall.TargetName) | Should -Be @('WS07')
     }
 
+    It 'keeps the lookup after a dry run or a failed removal and clears it after a real one' {
+        $script:Result.DeleteKept | Should -Be @($script:Result.DeleteDryCard[0], $script:Result.DeleteDryCard[1], $false)
+        $script:Result.DeleteDone[0] | Should -Be 0
+        $script:Result.DeleteDone[1] | Should -Be 0
+        $script:Result.DeleteDone[2] | Should -Match 'The record is deleted'
+    }
+
     It 'removes exactly the selected members and shows their number' {
         $script:Result.CatalogFiltered | Should -Be 1
         $script:Result.UsedCollection | Should -Be 'MCM00012'
@@ -461,6 +488,11 @@ Describe 'Event Monitoring page' -Skip:(-not $script:WindowGuard.Allowed) {
         $script:Result.WatchCount | Should -BeGreaterThan 0
         $script:Result.PolicyText | Should -Be '<Policy/>'
         $script:Result.AfterStop | Should -Be @($false, $true)
+    }
+
+    It 'gives the runspace of the watch the WinRM port and SSL of Options' {
+        $script:Result.WatchRunspace | Should -Be 'runspace-of-the-watch'
+        $script:Result.WatchConnection | Should -Be 'runspace-of-the-watch'
     }
 }
 

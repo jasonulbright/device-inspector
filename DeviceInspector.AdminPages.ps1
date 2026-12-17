@@ -431,7 +431,7 @@ function Invoke-SiteDeviceDelete {
         -Parameters @{ SiteServer = $data.Site.SiteServer; SiteCode = $data.Site.SiteCode; ExpectedResourceId = [int]$data.Device.ResourceId } `
         -Message ('The tool deletes the record of this device from the site: resource ID {0}. The site loses its inventory and history.' -f $data.Device.ResourceId) `
         -Detail @('Resource ID: {0}.' -f $data.Device.ResourceId) -Context @{ AlwaysRefresh = $true } `
-        -AfterRun { param($r, $ctx) if ($r.Succeeded) { Clear-LookupView -Message 'The record is deleted. Search again to see the site.' } }
+        -AfterRun { param($r, $ctx) if ($r.Succeeded -and -not $r.DryRun) { Clear-LookupView -Message 'The record is deleted. Search again to see the site.' } }
 }
 
 function Show-CatalogList {
@@ -1074,8 +1074,11 @@ $script:WatchTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:WatchTimer.Interval = [TimeSpan]::FromSeconds(1)
 $gridWatch.ItemsSource = $script:WatchRows
 
+# The runspace of the watch gets the WinRM port and SSL of Options, as every other runspace of the tool does.
 function New-WatchRunspace {
-    return (New-SuiteBgRunspace -ModulePath $__modulePath -LogPath $script:ToolLogPath)
+    $runspace = New-SuiteBgRunspace -ModulePath $__modulePath -LogPath $script:ToolLogPath
+    Set-ShellRunspaceConnection -Runspace $runspace
+    return $runspace
 }
 
 # Runs one watch function in the runspace of the watch and returns its output.
