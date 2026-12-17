@@ -131,6 +131,10 @@ function Invoke-DeviceInspectorScript {
     # target and connects to no device. A script with the Disruptive mark needs
     # ConfirmDisruptive. More than one target needs a shipped or a signed script.
     #
+    # .PARAMETER Parameter
+    # The parameter values that every device receives. A script with a mandatory parameter that this hashtable does not
+    # hold is blocked before it connects to a device.
+    #
     # .PARAMETER TimeoutSeconds
     # The time limit for each device. A device over the limit keeps its partial output.
     #
@@ -177,6 +181,13 @@ function Invoke-DeviceInspectorScript {
         $strReason = 'The list has {0} devices. The batch limit is {1}.' -f $arrTarget.Count, $BatchLimit
     } elseif ($objCheck.Allowed -and $Script.Disruptive -and -not $ConfirmDisruptive -and -not $DryRun) {
         $strReason = 'This script can restart the device, sign out users or delete data. Confirm that first.'
+    }
+    if (-not $strReason -and $objCheck.Allowed) {
+        # A mandatory parameter with no value would stop the script at a prompt on the device that nobody can answer.
+        $arrNeeded = @(Get-DeviceInspectorScriptMandatoryParameter -Text ([string]$objCheck.Text) | Where-Object { -not $Parameter.ContainsKey($_) })
+        if ($arrNeeded.Count -gt 0) {
+            $strReason = 'The script "{0}" needs a value for {1}. No value was passed. Nothing ran.' -f $Script.Name, ($arrNeeded -join ', ')
+        }
     }
 
     $listResult = New-Object -TypeName 'System.Collections.Generic.List[object]'

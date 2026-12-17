@@ -252,6 +252,8 @@
         'Open-DeviceInspectorScriptFolder'
         'Get-DeviceInspectorScriptConfirmText'
         'Invoke-DeviceInspectorScript'
+        'Get-DeviceInspectorScriptMandatoryParameter'
+        'Get-DeviceInspectorScriptParameter'
 
         # Action catalog and packs
         'Get-DeviceInspectorActionCatalog'
@@ -316,6 +318,10 @@
         'Test-DeviceInspectorClientSetupText'
         'Get-DeviceInspectorClientInstallCommand'
         'Get-DeviceInspectorClientReinstallParameter'
+        'Get-DeviceInspectorNavigationGroup'
+        'Get-DeviceInspectorNavigationCollapsed'
+        'Set-DeviceInspectorNavigationCollapsed'
+        'Get-DeviceInspectorNavigationLayout'
         'Add-DeviceInspectorRecentDevice'
         'Set-DeviceInspectorPinnedPage'
         'Select-DeviceInspectorPage'

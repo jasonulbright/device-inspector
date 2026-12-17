@@ -24,6 +24,7 @@ Write access for your account to the folder of the script.
 | WinRM port and SSL | The connection row | `WinRmPort`, `WinRmUseSsl` | `0` (default port), `false` | At once | `DeviceInspector.prefs.json` |
 | Recent devices | **Recent Devices** | `RecentDevices` | Empty | **Connect**, **Inspect** | `DeviceInspector.prefs.json` |
 | Pinned pages | **Pin to Home** | `PinnedPages` | Device, Client Actions, Logs | At once | `DeviceInspector.prefs.json` |
+| Collapsed groups | The group headers of the sidebar | `NavCollapsedGroups` | Missing: every group except **Devices** | At once | `DeviceInspector.prefs.json` |
 | Ping button | **Options** | `ShowPingButton` | `false` | **OK** in Options | `DeviceInspector.prefs.json` |
 | Script trust | **Options** | `AllowUnsignedScripts`, `TrustAnyScriptSigner`, `ScriptSignerThumbprint` | `false`, `false`, empty | **OK** in Options | `DeviceInspector.prefs.json` |
 | Client reinstall | **Options** | `ReinstallUsePkiCert`, `ReinstallNoCrlCheck`, `ReinstallManagementPoint`, `ReinstallSource`, `ReinstallSiteCode`, `ReinstallArgument` | `false`, `false`, empty, empty, empty, empty | **OK** in Options | `DeviceInspector.prefs.json` |

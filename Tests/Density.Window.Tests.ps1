@@ -74,7 +74,38 @@ BeforeAll {
                 $dsScroll = [System.Windows.Media.VisualTreeHelper]::GetParent($dsW.FindName('btnViewDevice'))
                 while ($dsScroll -isnot [System.Windows.Controls.ScrollViewer]) { $dsScroll = [System.Windows.Media.VisualTreeHelper]::GetParent($dsScroll) }
                 $dsNeeded = $dsScroll.ExtentHeight + ($dsW.ActualHeight - $dsScroll.ViewportHeight)
-                [pscustomobject]@{ Width = $dsW.ActualWidth; Height = $dsW.ActualHeight; Sidebar = $dsSidebar; SidebarNeeds = $dsNeeded; SidebarScroll = [string]$dsScroll.ComputedVerticalScrollBarVisibility; Views = $dsViews }
+                # The navigation pane in the states that the shell can reach. A state is applied the way the shell applies it: the
+                # layout function of the module says which view buttons are shown. A hidden button is collapsed.
+                Import-Module (Join-Path $Root 'Module\DeviceInspectorCommon.psd1') -Force -DisableNameChecking
+                $dsMap = @{}; foreach ($dsV in $dsCfg.Views) { $dsMap[$dsV.Name] = $dsV.Button }
+                $dsGroups = @(Get-DeviceInspectorNavigationGroup)
+                $dsHeaders = @(foreach ($dsG in $dsGroups) { $dsH = $dsW.FindName('btnGroup' + $dsG.Key); $dsP = $dsH.TransformToAncestor($dsW).Transform([System.Windows.Point]::new(0, 0)); [pscustomobject]@{ Name = $dsH.Name; Height = $dsH.ActualHeight; Top = $dsP.Y } })
+                $dsState = {
+                    param($Label, $Collapsed, $Active)
+                    foreach ($dsL in @(Get-DeviceInspectorNavigationLayout -Collapsed ([string[]]@($Collapsed)) -ActiveView $Active)) {
+                        foreach ($dsVw in $dsL.View) { $dsW.FindName($dsMap[$dsVw.Name]).Visibility = $(if ($dsVw.Shown) { 'Visible' } else { 'Collapsed' }) }
+                    }
+                    Wait-Layout $dsW
+                    $dsTop = $dsScroll.TransformToAncestor($dsW).Transform([System.Windows.Point]::new(0, 0)).Y
+                    $dsShown = @(foreach ($dsV in $dsCfg.Views) {
+                            $dsB = $dsW.FindName($dsV.Button)
+                            if ($dsB.Visibility -eq 'Visible') { $dsP = $dsB.TransformToAncestor($dsW).Transform([System.Windows.Point]::new(0, 0)); [pscustomobject]@{ Name = $dsV.Button; Top = $dsP.Y; Bottom = $dsP.Y + $dsB.ActualHeight } }
+                        })
+                    [pscustomobject]@{
+                        Label = $Label; Needs = ($dsScroll.ExtentHeight + ($dsW.ActualHeight - $dsScroll.ViewportHeight)); Height = $dsW.ActualHeight
+                        Scroll = [string]$dsScroll.ComputedVerticalScrollBarVisibility; ViewportTop = $dsTop; ViewportBottom = ($dsTop + $dsScroll.ViewportHeight); Shown = $dsShown
+                    }
+                }
+                $dsAllNames = @($dsGroups | ForEach-Object { $_.Name })
+                $dsNav = @(& $dsState 'default' @(Get-DeviceInspectorNavigationCollapsed -Settings @{}) 'Home')
+                for ($dsI = 0; $dsI -lt $dsGroups.Count; $dsI++) {
+                    # One group open, and the view on screen in another group: the open group plus one more button must fit.
+                    $dsOther = $dsGroups[($dsI + 1) % $dsGroups.Count].View[0]
+                    $dsNav += @(& $dsState ('only ' + $dsGroups[$dsI].Name) @($dsAllNames | Where-Object { $_ -ne $dsGroups[$dsI].Name }) $dsOther)
+                }
+                $dsNav += @(& $dsState 'all collapsed' $dsAllNames 'Logs')
+                $dsNav += @(& $dsState 'all expanded' @() 'Device')
+                [pscustomobject]@{ Width = $dsW.ActualWidth; Height = $dsW.ActualHeight; Sidebar = $dsSidebar; SidebarNeeds = $dsNeeded; SidebarScroll = [string]$dsScroll.ComputedVerticalScrollBarVisibility; Views = $dsViews; Headers = $dsHeaders; Nav = $dsNav }
             }
             finally { $dsW.Close() }
         }
@@ -91,6 +122,35 @@ Describe 'Density <Theme> <Size>' -ForEach $script:Cases -Skip:(-not $script:Win
         foreach ($b in $m.Sidebar) { $b.Height | Should -Be 32 -Because $b.Name }
         # The window has more views than a 1920x1032 window (a 1080p work area) can show at 32 px: the list scrolls.
         if ($m.SidebarNeeds -gt $m.Height) { $m.SidebarScroll | Should -Be 'Visible' }
+    }
+
+    It 'sizes the group headers at 26 px and lists them in the order of the screen' {
+        $m = $script:Measured['{0}|{1}' -f $Theme, $Size]
+        $m.Headers.Count | Should -Be 6
+        foreach ($h in $m.Headers) { $h.Height | Should -Be 26 -Because $h.Name }
+    }
+
+    It 'shows every entry without a scroll bar in the default state and with any one group open, and keeps the scroll rule for all groups open' {
+        if ($H -lt 1000) { Set-ItResult -Skipped -Because 'the pane is checked at the design size only'; return }
+        $m = $script:Measured['{0}|{1}' -f $Theme, $Size]
+        $m.Nav.Count | Should -Be 9
+        foreach ($s in $m.Nav | Where-Object { $_.Label -ne 'all expanded' }) {
+            $s.Needs | Should -BeLessOrEqual $s.Height -Because $s.Label
+            $s.Scroll | Should -Not -Be 'Visible' -Because $s.Label
+            foreach ($b in $s.Shown) {
+                $b.Top | Should -BeGreaterOrEqual ($s.ViewportTop - 0.5) -Because ('{0}: {1}' -f $s.Label, $b.Name)
+                $b.Bottom | Should -BeLessOrEqual ($s.ViewportBottom + 0.5) -Because ('{0}: {1}' -f $s.Label, $b.Name)
+            }
+        }
+        $all = $m.Nav | Where-Object { $_.Label -eq 'all expanded' }
+        $all.Shown.Count | Should -Be 30
+        if ($all.Needs -gt $all.Height) { $all.Scroll | Should -Be 'Visible' }
+    }
+
+    It 'keeps the view on screen in a collapsed group' {
+        if ($H -lt 1000) { Set-ItResult -Skipped -Because 'the pane is checked at the design size only'; return }
+        $s = $script:Measured['{0}|{1}' -f $Theme, $Size].Nav | Where-Object { $_.Label -eq 'all collapsed' }
+        @($s.Shown | ForEach-Object { $_.Name } | Sort-Object) | Should -Be @('btnViewHome', 'btnViewLogs')
     }
 
     It 'sizes the inline buttons and the single-line boxes at 26 px in the <View> view' -ForEach $script:ViewCases {

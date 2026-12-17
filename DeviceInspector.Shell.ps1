@@ -235,7 +235,7 @@ function Test-ShellPing {
 # === Pages, home and search ===
 function Get-ShellPageList {
     foreach ($entry in $script:ViewButtons) {
-        if ($entry.Name -eq 'Home') { continue }
+        if ($entry.Name -eq 'Home' -or $entry.IsGroup) { continue }
         $meta = $script:ViewMeta[$entry.Name]
         [pscustomobject]@{ Name = $entry.Name; Title = [string]$meta.Title; Description = [string]$meta.Subtitle; Button = $entry.Button }
     }
@@ -337,6 +337,39 @@ function Show-ShellPreviousPage {
 
 function Switch-ShellSidebar {
     $colSidebar.Width = if ($colSidebar.Width.Value -gt 0) { [System.Windows.GridLength]::new(0) } else { [System.Windows.GridLength]::new(230) }
+}
+
+# === Navigation pane groups (O-004) ===
+# The collapsed groups are saved as NavCollapsedGroups. A missing or wrong value gives the default (Get-DeviceInspectorNavigationCollapsed).
+# A collapsed group still shows the button of the view on screen, so the selected view is always visible.
+$script:NavGroups = @(foreach ($group in (Get-DeviceInspectorNavigationGroup)) {
+        [pscustomobject]@{ Name = $group.Name; Key = $group.Key; Header = $window.FindName('btnGroup' + $group.Key); Glyph = $window.FindName('pathGroup' + $group.Key) }
+    })
+$script:NavCollapsed = @(Get-DeviceInspectorNavigationCollapsed -Settings $global:Prefs)
+$script:NavGlyphExpanded = [System.Windows.Media.Geometry]::Parse('M 0,0 L 4,4 L 8,0')
+$script:NavGlyphCollapsed = [System.Windows.Media.Geometry]::Parse('M 0,0 L 4,4 L 0,8')
+
+function Update-ShellNavigation {
+    foreach ($layout in @(Get-DeviceInspectorNavigationLayout -Collapsed ([string[]]@($script:NavCollapsed)) -ActiveView ([string]$script:ActiveView))) {
+        foreach ($view in $layout.View) {
+            $entry = @($script:ViewButtons | Where-Object { $_.Name -eq $view.Name -and -not $_.IsGroup }) | Select-Object -First 1
+            if ($entry) { $entry.Button.Visibility = $(if ($view.Shown) { [System.Windows.Visibility]::Visible } else { [System.Windows.Visibility]::Collapsed }) }
+        }
+        $nav = @($script:NavGroups | Where-Object { $_.Key -eq $layout.Key }) | Select-Object -First 1
+        if (-not $nav) { continue }
+        $nav.Glyph.Data = $(if ($layout.Expanded) { $script:NavGlyphExpanded } else { $script:NavGlyphCollapsed })
+        [System.Windows.Automation.AutomationProperties]::SetItemStatus($nav.Header, $(if ($layout.Expanded) { 'Expanded' } else { 'Collapsed' }))
+    }
+}
+
+# Collapses or expands one group and saves the list. With no Collapse value the group changes its state.
+function Switch-ShellNavigationGroup {
+    param([Parameter(Mandatory)][string]$Name, [Nullable[bool]]$Collapse = $null)
+    $now = [string[]]@($script:NavCollapsed) -contains $Name
+    $target = $(if ($null -ne $Collapse) { [bool]$Collapse } else { -not $now })
+    $script:NavCollapsed = @(Set-DeviceInspectorNavigationCollapsed -Settings $global:Prefs -Name $Name -Collapsed $target)
+    Save-DiPreferences -Prefs $global:Prefs
+    Update-ShellNavigation
 }
 
 function Update-ShellSearch {
@@ -848,6 +881,18 @@ $btnViewHome.Add_Click({ Set-ActiveView -View 'Home' })
 [System.ComponentModel.DependencyPropertyDescriptor]::FromProperty([System.Windows.Controls.TextBlock]::TextProperty, [System.Windows.Controls.TextBlock]).AddValueChanged($txtModuleTitle, { Update-ShellPageState })
 $btnNavBack.Add_Click({ Show-ShellPreviousPage })
 $btnNavMenu.Add_Click({ Switch-ShellSidebar })
+foreach ($nav in $script:NavGroups) {
+    $nav.Header.Tag = $nav.Name
+    $nav.Header.Add_Click({ param($s, $e) Switch-ShellNavigationGroup -Name ([string]$s.Tag) })
+    # Right expands and Left collapses the group of the focused header.
+    $nav.Header.Add_PreviewKeyDown({
+            param($s, $e)
+            if ([System.Windows.Input.Keyboard]::Modifiers -ne [System.Windows.Input.ModifierKeys]::None) { return }
+            if ($e.Key -eq [System.Windows.Input.Key]::Right) { Switch-ShellNavigationGroup -Name ([string]$s.Tag) -Collapse $false; $e.Handled = $true }
+            elseif ($e.Key -eq [System.Windows.Input.Key]::Left) { Switch-ShellNavigationGroup -Name ([string]$s.Tag) -Collapse $true; $e.Handled = $true }
+        })
+}
+Update-ShellNavigation
 $btnPinPage.Add_Click({ Set-ShellPin -Name $script:ActiveView -Unpin:(@($global:Prefs['PinnedPages']) -contains $script:ActiveView) })
 
 $txtPageSearch.Add_TextChanged({ Update-ShellSearch })

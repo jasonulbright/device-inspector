@@ -47,6 +47,8 @@ function Get-DeviceInspectorSettingDefault {
     foreach ($objEntry in $script:hashtableSettingRule.GetEnumerator()) { $hashtableDefault[$objEntry.Key] = $objEntry.Value.Default }
     $hashtableDefault['RecentDevices'] = @()
     $hashtableDefault['PinnedPages'] = @('Device', 'Client Actions', 'Logs')
+    # The collapsed groups of the navigation pane. $null is a missing list: Get-DeviceInspectorNavigationCollapsed gives the default.
+    $hashtableDefault['NavCollapsedGroups'] = $null
     $hashtableDefault
 }
 

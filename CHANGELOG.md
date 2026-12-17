@@ -6,6 +6,7 @@ All notable changes to Device Inspector are documented in this file.
 
 ### Fixed
 
+- The Scripts page passed no parameter to a library script, so Reinstall the client failed on the device. It now passes the Client Reinstall values of Options (a management point or site code in the Setup part of Maintenance replaces the saved one). The two other shipped scripts with a mandatory parameter, and any script of the editor or the libraries with one, are not runnable from the page: the run buttons stay off and the tooltip names the parameter. A run with a missing mandatory value is blocked before it connects to a device.
 - The shipped scripts that repair or upgrade the client or check its health start the program with Win32_Process.Create, so that it continues after the remote session ends. Reinstall the Client starts client setup in the same way.
 - Start Process writes only the program to the action log, never the arguments.
 - The shipped scripts that reset the client identity, repair the client certificate or repair WMI start the SMS Agent Host service again when a step fails.
@@ -32,6 +33,7 @@ All notable changes to Device Inspector are documented in this file.
 - Browse WMI classes, instances and named queries.
 - Save the Group Policy result, and view the discovery data of the device.
 - Make the sidebar buttons 32 px high. A low window scrolls the list.
+- Group the sidebar pages under six collapsible headers (Devices, Inventory, Software Distribution, Monitoring, Client Agent and Tools). A collapsed group keeps the open page in the list, Left and Right collapse and expand the focused header, and the collapsed groups are saved. With the default groups every entry fits a 1920 by 1032 window with no scroll bar.
 - Start, stop and restart services, and change their startup type.
 - List processes with their owner, stop one, or start a command line.
 - View the client health report, client checks and client components.

@@ -143,6 +143,16 @@
                 <Setter Property="FontWeight" Value="Bold"/>
             </Style>
 
+            <!-- The header of a group of the navigation pane. SuiteCommon sets its colors like the colors of a view button. -->
+            <Style x:Key="NavGroupButtonStyle" TargetType="Button" BasedOn="{StaticResource ThemedButtonStyle}">
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Margin" Value="8,6,8,0"/>
+                <Setter Property="Padding" Value="12,0,12,0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+            </Style>
+
             <Style x:Key="OptionsButtonStyle" TargetType="Button" BasedOn="{StaticResource ViewButtonStyle}">
                 <Setter Property="Margin" Value="8,8,8,2"/>
             </Style>
@@ -317,65 +327,130 @@
                     <StackPanel>
                         <Button x:Name="btnViewHome" Content="Home" Style="{StaticResource ViewButtonStyle}"
                                 ToolTip="Show the pages that you pinned."/>
-                        <Button x:Name="btnViewDeviceList"  Content="Device List"  Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Search the devices of the site by name or collection."/>
-                        <Button x:Name="btnViewDevice"      Content="Device"       Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Show the operating system, client health, discovery data and hardware inventory of the device."/>
-                        <Button x:Name="btnViewFacts" Content="Device Details" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Hardware, client events, agent settings, power settings and collection variables of the device."/>
-                        <Button x:Name="btnViewApps"        Content="Applications" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Show the applications that the device lists in its uninstall registry keys."/>
-                        <Button x:Name="btnViewDeployments" Content="Deployments" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Application and package deployments of the client, and details of the installed software."/>
-                        <Button x:Name="btnViewUserApps" Content="User Applications" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The applications of the signed-in user, and application requests."/>
-                        <Button x:Name="btnViewHistory" Content="Execution History" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The execution history of the client, with delete and restore."/>
-                        <Button x:Name="btnViewUpdates"     Content="Updates"      Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Show the software updates that the site requires and the updates pending on the device."/>
-                        <Button x:Name="btnViewClientUpdates" Content="Client Updates" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The software updates of the client, their scan status and their installation."/>
-                        <Button x:Name="btnViewWindows" Content="Maintenance Windows" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The maintenance windows of the client, with a calendar."/>
-                        <Button x:Name="btnViewCollections" Content="Collections"  Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Show the collections of the device and the deployments that target them."/>
-                        <Button x:Name="btnViewBaselines" Content="Baselines" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The compliance baselines of the client and their configuration items."/>
-                        <Button x:Name="btnViewServices" Content="Services" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The Windows services of the device, with their role for the client."/>
-                        <Button x:Name="btnViewProcesses" Content="Processes" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The processes of the device with their owner."/>
-                        <Button x:Name="btnViewHealth" Content="Health" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The client health report, the client components and read-only checks."/>
-                        <Button x:Name="btnViewActions" Content="Client Actions" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Start a client action on the device and see the history of this device."/>
-                        <Button x:Name="btnViewRemote" Content="Remote Access" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="WinRM, Remote Control and a remote PowerShell console for the device."/>
-                        <Button x:Name="btnViewLogs"        Content="Logs"         Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="View the client logs of the inspected device, with error text for each error code."/>
-                        <Button x:Name="btnViewMessages" Content="Status Messages" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The status messages of the device on the site."/>
-                        <Button x:Name="btnViewWmi" Content="WMI Browser" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Classes, instances and named queries of WMI on the device."/>
-                        <Button x:Name="btnViewCache"       Content="Cache"        Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The content in the client cache of the inspected device."/>
-                        <Button x:Name="btnViewProblems"    Content="Problems"     Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Show the parts of the inspection that failed."/>
-                        <Button x:Name="btnViewMaintenance" Content="Maintenance" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Client maintenance actions, repairs, client setup and DCOM permissions."/>
-                        <Button x:Name="btnViewLookup" Content="Device Lookup" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Find a device on the site and change collection membership."/>
-                        <Button x:Name="btnViewScripts" Content="Scripts" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Run library scripts or your own script on devices."/>
-                        <Button x:Name="btnViewCatalog" Content="Action Catalog" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Built-in actions and the actions of trusted action packs."/>
-                        <Button x:Name="btnViewTools" Content="Tools" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Remote and admin tools, and the folders of the device."/>
-                        <Button x:Name="btnViewReport" Content="Report" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="The workstation report of the device."/>
-                        <Button x:Name="btnViewMonitor" Content="Event Monitoring" Style="{StaticResource ViewButtonStyle}"
-                                ToolTip="Watch the client events of the device."/>
-
+                        <StackPanel x:Name="navGroupDevices">
+                            <Button x:Name="btnGroupDevices" Style="{StaticResource NavGroupButtonStyle}"
+                                    AutomationProperties.Name="Devices" AutomationProperties.ItemStatus="Expanded"
+                                    ToolTip="Show or hide the pages that find a device and show its facts, collections and report.">
+                                <Grid>
+                                    <TextBlock Text="Devices" VerticalAlignment="Center"/>
+                                    <Path x:Name="pathGroupDevices" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="btnViewDeviceList"  Content="Device List"  Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Search the devices of the site by name or collection."/>
+                            <Button x:Name="btnViewDevice"      Content="Device"       Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Show the operating system, client health, discovery data and hardware inventory of the device."/>
+                            <Button x:Name="btnViewFacts" Content="Device Details" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Hardware, client events, agent settings, power settings and collection variables of the device."/>
+                            <Button x:Name="btnViewCollections" Content="Collections"  Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Show the collections of the device and the deployments that target them."/>
+                            <Button x:Name="btnViewLookup" Content="Device Lookup" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Find a device on the site and change collection membership."/>
+                            <Button x:Name="btnViewReport" Content="Report" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The workstation report of the device."/>
+                        </StackPanel>
+                        <StackPanel x:Name="navGroupInventory">
+                            <Button x:Name="btnGroupInventory" Style="{StaticResource NavGroupButtonStyle}"
+                                    AutomationProperties.Name="Inventory" AutomationProperties.ItemStatus="Expanded"
+                                    ToolTip="Show or hide the pages for installed software, updates, compliance baselines and the WMI data of the device.">
+                                <Grid>
+                                    <TextBlock Text="Inventory" VerticalAlignment="Center"/>
+                                    <Path x:Name="pathGroupInventory" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="btnViewApps"        Content="Applications" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Show the applications that the device lists in its uninstall registry keys."/>
+                            <Button x:Name="btnViewUpdates"     Content="Updates"      Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Show the software updates that the site requires and the updates pending on the device."/>
+                            <Button x:Name="btnViewClientUpdates" Content="Client Updates" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The software updates of the client, their scan status and their installation."/>
+                            <Button x:Name="btnViewBaselines" Content="Baselines" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The compliance baselines of the client and their configuration items."/>
+                            <Button x:Name="btnViewWmi" Content="WMI Browser" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Classes, instances and named queries of WMI on the device."/>
+                        </StackPanel>
+                        <StackPanel x:Name="navGroupSoftwareDistribution">
+                            <Button x:Name="btnGroupSoftwareDistribution" Style="{StaticResource NavGroupButtonStyle}"
+                                    AutomationProperties.Name="Software Distribution" AutomationProperties.ItemStatus="Expanded"
+                                    ToolTip="Show or hide the pages for deployments, user applications, the execution history and maintenance windows.">
+                                <Grid>
+                                    <TextBlock Text="Software Distribution" VerticalAlignment="Center"/>
+                                    <Path x:Name="pathGroupSoftwareDistribution" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="btnViewDeployments" Content="Deployments" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Application and package deployments of the client, and details of the installed software."/>
+                            <Button x:Name="btnViewUserApps" Content="User Applications" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The applications of the signed-in user, and application requests."/>
+                            <Button x:Name="btnViewHistory" Content="Execution History" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The execution history of the client, with delete and restore."/>
+                            <Button x:Name="btnViewWindows" Content="Maintenance Windows" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The maintenance windows of the client, with a calendar."/>
+                        </StackPanel>
+                        <StackPanel x:Name="navGroupMonitoring">
+                            <Button x:Name="btnGroupMonitoring" Style="{StaticResource NavGroupButtonStyle}"
+                                    AutomationProperties.Name="Monitoring" AutomationProperties.ItemStatus="Expanded"
+                                    ToolTip="Show or hide the pages that watch services, processes, logs, status messages and client events.">
+                                <Grid>
+                                    <TextBlock Text="Monitoring" VerticalAlignment="Center"/>
+                                    <Path x:Name="pathGroupMonitoring" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="btnViewServices" Content="Services" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The Windows services of the device, with their role for the client."/>
+                            <Button x:Name="btnViewProcesses" Content="Processes" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The processes of the device with their owner."/>
+                            <Button x:Name="btnViewLogs"        Content="Logs"         Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="View the client logs of the inspected device, with error text for each error code."/>
+                            <Button x:Name="btnViewMessages" Content="Status Messages" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The status messages of the device on the site."/>
+                            <Button x:Name="btnViewMonitor" Content="Event Monitoring" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Watch the client events of the device."/>
+                        </StackPanel>
+                        <StackPanel x:Name="navGroupClientAgent">
+                            <Button x:Name="btnGroupClientAgent" Style="{StaticResource NavGroupButtonStyle}"
+                                    AutomationProperties.Name="Client Agent" AutomationProperties.ItemStatus="Expanded"
+                                    ToolTip="Show or hide the pages for client health, client actions, the client cache and client maintenance.">
+                                <Grid>
+                                    <TextBlock Text="Client Agent" VerticalAlignment="Center"/>
+                                    <Path x:Name="pathGroupClientAgent" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="btnViewHealth" Content="Health" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The client health report, the client components and read-only checks."/>
+                            <Button x:Name="btnViewProblems"    Content="Problems"     Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Show the parts of the inspection that failed."/>
+                            <Button x:Name="btnViewActions" Content="Client Actions" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Start a client action on the device and see the history of this device."/>
+                            <Button x:Name="btnViewCache"       Content="Cache"        Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The content in the client cache of the inspected device."/>
+                            <Button x:Name="btnViewMaintenance" Content="Maintenance" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Client maintenance actions, repairs, client setup and DCOM permissions."/>
+                        </StackPanel>
+                        <StackPanel x:Name="navGroupTools">
+                            <Button x:Name="btnGroupTools" Style="{StaticResource NavGroupButtonStyle}"
+                                    AutomationProperties.Name="Tools" AutomationProperties.ItemStatus="Expanded"
+                                    ToolTip="Show or hide the pages for remote access, scripts, the action catalog and the remote and admin tools.">
+                                <Grid>
+                                    <TextBlock Text="Tools" VerticalAlignment="Center"/>
+                                    <Path x:Name="pathGroupTools" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="btnViewRemote" Content="Remote Access" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="WinRM, Remote Control and a remote PowerShell console for the device."/>
+                            <Button x:Name="btnViewScripts" Content="Scripts" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Run library scripts or your own script on devices."/>
+                            <Button x:Name="btnViewCatalog" Content="Action Catalog" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Built-in actions and the actions of trusted action packs."/>
+                            <Button x:Name="btnViewTools" Content="Tools" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Remote and admin tools, and the folders of the device."/>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

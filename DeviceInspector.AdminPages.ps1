@@ -593,6 +593,8 @@ function Invoke-ScriptScan {
 function Show-ScriptPreview {
     $row = $gridScripts.SelectedItem
     if (-not $row) { $txtScriptPreview.Text = ''; return }
+    $plan = Get-ScriptParameterPlan -Script $row
+    if ($plan.Kind -eq 'Unsupported') { $txtScriptSummary.Text = [string]$plan.Reason }
     try { $txtScriptPreview.Text = [string](Get-DeviceInspectorScriptPreview -Script $row) }
     catch {
         Write-ErrorLog ('Scripts: the text of {0} was not read: {1}' -f $row.Name, $_.Exception.Message)
@@ -617,6 +619,14 @@ function Get-ScriptPolicy {
     $trust = Get-DeviceInspectorScriptTrust -Settings $global:Prefs
     return (New-DeviceInspectorScriptPolicy -AllowUnsigned:([bool]$chkScriptUnsigned.IsChecked -or $trust.Policy.AllowUnsigned) `
             -TrustAnySigner:([bool]$chkScriptAnySigner.IsChecked -or $trust.Policy.TrustAnySigner) -SignerThumbprint @($trust.Policy.SignerThumbprint))
+}
+
+# The values that a run passes to the script: none for most scripts, the Client Reinstall values for the reinstall script.
+# The boxes of the Setup part of the Maintenance page replace the saved management point and site code.
+function Get-ScriptParameterPlan {
+    param([Parameter(Mandatory)]$Script)
+    return (Get-DeviceInspectorScriptParameter -Script $Script -Settings $global:Prefs `
+            -ManagementPoint ([string]$txtSetupMp.Text) -SiteCode ([string]$txtSetupCode.Text))
 }
 
 function Get-ScriptTargetList {
@@ -648,8 +658,17 @@ function Invoke-ScriptRun {
         $txtScriptSummary.Text = [string]$check.Reason
         return
     }
-    $parameters = @{ Script = $item; Policy = $policy }
+    $plan = Get-ScriptParameterPlan -Script $item
+    if (-not $plan.Runnable) {
+        Add-LogLine ('Scripts: {0}' -f $plan.Reason)
+        $txtScriptSummary.Text = [string]$plan.Reason
+        return
+    }
+    $parameters = @{ Script = $item; Policy = $policy; Parameter = $plan.Parameter }
     $message = [string](Get-DeviceInspectorScriptConfirmText -Script $item -ComputerName $targets)
+    if (@($plan.Parameter.Keys).Count -gt 0) {
+        $message += [Environment]::NewLine + [Environment]::NewLine + 'The page passes these values: ' + ((@($plan.Parameter.Keys | Sort-Object) | ForEach-Object { '{0} {1}' -f $_, $(if ($plan.Parameter[$_] -is [bool]) { 'on' } else { $plan.Parameter[$_] }) }) -join ', ') + '.'
+    }
     $after = { param($r, $ctx) Show-ScriptResult -Result $r }
     if ($Listed) {
         Invoke-DeviceAction -Name 'Run Script on Devices' -Function 'Invoke-DeviceInspectorPageScript' -TargetName $targets -Parameters $parameters `
@@ -1255,8 +1274,14 @@ function Update-AdminControlState {
 
     $btnScriptScan.IsEnabled = $idle
     $chosen = $(if ($script:ScriptSource -eq 'Editor') { [bool]([string]$txtScriptEditor.Text).Trim() } else { [bool]$gridScripts.SelectedItem })
-    $btnScriptRun.IsEnabled = $ready -and $chosen
-    $btnScriptRunList.IsEnabled = $on -and $chosen -and @((Get-ScriptTargetList).Name).Count -gt 0
+    # A library script that the page cannot give its mandatory parameters stays off, with the reason in the tooltip.
+    $scriptReason = ''
+    if ($chosen -and $script:ScriptSource -ne 'Editor') {
+        $plan = Get-ScriptParameterPlan -Script $gridScripts.SelectedItem
+        if ($plan.Kind -eq 'Unsupported') { $scriptReason = [string]$plan.Reason }
+    }
+    $btnScriptRun.IsEnabled = $ready -and $chosen -and -not $scriptReason
+    $btnScriptRunList.IsEnabled = $on -and $chosen -and -not $scriptReason -and @((Get-ScriptTargetList).Name).Count -gt 0
     foreach ($button in $btnSavedCopy, $btnSavedDelete, $btnSavedExport) { $button.IsEnabled = $idle -and [bool]$gridSaved.SelectedItem }
     $btnSavedSave.IsEnabled = $idle
 
@@ -1279,6 +1304,8 @@ function Update-AdminControlState {
     $btnPolicyBody.IsEnabled = $idle -and [bool]($script:Watch -and $gridWatch.SelectedItem -and $gridWatch.SelectedItem.IsPolicyDownloadStart)
 
     foreach ($button in $btnMaintRun, $btnDcomReset, $btnSetupInstall, $btnSetupRemove, $btnSetupRunScript, $btnScriptRun, $btnCatalogRun) { Set-RunTooltip -Button $button -Reason $reason }
+    if ($scriptReason) { foreach ($button in $btnScriptRun, $btnScriptRunList) { Set-RunTooltip -Button $button -Reason $scriptReason } }
+    else { Set-RunTooltip -Button $btnScriptRunList -Reason '' }
 }
 
 $btnViewMaintenance.Add_Click({ Set-ActiveView -View 'Maintenance' })

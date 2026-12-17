@@ -191,6 +191,7 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $script:ViewMeta = $script:RealViewMeta
         $script:SidebarUpdates = 0
         function Update-SidebarButtonTheme { $script:SidebarUpdates++ }
+        function Update-ShellNavigation { }
         $viewDeviceList = [pscustomobject]@{ Visibility = $null }
         $viewDevice = [pscustomobject]@{ Visibility = $null }
         $viewApps = [pscustomobject]@{ Visibility = $null }
