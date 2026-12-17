@@ -13,7 +13,7 @@ $script:arrP27NavigationGroup = @(
         Name    = 'Devices'
         Key     = 'Devices'
         View    = [string[]]@('Device list', 'Device', 'Device Details', 'Collections', 'Device Lookup', 'Report')
-        Tooltip = 'Show or hide the pages that find a device and show its facts, collections and report.'
+        Tooltip = 'Show or hide the pages that find a device and show its details, collections and report.'
     }
     [pscustomobject]@{
         Name    = 'Inventory'
