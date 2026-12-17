@@ -1135,6 +1135,7 @@ Describe 'Module surface' {
         $arrExported = @((Get-Module -Name DeviceInspectorCommon).ExportedFunctions.Keys | Sort-Object)
         $arrExported | Should -Be @(@(
                 'ConvertTo-DeviceInspectionApplicationRow', 'ConvertTo-DeviceInspectionCollectionRow', 'ConvertTo-DeviceInspectionDeploymentRow',
+                'Invoke-DeviceInspectorPageCollectionBatch', 'Invoke-DeviceInspectorPageReimageMark', 'Invoke-DeviceInspectorPageScript', 'Invoke-DeviceInspectorPageCatalogAction', 'Invoke-DeviceInspectorPagePackInstall',
                 'ConvertTo-DeviceInspectorHardwareRow', 'ConvertTo-DeviceInspectorAgentSettingRow', 'ConvertTo-DeviceInspectorConfigItemRow', 'ConvertTo-DeviceInspectorServiceDetailText', 'ConvertTo-DeviceInspectorProgramDetailText',
                 'ConvertTo-DeviceInspectorProcessDetailText', 'ConvertTo-DeviceInspectorApplicationDetailText', 'ConvertTo-DeviceInspectorProductDetailText', 'Get-DeviceInspectorApplicationActionBlock',
                 'ConvertTo-DeviceInspectionFactRow', 'ConvertTo-DeviceInspectionHtml', 'ConvertTo-DeviceInspectionJson',

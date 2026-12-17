@@ -56,7 +56,26 @@ BeforeAll {
         'cboMessageHours', 'cboMessageSeverity', 'txtMessageComponent', 'chkExactMachine', 'btnMessageText', 'gridMessages', 'menuMessageCopy',
         'splitMessages', 'txtMessageDetail', 'cboWmiNamespace', 'btnWmiClasses', 'txtWmiClassFilter', 'cboWmiMaximum', 'btnWmiInstances',
         'cboWmiQuery', 'btnWmiQuery', 'gridWmiClasses', 'gridWmiInstances', 'menuWmiPath', 'menuWmiSnippet', 'menuWmiCopy',
-        'menuWmiReread', 'splitWmi', 'gridWmiProperties', 'menuWmiPropertyCopy', 'txtWmiText'
+        'menuWmiReread', 'splitWmi', 'gridWmiProperties', 'menuWmiPropertyCopy', 'txtWmiText',
+        # The pages of steps P20 to P26.
+        'btnViewMaintenance', 'btnViewLookup', 'btnViewScripts', 'btnViewCatalog', 'btnViewTools', 'btnViewReport', 'btnViewMonitor',
+        'cboMaintShow', 'btnMaintRun', 'btnWmiCheck', 'btnDcomRead', 'btnDcomReset', 'btnSetupRead', 'btnSetupInstall',
+        'btnSetupRemove', 'btnSetupScript', 'btnSetupRunScript', 'gridMaintActions', 'menuMaintRun', 'menuMaintLog', 'gridRepairs',
+        'menuRepairRun', 'gridDcom', 'menuDcomReset', 'menuDcomCopy', 'txtSetupMp', 'txtSetupCode', 'chkSetupClearCache',
+        'txtSetupValues', 'splitMaint', 'txtMaintDetail', 'txtSetupScript', 'cboLookupShow', 'txtLookupText', 'btnLookupFind',
+        'txtReimageId', 'btnReimage', 'btnSiteDelete', 'gridCandidates', 'menuCandidateCopy', 'splitLookup', 'gridCard',
+        'menuCardCopy', 'btnCatalogRead', 'txtCatalogFilter', 'btnUseCollection', 'gridCatalog', 'menuCatalogUse', 'menuCatalogCopy',
+        'txtBatchCollection', 'btnMembersRead', 'btnMembersRemove', 'gridMembers', 'menuMembersRemove', 'menuMembersCopy', 'splitBatch',
+        'txtBatchNames', 'btnBatchAdd', 'btnBatchRemove', 'gridBatchResult', 'menuBatchCopy', 'cboScriptShow', 'btnScriptRun',
+        'btnScriptRunList', 'chkScriptUnsigned', 'chkScriptAnySigner', 'txtScriptTargets', 'btnScriptAddSelected', 'btnScriptScan', 'txtScriptFilter',
+        'btnScriptFolder', 'gridScripts', 'menuScriptCopy', 'splitScripts', 'txtScriptPreview', 'gridSaved', 'menuSavedDelete',
+        'splitEditor', 'txtSavedName', 'btnSavedSave', 'btnSavedCopy', 'btnSavedDelete', 'btnSavedExport', 'txtScriptEditor',
+        'gridScriptResults', 'menuScriptResultCopy', 'splitResults', 'txtScriptOutput', 'btnCatalogList', 'txtActionFilter', 'btnCatalogRun',
+        'btnPackCheck', 'btnPackInstall', 'gridCatalogActions', 'menuCatalogRun', 'menuActionCatalogCopy', 'splitCatalog', 'splitParameters',
+        'txtCatalogOutput', 'btnToolsList', 'btnToolStart', 'btnFolderOpen', 'gridTools', 'menuToolStart', 'splitTools',
+        'gridFolders', 'menuFolderOpen', 'menuFolderCopy', 'btnReportRead', 'btnReportExport', 'btnReportCopy', 'gridReport',
+        'menuReportCopy', 'btnWatchStart', 'btnWatchStop', 'btnWatchClear', 'btnPolicyBody', 'gridWatch', 'menuWatchCopy',
+        'splitWatch', 'txtWatchDetail'
     )
 
     # Every XAML document of the app: MainWindow.xaml and the XAML here-strings of the start script.

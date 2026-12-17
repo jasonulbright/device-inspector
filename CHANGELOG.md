@@ -42,6 +42,11 @@ All notable changes to Device Inspector are documented in this file.
 - Install, uninstall, repair, cancel and rerun deployments, and change policy values.
 - View client logs with the text of each error code.
 - View the client cache, and delete one item.
+- Add pages for maintenance, device lookup, collections, scripts, the action catalog, tools, reports and event monitoring.
+- Run client maintenance actions and repairs, install or remove the client, and reset DCOM permissions.
+- Find a device, add or remove collection members, mark a device for reimage and remove its record.
+- Edit, save and run scripts, and run catalog actions and trusted action packs.
+- Start remote and admin tools, export the workstation report, and watch client events.
 - Add a dry run to each new change in the window.
 - Add functions to turn on WinRM over DCOM and restore it.
 - Add functions for applications that are available to a signed-in user.

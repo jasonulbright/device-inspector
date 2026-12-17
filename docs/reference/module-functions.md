@@ -34,35 +34,9 @@ A call from PowerShell has no **Enable Actions** switch and no confirmation dial
 
 ## Functions
 
-### Client maintenance and collections
-
-| Functions | What they do |
-|---|---|
-| `Get-DeviceInspectorMaintenanceAction`, `Invoke-DeviceInspectorMaintenanceAction` | Run client schedules, reset single client states, disconnect or sign out users and shut the device down. |
-| `Get-DeviceInspectorWmiRepositoryState`, `Invoke-DeviceInspectorRepair`, `Get-DeviceInspectorDcomPermission`, `Invoke-DeviceInspectorDcomPermissionReset` | Verify the WMI repository, repair the WMI repository, client namespace, message queue or client certificate, and reset one DCOM permission to the Windows default. |
-| `Invoke-DeviceInspectorClientInstall`, `Invoke-DeviceInspectorClientUninstall`, `Invoke-DeviceInspectorClientInstallScript` and related functions | Install, reinstall or remove the Configuration Manager client, or run an edited install script. |
-| `Get-DeviceInspectorClientInstallCommand`, `Get-DeviceInspectorClientReinstallParameter`, `Test-DeviceInspectorClientSetupText` | Show the ccmsetup command line of an installation, give the reinstall values of the settings as parameters, and check the further switches and properties. |
-| `Get-DeviceInspectorCollectionCatalog`, `Get-DeviceInspectorCollectionMemberList`, `Invoke-DeviceInspectorCollectionBatch` | List collections and members, and add or remove the direct membership rules of a list of devices. |
-| `Find-DeviceInspectorDevice`, `Set-DeviceInspectorReimageMark`, `Remove-DeviceInspectorSiteDevice` | Find a device by name, serial number or MAC address, add it to a reimage collection, or delete its device record from the site. |
-
-A state reset, a session action, a repair, a client installation and a client uninstall are refused during a task sequence, client setup or installation.
-
-### Scripts, catalog and action packs
-
-| Functions | What they do |
-|---|---|
-| `Get-DeviceInspectorScriptLibrary`, `Invoke-DeviceInspectorScript`, `Save-DeviceInspectorSavedScript` and related functions | Keep saved scripts and script libraries, and run a script on one or several devices. The signing settings decide which script can run. A script with the Disruptive mark needs `-ConfirmDisruptive`. A set of scripts comes with the tool in the `Scripts` folder. |
-| `Get-DeviceInspectorActionCatalog`, `Invoke-DeviceInspectorCatalogAction`, `Install-DeviceInspectorPack`, `Test-DeviceInspectorPack` and related functions | List and run the actions of the catalog. An action pack runs only when the machine policy in `HKLM\SOFTWARE\Policies\DeviceInspector` trusts it. |
+### Action pack tools
 
 The scripts in `PackTools` write (`New-DeviceInspectorPackContent.ps1`), check (`Test-DeviceInspectorPackContent.ps1`) and install (`Install-DeviceInspectorPackContent.ps1`) an action pack.
-
-### Admin tools, reports and events
-
-| Functions | What they do |
-|---|---|
-| `Get-DeviceInspectorTool`, `Start-DeviceInspectorTool`, `Get-DeviceInspectorFolder`, `Open-DeviceInspectorFolder` | Start an admin tool of this computer for a device, and open its folders in File Explorer. |
-| `Get-DeviceInspectorWorkstationReport`, `Export-DeviceInspectorWorkstationReport`, `Copy-DeviceInspectorWorkstationReport` and related functions | Read a workstation report of one device and write it as HTML or text. |
-| `Start-DeviceInspectorClientEventWatch`, `Receive-DeviceInspectorClientEvent`, `Stop-DeviceInspectorClientEventWatch`, `Get-DeviceInspectorPolicyBody` | Watch the client events of a device, and download the policy of a download event from the management point. A policy can hold sensitive values. |
 
 ### Defender, software catalog and update of the tool
 

@@ -58,6 +58,9 @@ BeforeAll {
         function Write-ErrorLog { param($Message) }
         function Update-StatusBarSummary { }
         function Update-ControlState { Update-PageControlState }
+        # The admin pages have their own test (AdminPages.Window.Tests.ps1).
+        function Clear-AdminPageView { }
+        function Update-AdminControlState { }
         function Save-DiPreferences { param($Prefs) }
         function Set-ActiveView { param($View) $script:ActiveView = $View }
         function Select-RowUnderPointer { param($Grid, $MouseArgs) }

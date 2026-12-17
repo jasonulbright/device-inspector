@@ -173,6 +173,13 @@ $btnViewClientUpdates = $window.FindName('btnViewClientUpdates')
 $btnViewWindows = $window.FindName('btnViewWindows')
 $btnViewMessages = $window.FindName('btnViewMessages')
 $btnViewWmi = $window.FindName('btnViewWmi')
+$btnViewMaintenance = $window.FindName('btnViewMaintenance')
+$btnViewLookup = $window.FindName('btnViewLookup')
+$btnViewScripts = $window.FindName('btnViewScripts')
+$btnViewCatalog = $window.FindName('btnViewCatalog')
+$btnViewTools = $window.FindName('btnViewTools')
+$btnViewReport = $window.FindName('btnViewReport')
+$btnViewMonitor = $window.FindName('btnViewMonitor')
 $btnOptions         = $window.FindName('btnOptions')
 
 $txtModuleTitle    = $window.FindName('txtModuleTitle')
@@ -342,6 +349,13 @@ $script:ViewButtons = @(
     @{ Name = 'Maintenance Windows'; Button = $btnViewWindows }
     @{ Name = 'Status Messages'; Button = $btnViewMessages }
     @{ Name = 'WMI Browser'; Button = $btnViewWmi }
+    @{ Name = 'Maintenance'; Button = $btnViewMaintenance }
+    @{ Name = 'Device Lookup'; Button = $btnViewLookup }
+    @{ Name = 'Scripts'; Button = $btnViewScripts }
+    @{ Name = 'Action Catalog'; Button = $btnViewCatalog }
+    @{ Name = 'Tools'; Button = $btnViewTools }
+    @{ Name = 'Report'; Button = $btnViewReport }
+    @{ Name = 'Event Monitoring'; Button = $btnViewMonitor }
 )
 $script:ActiveView = 'Device'
 
@@ -545,9 +559,16 @@ $script:ViewMeta = @{
     'Maintenance Windows' = @{ Title = 'Maintenance Windows'; Subtitle = 'The maintenance windows of the client, their open times and local windows.' }
     'Status Messages' = @{ Title = 'Status Messages'; Subtitle = 'The status messages that the site holds for the device.' }
     'WMI Browser' = @{ Title = 'WMI Browser'; Subtitle = 'Classes, instances and named queries of WMI on the device. The page only reads.' }
+    'Maintenance'      = @{ Title = 'Maintenance';      Subtitle = 'Client maintenance actions, repairs, client setup and DCOM permissions.' }
+    'Device Lookup'    = @{ Title = 'Device Lookup';    Subtitle = 'Find a device on the site, list collections and change collection membership.' }
+    'Scripts'          = @{ Title = 'Scripts';          Subtitle = 'Run a library script or your own script on one device or on several devices.' }
+    'Action Catalog'   = @{ Title = 'Action Catalog';   Subtitle = 'Built-in actions and the actions of the trusted action packs.' }
+    'Tools'            = @{ Title = 'Tools';            Subtitle = 'Remote and admin tools, and the folders of the device.' }
+    'Report'           = @{ Title = 'Report';           Subtitle = 'The workstation report of the inspected device.' }
+    'Event Monitoring' = @{ Title = 'Event Monitoring'; Subtitle = 'The client events of the inspected device while you watch.' }
 }
 function Set-ActiveView {
-    param([Parameter(Mandatory)][ValidateSet('Home', 'Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser')][string]$View)
+    param([Parameter(Mandatory)][ValidateSet('Home', 'Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser', 'Maintenance', 'Device Lookup', 'Scripts', 'Action Catalog', 'Tools', 'Report', 'Event Monitoring')][string]$View)
     $script:ActiveView = $View
     $vis = [System.Windows.Visibility]::Visible
     $hid = [System.Windows.Visibility]::Collapsed
@@ -573,12 +594,23 @@ function Set-ActiveView {
     $viewWindows.Visibility = if ($View -eq 'Maintenance Windows') { $vis } else { $hid }
     $viewMessages.Visibility = if ($View -eq 'Status Messages') { $vis } else { $hid }
     $viewWmi.Visibility = if ($View -eq 'WMI Browser') { $vis } else { $hid }
+    $viewMaintenance.Visibility = if ($View -eq 'Maintenance') { $vis } else { $hid }
+    $viewLookup.Visibility = if ($View -eq 'Device Lookup') { $vis } else { $hid }
+    $viewScripts.Visibility = if ($View -eq 'Scripts') { $vis } else { $hid }
+    $viewCatalog.Visibility = if ($View -eq 'Action Catalog') { $vis } else { $hid }
+    $viewTools.Visibility = if ($View -eq 'Tools') { $vis } else { $hid }
+    $viewReport.Visibility = if ($View -eq 'Report') { $vis } else { $hid }
+    $viewMonitor.Visibility = if ($View -eq 'Event Monitoring') { $vis } else { $hid }
     $meta = $script:ViewMeta[$View]
     if ($meta) {
         $txtModuleTitle.Text    = $meta.Title
         $txtModuleSubtitle.Text = $meta.Subtitle
     }
     Update-SidebarButtonTheme
+    # The list of view buttons scrolls in a short window: keep the current one in sight.
+    foreach ($entry in $script:ViewButtons) {
+        if ($entry.Name -eq $View -and $entry.Button.PSObject.Methods['BringIntoView']) { $entry.Button.BringIntoView() }
+    }
     Update-StatusBarSummary
 }
 $btnViewDeviceList.Add_Click({  Set-ActiveView -View 'Device list' })
@@ -963,8 +995,8 @@ function Invoke-CancelWork {
     if ($script:SiteChangeRunning) {
         # A change to the site is never stopped in the middle. It finishes and its result is reported.
         $btnCancelWork.IsEnabled = $false
-        Add-LogLine 'Cancel: a site change is running. It is not stopped. Its result shows when it ends.'
-        Set-StatusText 'A site change is running. Its result shows when it ends.'
+        Add-LogLine 'Cancel: a change is running. It is not stopped. Its result shows when it ends.'
+        Set-StatusText 'A change is running. Its result shows when it ends.'
         return
     }
     if ($script:BgState) { $script:BgState['Cancel'] = $true }
@@ -1783,9 +1815,15 @@ function Invoke-DeviceAction {
         [string[]]$Detail = @(),
         [switch]$SiteAction,
         # For an action that needs no answer of the device over WinRM, such as turning WinRM on.
-        [switch]$NoWinRm
+        [switch]$NoWinRm,
+        # The devices of an action that is not bound to the inspected device. The confirmation shows their number.
+        [string[]]$TargetName = @()
     )
-    if ($SiteAction) {
+    $targets = [string[]]@($TargetName | Where-Object { $_ })
+    if ($targets.Count -gt 0) {
+        $why = Get-TargetBlockText -TargetName $targets
+        if ($why) { Add-LogLine ('{0}: {1}' -f $Name, $why); return }
+    } elseif ($SiteAction) {
         if (-not (Test-SiteActionReady)) {
             Add-LogLine ('{0}: {1}' -f $Name, (Get-ActionBlockText -Kind Site))
             return
@@ -1803,13 +1841,21 @@ function Invoke-DeviceAction {
             return
         }
     }
-    $device = [string]$script:Inspection.ComputerName
-    $choice = Show-ActionConfirmDialog -Title $Name -Message $Message -Devices @($device)
+    # An action on named targets runs alone, with the progress overlay, as a site action does.
+    if ($targets.Count -gt 0) { $SiteAction = $true }
+    $devices = [string[]]$(if ($targets.Count -gt 0) { $targets } else { [string]$script:Inspection.ComputerName })
+    $device = $devices -join ', '
+    $choice = Show-ActionConfirmDialog -Title $Name -Message $Message -Devices $devices
     if ($choice -eq 'Cancel') { Add-LogLine ('{0}: cancelled.' -f $Name); Update-StatusBarSummary; return }
     $dry = ($choice -eq 'DryRun')
     # Each run and each dry run has an ID. The STARTED line, the result line and the close line carry it.
     $actionId = New-DeviceInspectorActionId
     $run = New-DeviceInspectorActionRun -ActionId $actionId -Action $Name -ComputerName $device -DryRun $dry -ResourceId (Get-ActionTargetResourceId)
+    # The confirmation dialog is open for a while, so the targets are checked again.
+    if ($targets.Count -gt 0) {
+        $why = Get-TargetBlockText -TargetName $targets
+        if ($why) { Add-LogLine ('{0}: {1}' -f $Name, $why); return }
+    }
     if (-not $SiteAction) {
         # The confirmation dialog is open for a while. A run can have started on this device since the check above.
         try { Register-DeviceInspectorActionRun -Runs $script:RunList -Run $run }
@@ -1841,7 +1887,8 @@ function Invoke-DeviceAction {
             return
         }
     }
-    $arguments = @{ Function = $Function; Parameters = (@{ ComputerName = $device; DryRun = $dry } + $Parameters) }
+    $computer = $(if ($devices.Count -eq 1) { $devices[0] } else { $devices })
+    $arguments = @{ Function = $Function; Parameters = (@{ ComputerName = $computer; DryRun = $dry } + $Parameters) }
     if (-not $SiteAction) {
         try {
             Start-DeviceActionRun -Run $run -Arguments $arguments -AfterRun $AfterRun -Context $Context -Detail $Detail
@@ -1869,7 +1916,7 @@ function Invoke-DeviceAction {
     $script:ActionPending = @{ Id = $actionId; Name = $Name; Device = $device; DryRun = $dry; Detail = $Detail }
     $title = $(if ($dry) { 'Dry run: {0} on {1}' -f $Name, $device } else { '{0} on {1}' -f $Name, $device })
     try {
-        Start-ActionWork -Title $title -Arguments $arguments -Step 'Connecting to the site...'
+        Start-ActionWork -Title $title -Arguments $arguments -Step $(if ($targets.Count -gt 0) { 'Running...' } else { 'Connecting to the site...' })
     }
     catch {
         $script:SiteChangeRunning = $false
@@ -2043,7 +2090,8 @@ function Start-ActionWork {
         Update-StatusBarSummary
         $icon = $(if ($r.Succeeded) { 'Info' } else { 'Error' })
         [void](Show-ThemedMessage -Owner $window -Title 'Action Result' -Message ('{0} on {1}, {2} (ID {3}): {4}' -f $r.Action, $r.ComputerName, $r.Mode, $script:ActionPending.Id, $r.Summary) -Icon $icon)
-        if ($r.Succeeded -and -not $r.DryRun -and $script:ActionAfterRun) { & $script:ActionAfterRun $r $script:ActionContext }
+        # AlwaysRefresh: a page shows the rows of a run also after a failure or a dry run.
+        if ((($r.Succeeded -and -not $r.DryRun) -or ($script:ActionContext -and $script:ActionContext['AlwaysRefresh'])) -and $script:ActionAfterRun) { & $script:ActionAfterRun $r $script:ActionContext }
     }
 }
 
@@ -2323,6 +2371,9 @@ $gridDeviceList.Add_SelectionChanged({ Update-ControlState })
 . (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.Pages.ps1')
 . (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.ToolPages.ps1')
 
+# === Pages of maintenance, lookup, scripts, action catalog, tools, report and event monitoring ===
+. (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.AdminPages.ps1')
+
 # === Connection bar, home page, search, options and first setup ===
 . (Join-Path -Path $PSScriptRoot -ChildPath 'DeviceInspector.Shell.ps1')
 
@@ -2346,8 +2397,8 @@ $window.Add_Closing({
     param($s, $e)
     if ($script:SiteChangeRunning) {
         $e.Cancel = $true
-        Add-LogLine 'Close: a site change is running. Close again after its result shows.'
-        Set-StatusText 'A site change is running. Close again after its result shows.'
+        Add-LogLine 'Close: a change is running. Close again after its result shows.'
+        Set-StatusText 'A change is running. Close again after its result shows.'
         return
     }
     if ($script:RunList.Count -gt 0) {
@@ -2357,8 +2408,8 @@ $window.Add_Closing({
         # opened the picker), so the flag is read again after the answer.
         if ($script:SiteChangeRunning) {
             $e.Cancel = $true
-            Add-LogLine 'Close: a site change is running. Close again after its result shows.'
-            Set-StatusText 'A site change is running. Close again after its result shows.'
+            Add-LogLine 'Close: a change is running. Close again after its result shows.'
+            Set-StatusText 'A change is running. Close again after its result shows.'
             return
         }
     }
@@ -2391,7 +2442,7 @@ $window.Add_Loaded({
     if (-not (Test-Path -LiteralPath $global:WindowStatePath)) { $window.WindowState = [System.Windows.WindowState]::Maximized }
     Restore-WindowState -Window $window -Path $global:WindowStatePath -OnStateLoaded {
         param($s)
-        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser')) { Set-ActiveView -View ([string]$s.ActiveView) }
+        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser', 'Maintenance', 'Device Lookup', 'Scripts', 'Action Catalog', 'Tools', 'Report', 'Event Monitoring')) { Set-ActiveView -View ([string]$s.ActiveView) }
     }
     $isDark = [bool]$global:Prefs['DarkMode']
     if (-not $isDark) { [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($window, 'Light.Blue') }

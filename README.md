@@ -15,8 +15,9 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 
 ## Features
 
-- One window, twenty-three views: Home, Device List, Device, Device Details, Applications, Deployments, User Applications, Execution History, Updates, Client Updates, Maintenance Windows, Collections, Baselines, Services, Processes, Health, Client Actions, Remote Access, Logs, Status Messages, WMI Browser, Cache, Problems.
+- One window, thirty views: Home, Device List, Device, Device Details, Applications, Deployments, User Applications, Execution History, Updates, Client Updates, Maintenance Windows, Collections, Baselines, Services, Processes, Health, Client Actions, Remote Access, Logs, Status Messages, WMI Browser, Cache, Problems, Maintenance, Device Lookup, Scripts, Action Catalog, Tools, Report, Event Monitoring.
 - The pages for services, processes, baselines, deployments, client actions and client agent settings change the device only behind Enable Actions, after a confirmation that offers a dry run.
+- The pages for maintenance, device lookup, scripts, the action catalog and tools use the same confirmation and dry run for each change. A change of several devices shows the device count.
 - Shows the applications that the device lists in its uninstall registry keys now (64-bit and 32-bit). Each row has a type, MSI or EXE. A right-click uninstalls or repairs an entry from its key, behind Enable Actions.
 - Lists the updates that the site requires for the device and the updates pending in the client policy on the device.
 - Says why the device is not up to date: one verdict line, then every cause that applies, with the affected articles. The window, the text report, the JSON export and the HTML export show it.
@@ -75,6 +76,13 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 - **Remote Access** -- the WinRM and Remote Control state, with turn-on of WinRM, restore, Remote Control and a PowerShell console behind **Enable Actions**.
 - **Status Messages** -- the status messages of the device on the site, with the text of a message.
 - **WMI Browser** -- the namespaces, classes, instances and named queries of WMI on the device.
+- **Maintenance** -- client maintenance actions, client and WMI repairs, client installation and removal, and DCOM permissions.
+- **Device Lookup** -- find a device on the site, list collections and members, add or remove devices, mark a device for reimage and remove its record.
+- **Scripts** -- the script library, an editor with saved scripts, and a run on one device or on several devices.
+- **Action Catalog** -- the built-in actions and the actions of trusted action packs, with their parameters.
+- **Tools** -- remote and admin tools and the folders of the device.
+- **Report** -- the workstation report, with an export and a copy.
+- **Event Monitoring** -- the client events of the device while you watch.
 
 ![Applications](docs/images/apps-panel.png)
 

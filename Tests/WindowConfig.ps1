@@ -34,6 +34,13 @@ $script:AppConfig = @{
         @{ Name = 'Maintenance Windows'; Container = 'viewWindows'; Button = 'btnViewWindows' }
         @{ Name = 'Status Messages'; Container = 'viewMessages'; Button = 'btnViewMessages' }
         @{ Name = 'WMI Browser'; Container = 'viewWmi'; Button = 'btnViewWmi' }
+        @{ Name = 'Maintenance'; Container = 'viewMaintenance'; Button = 'btnViewMaintenance' }
+        @{ Name = 'Device Lookup'; Container = 'viewLookup'; Button = 'btnViewLookup' }
+        @{ Name = 'Scripts'; Container = 'viewScripts'; Button = 'btnViewScripts' }
+        @{ Name = 'Action Catalog'; Container = 'viewCatalog'; Button = 'btnViewCatalog' }
+        @{ Name = 'Tools'; Container = 'viewTools'; Button = 'btnViewTools' }
+        @{ Name = 'Report'; Container = 'viewReport'; Button = 'btnViewReport' }
+        @{ Name = 'Event Monitoring'; Container = 'viewMonitor'; Button = 'btnViewMonitor' }
     )
     # The panes of the Options dialog, in the order of its category buttons.
     DialogPanes   = @('paneConnection', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneAbout')
@@ -120,6 +127,54 @@ $script:SampleRows = @{
     )
     gridProductDetail = @(
         [PSCustomObject]@{ Name = 'Sample application'; View = '64-bit'; KeyName = '{11111111-1111-1111-1111-111111111111}'; SizeText = '12.5 MB'; EstimatedSizeKB = 12800; InstallLocation = 'C:\Program Files\Sample'; InstallSource = 'C:\Windows\ccmcache\1' }
+    )
+    gridMaintActions = @(
+        [PSCustomObject]@{ ActionText = 'Machine Policy Request'; Kind = 'Schedule'; LogName = 'PolicyAgent.log'; Warning = 'The client asks the management point for its policy.' }
+    )
+    gridRepairs = @(
+        [PSCustomObject]@{ Title = 'Salvage the WMI Repository'; Effect = 'Runs only on an inconsistent repository.' }
+    )
+    gridDcom = @(
+        [PSCustomObject]@{ Name = 'MachineLaunchRestriction'; Sddl = 'O:BAG:BAD:(A;;CCDCLCSWRP;;;BA)'; Note = 'Read from the registry.' }
+    )
+    gridCandidates = @(
+        [PSCustomObject]@{ Name = 'CLIENT01'; ResourceId = 16777221; Domain = 'CONTOSO' }
+    )
+    gridCard = @(
+        [PSCustomObject]@{ Name = 'Operating System'; Value = 'Microsoft Windows NT Workstation 10.0' }
+    )
+    gridCatalog = @(
+        [PSCustomObject]@{ CollectionID = 'MCM00012'; Name = 'Pilot Workstations'; MemberCount = 12; BuiltInText = 'No'; Comment = 'The pilot group.' }
+    )
+    gridMembers = @(
+        [PSCustomObject]@{ Name = 'CLIENT01'; ResourceId = 16777221; Domain = 'CONTOSO'; RuleSource = 'Direct rule'; LastSeen = '2026-12-13 15:02:11' }
+    )
+    gridBatchResult = @(
+        [PSCustomObject]@{ Hostname = 'CLIENT01'; Status = 'Added'; Detail = 'A direct rule was added.' }
+    )
+    gridScripts = @(
+        [PSCustomObject]@{ Folder = 'Disk'; Name = 'Get-FreeSpace'; Tier = 'Shipped'; Status = 'Valid'; ChangesText = 'No'; DisruptiveText = 'No'; Description = 'Reads the free space of each volume.' }
+    )
+    gridSaved = @(
+        [PSCustomObject]@{ Name = 'Read the uptime'; LastRun = '2026-12-13 15:02:11' }
+    )
+    gridScriptResults = @(
+        [PSCustomObject]@{ ComputerName = 'CLIENT01'; Status = 'Succeeded'; Duration = 2; Detail = 'The script returned.' }
+    )
+    gridCatalogActions = @(
+        [PSCustomObject]@{ Category = 'Network'; ActionText = 'Flush the DNS Cache'; Source = 'Built-in'; RunsOnText = 'The device'; TierText = 'Normal'; DisabledReason = '' }
+    )
+    gridTools = @(
+        [PSCustomObject]@{ Title = 'Computer Management'; AvailableText = 'Yes'; Path = 'C:\Windows\System32\compmgmt.msc' }
+    )
+    gridFolders = @(
+        [PSCustomObject]@{ Name = 'Client logs'; Path = '\\CLIENT01\c$\Windows\CCM\Logs' }
+    )
+    gridReport = @(
+        [PSCustomObject]@{ Section = 'Operating System'; Name = 'Caption'; Value = 'Windows 11 Enterprise' }
+    )
+    gridWatch = @(
+        [PSCustomObject]@{ TimeText = '2026-12-13 15:02:11'; ClassName = 'CCM_PolicyAgent_PolicyDownloadStarted'; DownloadSource = 'http://cm01.contoso.com/SMS_MP/.sms_pol' }
     )
     gridLogFiles    = @(
         [PSCustomObject]@{ Name = 'AppEnforce.log'; Length = 1536; Size = '1.5 KB'; LastWritten = '2026-12-13 15:02:11' }

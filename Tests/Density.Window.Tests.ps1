@@ -74,7 +74,7 @@ BeforeAll {
                 $dsScroll = [System.Windows.Media.VisualTreeHelper]::GetParent($dsW.FindName('btnViewDevice'))
                 while ($dsScroll -isnot [System.Windows.Controls.ScrollViewer]) { $dsScroll = [System.Windows.Media.VisualTreeHelper]::GetParent($dsScroll) }
                 $dsNeeded = $dsScroll.ExtentHeight + ($dsW.ActualHeight - $dsScroll.ViewportHeight)
-                [pscustomobject]@{ Width = $dsW.ActualWidth; Height = $dsW.ActualHeight; Sidebar = $dsSidebar; SidebarNeeds = $dsNeeded; Views = $dsViews }
+                [pscustomobject]@{ Width = $dsW.ActualWidth; Height = $dsW.ActualHeight; Sidebar = $dsSidebar; SidebarNeeds = $dsNeeded; SidebarScroll = [string]$dsScroll.ComputedVerticalScrollBarVisibility; Views = $dsViews }
             }
             finally { $dsW.Close() }
         }
@@ -86,11 +86,11 @@ AfterAll {
 }
 
 Describe 'Density <Theme> <Size>' -ForEach $script:Cases -Skip:(-not $script:WindowGuard.Allowed) {
-    It 'sizes every sidebar button at 32 px and fits all of them without scrolling at the design height' {
+    It 'sizes every sidebar button at 32 px and scrolls the list when the views do not fit' {
         $m = $script:Measured['{0}|{1}' -f $Theme, $Size]
         foreach ($b in $m.Sidebar) { $b.Height | Should -Be 32 -Because $b.Name }
-        # A lower window scrolls the list. At 1920x1032 (a 1080p work area) it does not.
-        $m.SidebarNeeds | Should -BeLessOrEqual 1032
+        # The window has more views than a 1920x1032 window (a 1080p work area) can show at 32 px: the list scrolls.
+        if ($m.SidebarNeeds -gt $m.Height) { $m.SidebarScroll | Should -Be 'Visible' }
     }
 
     It 'sizes the inline buttons and the single-line boxes at 26 px in the <View> view' -ForEach $script:ViewCases {
