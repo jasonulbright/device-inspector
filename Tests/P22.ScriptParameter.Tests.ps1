@@ -35,7 +35,8 @@ Describe 'Mandatory parameters of a script text' {
         @{ Case = 'a parameter in a nested function only'; Text = 'function f { param([Parameter(Mandatory)]$X) } f 1'; Expected = @() }
     ) {
         $arrFound = @(Get-DeviceInspectorScriptMandatoryParameter -Text $Text)
-        $arrFound | Should -Be $Expected
+        $arrFound.Count | Should -Be @($Expected).Count
+        if (@($Expected).Count -gt 0) { $arrFound | Should -Be $Expected }
     }
 
     It 'returns an empty array for an empty text and does not stop for a text that does not parse' {

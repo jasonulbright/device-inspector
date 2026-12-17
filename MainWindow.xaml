@@ -330,7 +330,7 @@
                         <StackPanel x:Name="navGroupDevices">
                             <Button x:Name="btnGroupDevices" Style="{StaticResource NavGroupButtonStyle}"
                                     AutomationProperties.Name="Devices" AutomationProperties.ItemStatus="Expanded"
-                                    ToolTip="Show or hide the pages that find a device and show its facts, collections and report.">
+                                    ToolTip="Show or hide the pages that find a device and show its details, collections and report.">
                                 <Grid>
                                     <TextBlock Text="Devices" VerticalAlignment="Center"/>
                                     <Path x:Name="pathGroupDevices" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"

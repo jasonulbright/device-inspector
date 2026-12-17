@@ -52,7 +52,7 @@ function Get-DeviceInspectorScriptMandatoryParameter {
             }
         }
     }
-    , [string[]]@($listName | Select-Object -Unique)
+    $listName | Select-Object -Unique
 }
 
 function Get-DeviceInspectorScriptParameter {

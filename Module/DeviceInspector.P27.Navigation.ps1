@@ -109,18 +109,18 @@ function Get-DeviceInspectorNavigationCollapsed {
 
     $arrAll = @($script:arrP27NavigationGroup | ForEach-Object { $_.Name })
     $arrDefault = [string[]]@($arrAll | Where-Object { $script:arrP27NavigationDefaultOpen -notcontains $_ })
-    if ($null -eq $Settings -or -not $Settings.ContainsKey('NavCollapsedGroups') -or $null -eq $Settings['NavCollapsedGroups']) { return , $arrDefault }
+    if ($null -eq $Settings -or -not $Settings.ContainsKey('NavCollapsedGroups') -or $null -eq $Settings['NavCollapsedGroups']) { return $arrDefault }
     $objSaved = $Settings['NavCollapsedGroups']
-    if ($objSaved -isnot [string] -and $objSaved -isnot [System.Collections.IEnumerable]) { return , $arrDefault }
+    if ($objSaved -isnot [string] -and $objSaved -isnot [System.Collections.IEnumerable]) { return $arrDefault }
     $arrSaved = @($objSaved)
-    if (@($arrSaved | Where-Object { $_ -isnot [string] }).Count -gt 0) { return , $arrDefault }
+    if (@($arrSaved | Where-Object { $_ -isnot [string] }).Count -gt 0) { return $arrDefault }
     $listName = New-Object -TypeName 'System.Collections.Generic.List[string]'
     foreach ($strSaved in $arrSaved) {
         $strKnown = @($arrAll | Where-Object { $_ -eq $strSaved.Trim() }) | Select-Object -First 1
         if ($strKnown -and -not $listName.Contains($strKnown)) { $listName.Add($strKnown) }
     }
-    if ($arrSaved.Count -gt 0 -and $listName.Count -eq 0) { return , $arrDefault }
-    , [string[]]@($arrAll | Where-Object { $listName.Contains($_) })
+    if ($arrSaved.Count -gt 0 -and $listName.Count -eq 0) { return $arrDefault }
+    $arrAll | Where-Object { $listName.Contains($_) }
 }
 
 function Set-DeviceInspectorNavigationCollapsed {
@@ -165,7 +165,7 @@ function Set-DeviceInspectorNavigationCollapsed {
     $arrNow = @(Get-DeviceInspectorNavigationCollapsed -Settings $Settings)
     $arrNew = @($arrAll | Where-Object { ($arrNow -contains $_ -and $_ -ne $strGroup) -or ($Collapsed -and $_ -eq $strGroup) })
     $Settings['NavCollapsedGroups'] = [string[]]$arrNew
-    , [string[]]$arrNew
+    $arrNew
 }
 
 function Get-DeviceInspectorNavigationLayout {

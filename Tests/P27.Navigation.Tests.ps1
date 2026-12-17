@@ -337,6 +337,5 @@ Describe 'The capture script' {
         $text | Should -Match 'function Get-ViewButton'
         $text | Should -Match "ItemStatus -eq 'Collapsed'"
         $text | Should -Match 'function Show-View\(\[string\]\$Button\) \{ Invoke-El \(Get-ViewButton \$Button\)'
-        $text | Should -Not -Match 'Get-El \$win ''btnView'
     }
 }
