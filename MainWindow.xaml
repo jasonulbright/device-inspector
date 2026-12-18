@@ -332,8 +332,8 @@
                                     AutomationProperties.Name="Devices" AutomationProperties.ItemStatus="Expanded"
                                     ToolTip="Show or hide the pages that find a device and show its details, collections and report.">
                                 <Grid>
-                                    <TextBlock Text="Devices" VerticalAlignment="Center"/>
-                                    <Path x:Name="pathGroupDevices" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                    <TextBlock Text="Devices" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
+                                    <Path x:Name="pathGroupDevices" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
                                           StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
                                 </Grid>
                             </Button>
@@ -355,8 +355,8 @@
                                     AutomationProperties.Name="Inventory" AutomationProperties.ItemStatus="Expanded"
                                     ToolTip="Show or hide the pages for installed software, updates, compliance baselines and the WMI data of the device.">
                                 <Grid>
-                                    <TextBlock Text="Inventory" VerticalAlignment="Center"/>
-                                    <Path x:Name="pathGroupInventory" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                    <TextBlock Text="Inventory" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
+                                    <Path x:Name="pathGroupInventory" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
                                           StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
                                 </Grid>
                             </Button>
@@ -376,8 +376,8 @@
                                     AutomationProperties.Name="Software Distribution" AutomationProperties.ItemStatus="Expanded"
                                     ToolTip="Show or hide the pages for deployments, user applications, the execution history and maintenance windows.">
                                 <Grid>
-                                    <TextBlock Text="Software Distribution" VerticalAlignment="Center"/>
-                                    <Path x:Name="pathGroupSoftwareDistribution" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                    <TextBlock Text="Software Distribution" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
+                                    <Path x:Name="pathGroupSoftwareDistribution" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
                                           StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
                                 </Grid>
                             </Button>
@@ -395,8 +395,8 @@
                                     AutomationProperties.Name="Monitoring" AutomationProperties.ItemStatus="Expanded"
                                     ToolTip="Show or hide the pages that watch services, processes, logs, status messages and client events.">
                                 <Grid>
-                                    <TextBlock Text="Monitoring" VerticalAlignment="Center"/>
-                                    <Path x:Name="pathGroupMonitoring" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                    <TextBlock Text="Monitoring" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
+                                    <Path x:Name="pathGroupMonitoring" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
                                           StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
                                 </Grid>
                             </Button>
@@ -416,8 +416,8 @@
                                     AutomationProperties.Name="Client Agent" AutomationProperties.ItemStatus="Expanded"
                                     ToolTip="Show or hide the pages for client health, client actions, the client cache and client maintenance.">
                                 <Grid>
-                                    <TextBlock Text="Client Agent" VerticalAlignment="Center"/>
-                                    <Path x:Name="pathGroupClientAgent" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                    <TextBlock Text="Client Agent" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
+                                    <Path x:Name="pathGroupClientAgent" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
                                           StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
                                 </Grid>
                             </Button>
@@ -437,8 +437,8 @@
                                     AutomationProperties.Name="Tools" AutomationProperties.ItemStatus="Expanded"
                                     ToolTip="Show or hide the pages for remote access, scripts, the action catalog and the remote and admin tools.">
                                 <Grid>
-                                    <TextBlock Text="Tools" VerticalAlignment="Center"/>
-                                    <Path x:Name="pathGroupTools" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                    <TextBlock Text="Tools" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
+                                    <Path x:Name="pathGroupTools" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
                                           StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"/>
                                 </Grid>
                             </Button>
