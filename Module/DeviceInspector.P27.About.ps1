@@ -104,14 +104,14 @@ function Get-DeviceInspectorPrerequisite {
     [OutputType([pscustomobject])]
     param ([Parameter()][string]$ApplicationPath = (Split-Path -Path $PSScriptRoot -Parent))
 
-    [pscustomobject]@{ Name = 'Windows PowerShell 5.1 or later'; Met = ($PSVersionTable.PSVersion -ge [version]'5.1'); Detail = [string]$PSVersionTable.PSVersion }
+    [pscustomobject]@{ Name = 'Windows PowerShell 5.1 or Later'; Met = ($PSVersionTable.PSVersion -ge [version]'5.1'); Detail = [string]$PSVersionTable.PSVersion }
     $intRelease = 0
     $objKey = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' -ErrorAction SilentlyContinue
     if ($null -ne $objKey) { $intRelease = [int]$objKey.Release }
     # 461808 is the release number of .NET Framework 4.7.2.
-    [pscustomobject]@{ Name = '.NET Framework 4.7.2 or later'; Met = ($intRelease -ge 461808); Detail = ('Release {0}' -f $intRelease) }
+    [pscustomobject]@{ Name = '.NET Framework 4.7.2 or Later'; Met = ($intRelease -ge 461808); Detail = ('Release {0}' -f $intRelease) }
     $objConsole = Test-DeviceInspectorConsole
-    [pscustomobject]@{ Name = 'Configuration Manager console'; Met = [bool]$objConsole.Available; Detail = [string]$objConsole.Message }
+    [pscustomobject]@{ Name = 'Configuration Manager Console'; Met = [bool]$objConsole.Available; Detail = [string]$objConsole.Message }
     $arrMissing = @('MahApps.Metro.dll', 'ControlzEx.dll', 'Microsoft.Xaml.Behaviors.dll' | Where-Object { -not (Test-Path -LiteralPath (Join-Path -Path $ApplicationPath -ChildPath "Lib\$_")) })
-    [pscustomobject]@{ Name = 'Application libraries'; Met = ($arrMissing.Count -eq 0); Detail = ($arrMissing -join ', ') }
+    [pscustomobject]@{ Name = 'Application Libraries'; Met = ($arrMissing.Count -eq 0); Detail = ($arrMissing -join ', ') }
 }

@@ -4,6 +4,11 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Title Case (D-103) for the rest of the labels that the windows show: the tool titles (Remote Assistance Offer), the device folder names (Client Logs, WMI Repository (WBEM)), the prerequisite names of the About window, the status message attribute names, the group and property names of the Device panel (Operating System (Device), Discovery Data and Hardware Inventory, Last Hardware Inventory) and the row names of the Workstation Report. The names of the shipped scripts show in Title Case in the script list; the file names do not change. Body text, messages and tooltips keep the sentence case.
+- Nothing that is stored or exported changes: the settings keys, the page names that the settings save, the action log text, the text report headings, the scripts and the folders and scripts that you named. A folder name of an older version (Client logs) still opens the folder.
+
 ### Fixed
 
 - The Scripts page passed no parameter to a library script, so Reinstall the client failed on the device. It now passes the Client Reinstall values of Options (a management point or site code in the Setup part of Maintenance replaces the saved one). A run on a list of devices uses only a value that the person typed in those boxes, or else the value saved in Options: a value that was read from the inspected device never goes to other devices. The confirmation shows the management point, the site code and the number of devices. The two other shipped scripts with a mandatory parameter, and any script of the editor or the libraries with one, are not runnable from the page: the run buttons stay off and the tooltip names the parameter. A run with a missing mandatory value is blocked before it connects to a device.

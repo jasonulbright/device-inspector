@@ -15,7 +15,7 @@ $script:hashtableToolDefinition = [ordered]@{
     RemoteDesktop       = @{ Title = 'Remote Desktop Connection'; Root = 'System'; Program = 'mstsc.exe'; Snapin = '' }
     ComputerManagement  = @{ Title = 'Computer Management'; Root = 'System'; Program = 'mmc.exe'; Snapin = 'compmgmt.msc' }
     SystemInformation   = @{ Title = 'System Information'; Root = 'System'; Program = 'msinfo32.exe'; Snapin = '' }
-    RemoteAssistance    = @{ Title = 'Remote Assistance offer'; Root = 'System'; Program = 'msra.exe'; Snapin = '' }
+    RemoteAssistance    = @{ Title = 'Remote Assistance Offer'; Root = 'System'; Program = 'msra.exe'; Snapin = '' }
     RemoteRegistry      = @{ Title = 'Registry Editor'; Root = 'Windows'; Program = 'regedit.exe'; Snapin = '' }
     EventViewer         = @{ Title = 'Event Viewer'; Root = 'System'; Program = 'mmc.exe'; Snapin = 'eventvwr.msc' }
     Services            = @{ Title = 'Services'; Root = 'System'; Program = 'mmc.exe'; Snapin = 'services.msc' }
@@ -27,11 +27,11 @@ $script:hashtableToolDefinition = [ordered]@{
 $script:hashtableToolFolder = [ordered]@{
     'C$'                       = 'C$'
     'ADMIN$'                   = 'ADMIN$'
-    'WMI repository (wbem)'    = 'ADMIN$\System32\wbem'
-    'Client logs'              = 'ADMIN$\CCM\Logs'
-    'Client setup logs'        = 'ADMIN$\ccmsetup\Logs'
-    'Windows temporary files'  = 'ADMIN$\Temp'
-    'Windows logs'             = 'ADMIN$\Logs'
+    'WMI Repository (WBEM)'    = 'ADMIN$\System32\wbem'
+    'Client Logs'              = 'ADMIN$\CCM\Logs'
+    'Client Setup Logs'        = 'ADMIN$\ccmsetup\Logs'
+    'Windows Temporary Files'  = 'ADMIN$\Temp'
+    'Windows Logs'             = 'ADMIN$\Logs'
 }
 
 #region Private helpers
@@ -645,7 +645,7 @@ function Open-DeviceInspectorFolder {
     # Check and list the steps only.
     #
     # .EXAMPLE
-    # Open-DeviceInspectorFolder -ComputerName 'WS01' -Folder 'Client logs' -DryRun
+    # Open-DeviceInspectorFolder -ComputerName 'WS01' -Folder 'Client Logs' -DryRun
     #
     # # Lists the path. Nothing starts.
     #

@@ -21,7 +21,7 @@ None.
 | Client health | The state of the ConfigMgr client on the device: the `CcmExec` service, the client version, the assigned site code, the management point and the last cycles. |
 | Console | The Configuration Manager console. The tool needs it on this computer, because the ConfigurationManager module comes only with it. |
 | Device | The computer that you inspect. |
-| Discovery data and hardware inventory | The data that the site stores about the device: the discovery data (`Get-CMDevice`) and the hardware inventory (`SMS_G_System_WORKSTATION_STATUS`). The group of the same name on the **Device** panel shows it. |
+| Discovery Data and Hardware Inventory | The data that the site stores about the device: the discovery data (`Get-CMDevice`) and the hardware inventory (`SMS_G_System_WORKSTATION_STATUS`). The group of the same name on the **Device** panel shows it. |
 | EXE | An uninstall entry that is not an MSI entry. The Applications panel shows it with the type **EXE**. |
 | Hardware inventory | The data that the client collects about a device and sends to the site. The site stores the installed applications from it. |
 | MSI | An uninstall entry whose key name is a product code in braces, and whose uninstall string starts with `msiexec` or whose key has `WindowsInstaller` 1. |

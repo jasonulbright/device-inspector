@@ -32,11 +32,11 @@ The table has three columns: **Group**, **Property** and **Value**.
 | Group | Properties |
 |---|---|
 | Inspection | The device, the time of the inspection (UTC) and the SMS Provider with the site code. |
-| Operating system (device) | The caption, the version with the build and the architecture, and the last boot time (UTC). |
-| Client health (device) | The state and the start mode of the `CcmExec` service, the client version, the assigned site code, the current management point, and the last Hardware Inventory Cycle and the last Discovery Data Collection Cycle (UTC). |
-| Discovery data and hardware inventory | From `Get-CMDevice` and the hardware inventory class `SMS_G_System_WORKSTATION_STATUS`: the resource ID, whether the client is installed, the client version, whether the device is active, the operating system, the last logon user and the last hardware inventory time. |
+| Operating System (Device) | The caption, the version with the build and the architecture, and the last boot time (UTC). |
+| Client Health (Device) | The state and the start mode of the `CcmExec` service, the client version, the assigned site code, the current management point, and the last Hardware Inventory Cycle and the last Discovery Data Collection Cycle (UTC). |
+| Discovery Data and Hardware Inventory | From `Get-CMDevice` and the hardware inventory class `SMS_G_System_WORKSTATION_STATUS`: the resource ID, whether the client is installed, the client version, whether the device is active, the operating system, the last logon user and the last hardware inventory time. |
 
-The **Last hardware inventory** property of the **Discovery data and hardware inventory** group is the last hardware inventory time of the site (`LastHardwareScan` of `SMS_G_System_WORKSTATION_STATUS`). The value ends with "(device local time)". The site stores this time as the local clock time of the device, with no zone, and the tool does not convert it. The inventory check uses the same value.
+The **Last Hardware Inventory** property of the **Discovery Data and Hardware Inventory** group is the last hardware inventory time of the site (`LastHardwareScan` of `SMS_G_System_WORKSTATION_STATUS`). The value ends with "(device local time)". The site stores this time as the local clock time of the device, with no zone, and the tool does not convert it. The inventory check uses the same value.
 
 If the site has no row in that class for the device, the property shows the `Get-CMDevice` value in UTC. The value then ends with "(UTC, from Get-CMDevice; can lag a processed report)". On the lab on 2026-11-10 the `Get-CMDevice` value kept the date of an older report for hours after the site loaded a new full report. Microsoft Learn does not document why. The JSON export names the source in `LastHardwareInventorySource`.
 
@@ -66,7 +66,7 @@ None.
 
 ## Inventory check
 
-The group **Inventory check** shows the state of the site inventory against the device: **Current**, **Corrupt**, **NotCurrent** or **Unknown**, the result text, and one row **Difference** for each application that differs. See [Actions](actions.md#repair-a-corrupt-inventory).
+The group **Inventory Check** shows the state of the site inventory against the device: **Current**, **Corrupt**, **NotCurrent** or **Unknown**, the result text, and one row **Difference** for each application that differs. See [Actions](actions.md#repair-a-corrupt-inventory).
 
 ## Limits
 
@@ -78,7 +78,7 @@ The group **Inventory check** shows the state of the site inventory against the 
 | Message or symptom | Cause | Fix |
 |---|---|---|
 | The device groups are missing. | **Site Only** was on, or the device did not answer. | Clear **Site Only**. Review the **Problems** panel. |
-| The **Discovery data and hardware inventory** group is missing. | The SMS Provider was empty, or the site has no device with this name. | Set the SMS Provider in **Options**. Check the device name. |
+| The **Discovery Data and Hardware Inventory** group is missing. | The SMS Provider was empty, or the site has no device with this name. | Set the SMS Provider in **Options**. Check the device name. |
 
 ## Links
 

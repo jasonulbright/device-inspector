@@ -197,7 +197,7 @@ The tool checks the device record (exactly one, with the resource ID of the insp
 
 ### Repair a corrupt inventory
 
-Each inspection with the site and the device runs an inventory check. The Device panel shows it in the group **Inventory check**.
+Each inspection with the site and the device runs an inventory check. The Device panel shows it in the group **Inventory Check**.
 
 | State | Meaning |
 |---|---|
@@ -208,7 +208,7 @@ Each inspection with the site and the device runs an inventory check. The Device
 
 An application on the device with an install date on or after the day of the last cycle does not count, because the next cycle reports it. The install date can be `yyyyMMdd`, `yyyy-MM-dd`, `yyyy/MM/dd` or `M/d/yyyy`. An application that is removed or changed after the last cycle also shows as a difference, so the state **Corrupt** is a hint. Check the **Difference** rows before you repair.
 
-The check reads the last hardware inventory time (`LastHardwareScan`) from `SMS_G_System_WORKSTATION_STATUS`. The site stores it as the local clock time of the client, with no zone. The **Last hardware inventory** property of the **Discovery data and hardware inventory** group shows the same value, from the same read. See [Device](device.md).
+The check reads the last hardware inventory time (`LastHardwareScan`) from `SMS_G_System_WORKSTATION_STATUS`. The site stores it as the local clock time of the client, with no zone. The **Last Hardware Inventory** property of the **Discovery Data and Hardware Inventory** group shows the same value, from the same read. See [Device](device.md).
 
 The **Repair Inventory...** button is on the Device panel. It is on only when the state is **Corrupt**.
 

@@ -55,6 +55,8 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 
 ## Panels
 
+Buttons, headers, menu items, check boxes, field labels, check names, group and row names, and window titles are in Title Case. Body text, messages and tooltips are in sentence case.
+
 - **Device** -- a summary line, then a table of properties: operating system, client health (service state, client version, assigned site code, management point, last Hardware Inventory Cycle and last Discovery Data Collection Cycle) and the discovery data and hardware inventory of the site (resource ID, client installed, client version, active, operating system, last logon user, last hardware inventory time).
 - **Applications** -- the device list and the site inventory list, merged by name. A filter box and a status filter narrow the rows.
 - **Updates** -- the update verdict, the updates that the site lists as required for the device (expired updates are left out; superseded updates are marked) and updates pending on the device with their evaluation state and deadline.

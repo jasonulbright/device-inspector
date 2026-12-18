@@ -42,7 +42,7 @@ The summary line on the **Device** panel counts the applications, the update row
 
 1. In **Options**, clear the SMS Provider and the **Site Code**, then select **OK**. The SMS Provider box on the Inspect bar is then empty. With a site code left in **Options**, **OK** opens the message "A site code needs an SMS Provider." and the dialog stays open. The SMS Provider box on the Inspect bar is read-only. You change the SMS Provider only in **Options**.
 2. Clear **Site Only** and enter a valid device name.
-3. Select **Inspect**. The tool does not contact the site. The **Discovery data and hardware inventory** group is missing from the **Device** panel, and the SMS Provider row says "not queried".
+3. Select **Inspect**. The tool does not contact the site. The **Discovery Data and Hardware Inventory** group is missing from the **Device** panel, and the SMS Provider row says "not queried".
 
 ![The Device panel after an inspection with no SMS Provider](../images/device-device-only.png)
 

@@ -104,9 +104,9 @@ Describe 'Panel rows' {
 
     It 'makes rows for the device, the client health, the discovery data and the hardware inventory' {
         $arrRow = @(ConvertTo-DeviceInspectionFactRow -Inspection $script:objInspection)
-        @($arrRow | Where-Object { $_.Group -eq 'Operating system (device)' }).Count | Should -Be 3
-        @($arrRow | Where-Object { $_.Group -eq 'Client health (device)' }).Count | Should -Be 6
-        @($arrRow | Where-Object { $_.Group -eq 'Discovery data and hardware inventory' }).Count | Should -Be 7
+        @($arrRow | Where-Object { $_.Group -eq 'Operating System (Device)' }).Count | Should -Be 3
+        @($arrRow | Where-Object { $_.Group -eq 'Client Health (Device)' }).Count | Should -Be 6
+        @($arrRow | Where-Object { $_.Group -eq 'Discovery Data and Hardware Inventory' }).Count | Should -Be 7
         @($arrRow | Where-Object { $_.Name -eq 'Service CcmExec' })[0].Value | Should -Be 'Running (start mode Auto)'
     }
 
@@ -114,7 +114,7 @@ Describe 'Panel rows' {
         $objNone = New-WindowTestInspection
         $objNone.Site = [pscustomobject]@{ Found = $false }
         $arrRow = @(ConvertTo-DeviceInspectionFactRow -Inspection $objNone)
-        @($arrRow | Where-Object { $_.Group -eq 'Discovery data and hardware inventory' })[0].Value | Should -Be 'The site does not know this device.'
+        @($arrRow | Where-Object { $_.Group -eq 'Discovery Data and Hardware Inventory' })[0].Value | Should -Be 'The site does not know this device.'
     }
 
     It 'makes one application row for each uninstall key of the device, with no status and no inventory version' {

@@ -36,7 +36,7 @@ The inspection needs no right to change anything. It never changes the site or t
 ### Check an account
 
 1. Start the tool as the account. Clear **Site Only**, and read the **Problems** panel first: a missing group can also come from **Site Only** or from a device that did not answer.
-2. Inspect a device with an SMS Provider. On the **Device** panel, missing **Operating system (device)** and **Client health (device)** groups mean that the device read failed. A missing **Discovery data and hardware inventory** group means that the site read failed. The **Problems** panel names the part and shows the error text, for example "Access is denied".
+2. Inspect a device with an SMS Provider. On the **Device** panel, missing **Operating System (Device)** and **Client Health (Device)** groups mean that the device read failed. A missing **Discovery Data and Hardware Inventory** group means that the site read failed. The **Problems** panel names the part and shows the error text, for example "Access is denied".
 
 ## Limits
 

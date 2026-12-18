@@ -104,7 +104,7 @@ BeforeAll {
         function Get-DeviceInspectorTool {
             [pscustomobject]@{ Name = 'ComputerManagement'; Title = 'Computer Management'; Available = $true; Path = 'C:\Windows\System32\compmgmt.msc'; Message = '' }
         }
-        function Get-DeviceInspectorFolder { param($ComputerName) [pscustomobject]@{ Name = 'Client logs'; Path = '\\WS01\c$\Windows\CCM\Logs' } }
+        function Get-DeviceInspectorFolder { param($ComputerName) [pscustomobject]@{ Name = 'Client Logs'; Path = '\\WS01\c$\Windows\CCM\Logs' } }
         function Get-DeviceInspectorToolLastLaunch { param($Path, $ComputerName) }
         function Get-DeviceInspectorWorkstationReport {
             param($ComputerName, $HiddenSection)
@@ -473,7 +473,7 @@ Describe 'Tools and Report pages' -Skip:(-not $script:WindowGuard.Allowed) {
         $script:Result.ToolCounts | Should -Be @(1, 1)
         $script:Result.ToolCall.Function | Should -Be 'Start-DeviceInspectorTool'
         @($script:Result.ToolCall.TargetName) | Should -Be @('WS01')
-        $script:Result.FolderCall.Parameters.Folder | Should -Be 'Client logs'
+        $script:Result.FolderCall.Parameters.Folder | Should -Be 'Client Logs'
     }
 
     It 'leaves a cleared section out of the read and shows a failed section' {
