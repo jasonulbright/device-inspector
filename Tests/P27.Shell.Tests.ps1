@@ -386,7 +386,7 @@ Describe 'About' {
     It 'checks the four prerequisites' {
         $arr = @(Get-DeviceInspectorPrerequisite)
         $arr.Count | Should -Be 4
-        ($arr | Where-Object Name -eq 'Application libraries').Met | Should -BeTrue
+        ($arr | Where-Object Name -eq 'Application Libraries').Met | Should -BeTrue
     }
     It 'gives the address in a dry run and opens it otherwise' {
         InModuleScope DeviceInspectorCommon {

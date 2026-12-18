@@ -169,7 +169,7 @@ Describe 'Device folders' {
         InModuleScope DeviceInspectorCommon -Parameters @{ Settings = $strSettings } {
             param($Settings)
             $arrFolder = @(Get-DeviceInspectorFolder -ComputerName 'WS01' -SettingsPath $Settings)
-            ($arrFolder | Where-Object { $_.Name -eq 'Client logs' }).Path | Should -Be '\\WS01\ADMIN$\CCM\Logs'
+            ($arrFolder | Where-Object { $_.Name -eq 'Client Logs' }).Path | Should -Be '\\WS01\ADMIN$\CCM\Logs'
             ($arrFolder | Where-Object { $_.Name -eq 'Drop' }).Path | Should -Be '\\WS01\D$\Drop Box'
         }
     }

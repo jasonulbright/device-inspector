@@ -2874,39 +2874,39 @@ function ConvertTo-DeviceInspectionFactRow {
         if ($null -ne $Inspection.Device) {
             $objOperatingSystem = $Inspection.Device.OperatingSystem
             if ($null -ne $objOperatingSystem) {
-                & $scriptBlockRow 'Operating system (device)' 'Caption' $objOperatingSystem.Caption
-                & $scriptBlockRow 'Operating system (device)' 'Version' ('{0} (build {1}, {2})' -f $objOperatingSystem.Version, $objOperatingSystem.BuildNumber, $objOperatingSystem.Architecture)
-                & $scriptBlockRow 'Operating system (device)' 'Last boot (UTC)' $objOperatingSystem.LastBootUp
+                & $scriptBlockRow 'Operating System (Device)' 'Caption' $objOperatingSystem.Caption
+                & $scriptBlockRow 'Operating System (Device)' 'Version' ('{0} (build {1}, {2})' -f $objOperatingSystem.Version, $objOperatingSystem.BuildNumber, $objOperatingSystem.Architecture)
+                & $scriptBlockRow 'Operating System (Device)' 'Last Boot (UTC)' $objOperatingSystem.LastBootUp
             }
             $objClient = $Inspection.Device.Client
             if ($null -ne $objClient) {
-                & $scriptBlockRow 'Client health (device)' 'Service CcmExec' ('{0} (start mode {1})' -f $objClient.ServiceState, $objClient.ServiceStartMode)
-                & $scriptBlockRow 'Client health (device)' 'Client version' $objClient.Version
-                & $scriptBlockRow 'Client health (device)' 'Assigned site code' $objClient.AssignedSiteCode
-                & $scriptBlockRow 'Client health (device)' 'Current management point' $objClient.CurrentManagementPoint
-                & $scriptBlockRow 'Client health (device)' 'Last hardware inventory cycle (UTC)' $objClient.LastHardwareInventoryCycle
-                & $scriptBlockRow 'Client health (device)' 'Last discovery data cycle (UTC)' $objClient.LastDiscoveryDataCycle
+                & $scriptBlockRow 'Client Health (Device)' 'Service CcmExec' ('{0} (start mode {1})' -f $objClient.ServiceState, $objClient.ServiceStartMode)
+                & $scriptBlockRow 'Client Health (Device)' 'Client Version' $objClient.Version
+                & $scriptBlockRow 'Client Health (Device)' 'Assigned Site Code' $objClient.AssignedSiteCode
+                & $scriptBlockRow 'Client Health (Device)' 'Current Management Point' $objClient.CurrentManagementPoint
+                & $scriptBlockRow 'Client Health (Device)' 'Last Hardware Inventory Cycle (UTC)' $objClient.LastHardwareInventoryCycle
+                & $scriptBlockRow 'Client Health (Device)' 'Last Discovery Data Cycle (UTC)' $objClient.LastDiscoveryDataCycle
             }
         }
         if ($null -ne $Inspection.Site) {
             if ($Inspection.Site.Found) {
-                & $scriptBlockRow 'Discovery data and hardware inventory' 'Resource ID' $Inspection.Site.ResourceId
-                & $scriptBlockRow 'Discovery data and hardware inventory' 'Client installed' $Inspection.Site.ClientInstalled
-                & $scriptBlockRow 'Discovery data and hardware inventory' 'Client version' $Inspection.Site.ClientVersion
-                & $scriptBlockRow 'Discovery data and hardware inventory' 'Active' $Inspection.Site.Active
-                & $scriptBlockRow 'Discovery data and hardware inventory' 'Operating system' $Inspection.Site.OperatingSystem
-                & $scriptBlockRow 'Discovery data and hardware inventory' 'Last logon user' $Inspection.Site.LastLogonUserName
-                & $scriptBlockRow 'Discovery data and hardware inventory' 'Last hardware inventory' (Get-SiteHardwareInventoryFact -Site $Inspection.Site).Value
+                & $scriptBlockRow 'Discovery Data and Hardware Inventory' 'Resource ID' $Inspection.Site.ResourceId
+                & $scriptBlockRow 'Discovery Data and Hardware Inventory' 'Client Installed' $Inspection.Site.ClientInstalled
+                & $scriptBlockRow 'Discovery Data and Hardware Inventory' 'Client Version' $Inspection.Site.ClientVersion
+                & $scriptBlockRow 'Discovery Data and Hardware Inventory' 'Active' $Inspection.Site.Active
+                & $scriptBlockRow 'Discovery Data and Hardware Inventory' 'Operating System' $Inspection.Site.OperatingSystem
+                & $scriptBlockRow 'Discovery Data and Hardware Inventory' 'Last Logon User' $Inspection.Site.LastLogonUserName
+                & $scriptBlockRow 'Discovery Data and Hardware Inventory' 'Last Hardware Inventory' (Get-SiteHardwareInventoryFact -Site $Inspection.Site).Value
             } else {
-                & $scriptBlockRow 'Discovery data and hardware inventory' 'Status' 'The site does not know this device.'
+                & $scriptBlockRow 'Discovery Data and Hardware Inventory' 'Status' 'The site does not know this device.'
             }
         }
         $objCheckProperty = $Inspection.PSObject.Properties['InventoryCheck']
         if ($null -ne $objCheckProperty -and $null -ne $objCheckProperty.Value) {
-            & $scriptBlockRow 'Inventory check' 'State' $objCheckProperty.Value.State
-            & $scriptBlockRow 'Inventory check' 'Result' $objCheckProperty.Value.Message
+            & $scriptBlockRow 'Inventory Check' 'State' $objCheckProperty.Value.State
+            & $scriptBlockRow 'Inventory Check' 'Result' $objCheckProperty.Value.Message
             foreach ($strApplication in @($objCheckProperty.Value.Applications)) {
-                & $scriptBlockRow 'Inventory check' 'Difference' $strApplication
+                & $scriptBlockRow 'Inventory Check' 'Difference' $strApplication
             }
         }
     }

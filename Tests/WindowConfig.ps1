@@ -52,9 +52,9 @@ $script:SampleRows = @{
         [PSCustomObject]@{ Name = 'device-a'; ResourceId = '16777221'; Client = $true; Active = $true; ClientVersion = '5.00.9146.1009'; OperatingSystem = 'Microsoft Windows NT Workstation 10.0'; LastLogonUser = 'user'; LastActive = '2026-11-11T02:08:02Z' }
     )
     gridFacts       = @(
-        [PSCustomObject]@{ Group = 'Operating system (device)'; Name = 'Caption'; Value = 'Windows 11 Enterprise' }
-        [PSCustomObject]@{ Group = 'Client health (device)'; Name = 'Service CcmExec'; Value = 'Running (start mode Auto)' }
-        [PSCustomObject]@{ Group = 'Discovery data and hardware inventory'; Name = 'Resource ID'; Value = '16777221' }
+        [PSCustomObject]@{ Group = 'Operating System (Device)'; Name = 'Caption'; Value = 'Windows 11 Enterprise' }
+        [PSCustomObject]@{ Group = 'Client Health (Device)'; Name = 'Service CcmExec'; Value = 'Running (start mode Auto)' }
+        [PSCustomObject]@{ Group = 'Discovery Data and Hardware Inventory'; Name = 'Resource ID'; Value = '16777221' }
     )
     gridApps        = @(
         [PSCustomObject]@{ Name = 'Sample application'; Version = '2.0'; Publisher = 'Sample publisher'; InstallDate = '20261101'; Type = 'MSI'; View = '64-bit' }
@@ -168,7 +168,7 @@ $script:SampleRows = @{
         [PSCustomObject]@{ Title = 'Computer Management'; AvailableText = 'Yes'; Path = 'C:\Windows\System32\compmgmt.msc' }
     )
     gridFolders = @(
-        [PSCustomObject]@{ Name = 'Client logs'; Path = '\\CLIENT01\c$\Windows\CCM\Logs' }
+        [PSCustomObject]@{ Name = 'Client Logs'; Path = '\\CLIENT01\c$\Windows\CCM\Logs' }
     )
     gridReport = @(
         [PSCustomObject]@{ Section = 'Operating System'; Name = 'Caption'; Value = 'Windows 11 Enterprise' }

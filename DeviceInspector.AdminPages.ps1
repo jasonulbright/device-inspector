@@ -599,6 +599,8 @@ function Invoke-ScriptScan {
         $script:ScriptRows = @($r | ForEach-Object {
                 Add-AdminProperty -Row $_ -Name 'ChangesText' -Value (ConvertTo-AdminYesNo $_.Changes)
                 Add-AdminProperty -Row $_ -Name 'DisruptiveText' -Value (ConvertTo-AdminYesNo $_.Disruptive)
+                # A script that ships with the tool shows its name in Title Case. A script of the person or of the organization keeps its file name.
+                Add-AdminProperty -Row $_ -Name 'NameText' -Value $(if ($_.Tier -eq 'Shipped') { ConvertTo-AdminTitle $_.Name } else { [string]$_.Name })
                 $_
             })
         Show-ScriptList

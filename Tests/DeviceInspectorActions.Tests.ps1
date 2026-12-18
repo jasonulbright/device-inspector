@@ -627,7 +627,7 @@ Describe 'Corrupt-inventory check and repair' {
         foreach ($strName in 'ClientInstalled', 'ClientVersion', 'Active', 'OperatingSystem', 'LastLogonUserName') { $objInspection.Site | Add-Member -NotePropertyName $strName -NotePropertyValue '' }
         $objInspection.Device | Add-Member -NotePropertyName 'OperatingSystem' -NotePropertyValue $null
         $objInspection.Device.Client = $null
-        $arrRow = @(ConvertTo-DeviceInspectionFactRow -Inspection $objInspection | Where-Object Group -eq 'Inventory check')
+        $arrRow = @(ConvertTo-DeviceInspectionFactRow -Inspection $objInspection | Where-Object Group -eq 'Inventory Check')
         $arrRow.Count | Should -Be 3
         $arrRow[0].Value | Should -Be 'Corrupt'
         $arrRow[2].Value | Should -Be 'Device only: App A'

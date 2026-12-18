@@ -11,23 +11,23 @@ Set-StrictMode -Version Latest
 # Section key and title, in report order.
 $script:hashtableReportSection = [ordered]@{
     Identity          = 'Identity'
-    OperatingSystem   = 'Operating system'
+    OperatingSystem   = 'Operating System'
     Hardware          = 'Hardware'
-    PrimaryNetwork    = 'Primary network'
+    PrimaryNetwork    = 'Primary Network'
     Uptime            = 'Uptime'
-    PendingRestart    = 'Pending restart'
-    BitLocker         = 'BitLocker on the system drive'
-    ClientCache       = 'Configuration Manager client cache'
+    PendingRestart    = 'Pending Restart'
+    BitLocker         = 'BitLocker on the System Drive'
+    ClientCache       = 'Configuration Manager Client Cache'
     Defender          = 'Microsoft Defender'
     Tpm               = 'TPM'
-    Firewall          = 'Windows Firewall profiles'
+    Firewall          = 'Windows Firewall Profiles'
     WindowsUpdate     = 'Windows Update'
-    NetworkAdapters   = 'Network adapters'
-    BlueScreen        = 'Blue screens'
-    DiskHealth        = 'Disk health'
-    InstalledSoftware = 'Installed software'
-    EventErrors       = 'Recent event log errors'
-    VendorUpdates     = 'Vendor updates'
+    NetworkAdapters   = 'Network Adapters'
+    BlueScreen        = 'Blue Screens'
+    DiskHealth        = 'Disk Health'
+    InstalledSoftware = 'Installed Software'
+    EventErrors       = 'Recent Event Log Errors'
+    VendorUpdates     = 'Vendor Updates'
 }
 
 #region Device script block
@@ -81,14 +81,14 @@ $script:scriptBlockWorkstationReport = {
     $hashtableRead = @{
         Identity          = {
             & $scriptBlockNeed 'Computer', 'BIOS'
-            & $scriptBlockRow 'Host name' $objFact.Computer.HostName
+            & $scriptBlockRow 'Host Name' $objFact.Computer.HostName
             & $scriptBlockRow 'Domain' $objFact.Computer.Domain
             & $scriptBlockRow 'Manufacturer' $objFact.Computer.Manufacturer
             & $scriptBlockRow 'Model' $objFact.Computer.Model
-            & $scriptBlockRow 'Serial number' $objFact.Bios.SerialNumber
+            & $scriptBlockRow 'Serial Number' $objFact.Bios.SerialNumber
             $strUser = [string]$objFact.Computer.SignedInUser
             if (-not $strUser) { $strUser = 'No user is signed in at the console' }
-            & $scriptBlockRow 'Signed-in user' $strUser
+            & $scriptBlockRow 'Signed-In User' $strUser
         }
         OperatingSystem   = {
             $objOs = Get-CimInstance -ClassName Win32_OperatingSystem
@@ -105,7 +105,7 @@ $script:scriptBlockWorkstationReport = {
         Hardware          = {
             & $scriptBlockNeed 'Computer', 'Volumes'
             & $scriptBlockRow 'Processor' $objFact.Computer.Processor
-            & $scriptBlockRow 'Logical processors' $objFact.Computer.LogicalCoreCount
+            & $scriptBlockRow 'Logical Processors' $objFact.Computer.LogicalCoreCount
             & $scriptBlockRow 'Memory' (& $scriptBlockGigabyte $objFact.Computer.TotalMemoryBytes)
             foreach ($objDisk in @($objFact.Volumes)) {
                 & $scriptBlockRow ('Drive {0}' -f $objDisk.Drive) ('{0} free of {1}' -f (& $scriptBlockGigabyte $objDisk.FreeBytes), (& $scriptBlockGigabyte $objDisk.SizeBytes))
@@ -119,13 +119,13 @@ $script:scriptBlockWorkstationReport = {
                 return
             }
             & $scriptBlockRow 'Adapter' $objAdapter.Name
-            & $scriptBlockRow 'IP address' $objAdapter.IPAddress
-            & $scriptBlockRow 'MAC address' $objAdapter.MacAddress
+            & $scriptBlockRow 'IP Address' $objAdapter.IPAddress
+            & $scriptBlockRow 'MAC Address' $objAdapter.MacAddress
         }
         Uptime            = {
             $objOs = Get-CimInstance -ClassName Win32_OperatingSystem
             $objSpan = $objOs.LocalDateTime - $objOs.LastBootUpTime
-            & $scriptBlockRow 'Last start' (& $scriptBlockUtc $objOs.LastBootUpTime)
+            & $scriptBlockRow 'Last Start' (& $scriptBlockUtc $objOs.LastBootUpTime)
             & $scriptBlockRow 'Uptime' ('{0} days {1} hours {2} minutes' -f $objSpan.Days, $objSpan.Hours, $objSpan.Minutes)
         }
         PendingRestart    = {
@@ -135,7 +135,7 @@ $script:scriptBlockWorkstationReport = {
             $boolRename = ($null -ne $objManager.PSObject.Properties['PendingFileRenameOperations'])
             & $scriptBlockRow 'Component Based Servicing' (& $scriptBlockYesNo $boolServicing)
             & $scriptBlockRow 'Windows Update' (& $scriptBlockYesNo $boolUpdate)
-            & $scriptBlockRow 'File rename operations' (& $scriptBlockYesNo $boolRename)
+            & $scriptBlockRow 'File Rename Operations' (& $scriptBlockYesNo $boolRename)
             $boolClient = $null
             try {
                 $objReboot = Invoke-CimMethod -Namespace 'root\ccm\ClientSDK' -ClassName 'CCM_ClientUtilities' -MethodName 'DetermineIfRebootPending'
@@ -145,7 +145,7 @@ $script:scriptBlockWorkstationReport = {
             } catch {
                 $boolClient = $null
             }
-            & $scriptBlockRow 'Configuration Manager client' (& $scriptBlockYesNo $boolClient)
+            & $scriptBlockRow 'Configuration Manager Client' (& $scriptBlockYesNo $boolClient)
         }
         BitLocker         = {
             & $scriptBlockNeed 'BitLocker'
@@ -174,10 +174,10 @@ $script:scriptBlockWorkstationReport = {
         Defender          = {
             # The block of Get-DeviceInspectorDefenderStatus.
             $objStatus = & ([scriptblock]::Create($DefenderText))
-            & $scriptBlockRow 'Antivirus enabled' (& $scriptBlockYesNo $objStatus.AntivirusEnabled)
-            & $scriptBlockRow 'Real-time protection' (& $scriptBlockYesNo $objStatus.RealTimeProtectionEnabled)
-            & $scriptBlockRow 'Signature version' $objStatus.SignatureVersion
-            & $scriptBlockRow 'Signature date' (& $scriptBlockUtc $objStatus.SignatureLastUpdated)
+            & $scriptBlockRow 'Antivirus Enabled' (& $scriptBlockYesNo $objStatus.AntivirusEnabled)
+            & $scriptBlockRow 'Real-Time Protection' (& $scriptBlockYesNo $objStatus.RealTimeProtectionEnabled)
+            & $scriptBlockRow 'Signature Version' $objStatus.SignatureVersion
+            & $scriptBlockRow 'Signature Date' (& $scriptBlockUtc $objStatus.SignatureLastUpdated)
         }
         Tpm               = {
             $objTpm = @(Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftTpm' -ClassName Win32_Tpm) | Select-Object -First 1
@@ -188,7 +188,7 @@ $script:scriptBlockWorkstationReport = {
             & $scriptBlockRow 'Present' 'Yes'
             & $scriptBlockRow 'Enabled' (& $scriptBlockYesNo $objTpm.IsEnabled_InitialValue)
             & $scriptBlockRow 'Activated' (& $scriptBlockYesNo $objTpm.IsActivated_InitialValue)
-            & $scriptBlockRow 'Specification version' $objTpm.SpecVersion
+            & $scriptBlockRow 'Specification Version' $objTpm.SpecVersion
         }
         Firewall          = {
             foreach ($objProfile in @(Get-NetFirewallProfile -PolicyStore ActiveStore)) {
@@ -199,12 +199,12 @@ $script:scriptBlockWorkstationReport = {
         }
         WindowsUpdate     = {
             $objResult = (New-Object -ComObject 'Microsoft.Update.AutoUpdate').Results
-            & $scriptBlockRow 'Last successful scan by Automatic Updates' (& $scriptBlockUtc $objResult.LastSearchSuccessDate)
-            & $scriptBlockRow 'Last successful installation by Automatic Updates' (& $scriptBlockUtc $objResult.LastInstallationSuccessDate)
+            & $scriptBlockRow 'Last Successful Scan by Automatic Updates' (& $scriptBlockUtc $objResult.LastSearchSuccessDate)
+            & $scriptBlockRow 'Last Successful Installation by Automatic Updates' (& $scriptBlockUtc $objResult.LastInstallationSuccessDate)
             $objHotFix = @(Get-CimInstance -ClassName Win32_QuickFixEngineering | Where-Object { $null -ne $_.InstalledOn } |
                     Sort-Object -Property InstalledOn -Descending) | Select-Object -First 1
             if ($null -ne $objHotFix) {
-                & $scriptBlockRow 'Newest installed Windows package' ('{0} on {1}' -f $objHotFix.HotFixID, ([datetime]$objHotFix.InstalledOn).ToString('yyyy-MM-dd', $objCulture))
+                & $scriptBlockRow 'Newest Installed Windows Package' ('{0} on {1}' -f $objHotFix.HotFixID, ([datetime]$objHotFix.InstalledOn).ToString('yyyy-MM-dd', $objCulture))
             }
         }
         NetworkAdapters   = {
@@ -224,7 +224,7 @@ $script:scriptBlockWorkstationReport = {
             } catch {
                 if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw }
             }
-            & $scriptBlockRow 'Bug check events in the System log' $arrEvent.Count
+            & $scriptBlockRow 'Bug Check Events in the System Log' $arrEvent.Count
             if ($arrEvent.Count -gt 0) {
                 & $scriptBlockRow 'Newest' (& $scriptBlockUtc $arrEvent[0].TimeCreated)
             }
@@ -237,9 +237,9 @@ $script:scriptBlockWorkstationReport = {
             # Most virtual disks and some controllers do not report a SMART prediction.
             try {
                 $arrPredict = @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSStorageDriver_FailurePredictStatus)
-                & $scriptBlockRow 'SMART failure predicted' (& $scriptBlockYesNo (@($arrPredict | Where-Object { $_.PredictFailure }).Count -gt 0))
+                & $scriptBlockRow 'SMART Failure Predicted' (& $scriptBlockYesNo (@($arrPredict | Where-Object { $_.PredictFailure }).Count -gt 0))
             } catch {
-                & $scriptBlockRow 'SMART failure predicted' 'The disks do not report it'
+                & $scriptBlockRow 'SMART Failure Predicted' 'The disks do not report it'
             }
         }
         InstalledSoftware = {

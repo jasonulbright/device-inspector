@@ -47,6 +47,10 @@ Press Ctrl+F, enter a part of the page title, and press Enter. **Back** (Alt+Lef
 
 The setup opens at the first start when no SMS Provider is set. It has the steps Welcome, Site and Review. **Skip** saves no site. **Finish** saves the site and tests no connection. **Run Setup** in **Options** opens it again.
 
+## Labels
+
+Buttons, headers, menu items, check boxes, field labels, group and row names, and window titles are in Title Case, for example **Client Logs** in the folder list and **Operating System (Device)** on the **Device** panel. Body text, messages and tooltips are in sentence case. A name that you create, such as a saved script or a folder that you add, keeps the spelling that you wrote. The settings keys and the page names that the settings save do not change, and a folder name of an older version still opens the folder.
+
 ## Limits
 
 - A connection to an IP address fails with the signed-in account on most networks. The window shows a warning. Use the device name.

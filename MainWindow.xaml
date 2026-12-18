@@ -2199,7 +2199,7 @@
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
                                 <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Folder" Width="Auto" MinWidth="80" MaxWidth="160" Binding="{Binding Folder}"/>
-                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="180" MaxWidth="360" Binding="{Binding Name}"/>
+                                <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="180" MaxWidth="360" Binding="{Binding NameText}"/>
                                 <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Library" Width="Auto" MinWidth="70" MaxWidth="90" Binding="{Binding Tier}"/>
                                 <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Signature" Width="Auto" MinWidth="90" MaxWidth="130" Binding="{Binding Status}"/>
                                 <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Changes Device" Width="Auto" MinWidth="120" MaxWidth="130" Binding="{Binding ChangesText}"/>

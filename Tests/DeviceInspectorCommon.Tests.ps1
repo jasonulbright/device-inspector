@@ -1237,7 +1237,7 @@ Describe 'Last hardware inventory fact' {
     It 'shows the class time with its label in the panel rows, the report and the HTML' {
         $objSite = [pscustomobject]@{ Found = $true; ResourceId = 5; ClientInstalled = $true; ClientVersion = '5'; Active = $true; OperatingSystem = 'os'; LastLogonUserName = 'u'; LastHardwareInventory = '2026-11-05T17:41:51Z'; HardwareScanClientTime = '2026-11-10T19:22:32'; LastHardwareInventorySource = 'SMS_G_System_WORKSTATION_STATUS'; InstalledApplications = @(); Collections = @(); Deployments = @(); RequiredUpdates = @() }
         $objInspection = & $script:fnInspection $objSite
-        $objRow = @(ConvertTo-DeviceInspectionFactRow -Inspection $objInspection) | Where-Object { $_.Group -eq 'Discovery data and hardware inventory' -and $_.Name -eq 'Last hardware inventory' }
+        $objRow = @(ConvertTo-DeviceInspectionFactRow -Inspection $objInspection) | Where-Object { $_.Group -eq 'Discovery Data and Hardware Inventory' -and $_.Name -eq 'Last Hardware Inventory' }
         $objRow.Value | Should -Be '2026-11-10T19:22:32 (device local time)'
         ConvertTo-DeviceInspectionReport -Inspection $objInspection | Should -BeLike '*Last hardware inventory:   2026-11-10T19:22:32 (device local time)*'
         ConvertTo-DeviceInspectionHtml -Inspection $objInspection | Should -BeLike '*2026-11-10T19:22:32 (device local time)*'
@@ -1247,7 +1247,7 @@ Describe 'Last hardware inventory fact' {
     It 'shows the Get-CMDevice value and says it can lag when the class has no row' {
         $objSite = [pscustomobject]@{ Found = $true; ResourceId = 5; ClientInstalled = $true; ClientVersion = '5'; Active = $true; OperatingSystem = 'os'; LastLogonUserName = 'u'; LastHardwareInventory = '2026-11-05T17:41:51Z'; HardwareScanClientTime = $null; LastHardwareInventorySource = 'Get-CMDevice'; InstalledApplications = @(); Collections = @(); Deployments = @(); RequiredUpdates = @() }
         $objInspection = & $script:fnInspection $objSite
-        $objRow = @(ConvertTo-DeviceInspectionFactRow -Inspection $objInspection) | Where-Object { $_.Group -eq 'Discovery data and hardware inventory' -and $_.Name -eq 'Last hardware inventory' }
+        $objRow = @(ConvertTo-DeviceInspectionFactRow -Inspection $objInspection) | Where-Object { $_.Group -eq 'Discovery Data and Hardware Inventory' -and $_.Name -eq 'Last Hardware Inventory' }
         $objRow.Value | Should -BeLike '2026-11-05T17:41:51Z (UTC, from Get-CMDevice; can lag*'
         ConvertTo-DeviceInspectionHtml -Inspection $objInspection | Should -BeLike '*can lag a processed report*'
     }
