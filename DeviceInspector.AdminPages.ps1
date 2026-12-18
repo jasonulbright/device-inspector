@@ -165,6 +165,19 @@ $script:RepairRows = @(
     @{ Name = 'DeleteClientCertificate'; Title = 'Delete the Client Certificates'; Effect = 'Restarts the client service. The client gets a new identity.' }
 )
 
+# The boxes of the Setup part hold values that the person typed, values saved in Options, or values read from the inspected
+# device. Only a typed value belongs to the person. The two flags say whether the person typed in a box since it was filled.
+$script:SetupFilling = $false
+$script:SetupTyped = @{ Mp = $false; Code = $false }
+
+function Set-SetupBox {
+    param([AllowEmptyString()][string]$ManagementPoint, [AllowEmptyString()][string]$SiteCode)
+    $script:SetupFilling = $true
+    try { $txtSetupMp.Text = $ManagementPoint; $txtSetupCode.Text = $SiteCode }
+    finally { $script:SetupFilling = $false }
+    $script:SetupTyped = @{ Mp = $false; Code = $false }
+}
+
 function Get-MaintPart { return [string]$cboMaintShow.SelectedItem.Tag }
 
 function Show-MaintPart {
@@ -263,8 +276,8 @@ function Invoke-SetupRead {
         $script:SetupDevice = $d
         # The boxes start with the saved Client Reinstall values, so that a read does not replace them.
         $saved = Get-DeviceInspectorClientReinstallParameter -Settings $global:Prefs
-        $txtSetupMp.Text = [string]$(if ($saved['ManagementPoint']) { $saved['ManagementPoint'] } else { $d.ManagementPoint })
-        $txtSetupCode.Text = [string]$(if ($saved['SiteCode']) { $saved['SiteCode'] } else { $d.SiteCode })
+        Set-SetupBox -ManagementPoint ([string]$(if ($saved['ManagementPoint']) { $saved['ManagementPoint'] } else { $d.ManagementPoint })) `
+            -SiteCode ([string]$(if ($saved['SiteCode']) { $saved['SiteCode'] } else { $d.SiteCode }))
         $lines = @(
             'Management point: {0}' -f $d.ManagementPoint
             'Site code: {0}' -f $d.SiteCode
@@ -343,6 +356,8 @@ $btnSetupRemove.Add_Click({ Invoke-SetupRemove })
 $btnSetupScript.Add_Click({ Invoke-SetupScriptLoad })
 $btnSetupRunScript.Add_Click({ Invoke-SetupScriptRun })
 $txtSetupScript.Add_TextChanged({ Update-ControlState })
+$txtSetupMp.Add_TextChanged({ if (-not $script:SetupFilling) { $script:SetupTyped.Mp = $true } })
+$txtSetupCode.Add_TextChanged({ if (-not $script:SetupFilling) { $script:SetupTyped.Code = $true } })
 $gridMaintActions.Add_SelectionChanged({ $row = $gridMaintActions.SelectedItem; $txtMaintDetail.Text = $(if ($row) { '{0}{1}{2}' -f $row.ActionText, [Environment]::NewLine, $row.Warning } else { '' }); Update-ControlState })
 $gridRepairs.Add_SelectionChanged({ $row = $gridRepairs.SelectedItem; $txtMaintDetail.Text = $(if ($row) { '{0}{1}{2}' -f $row.Title, [Environment]::NewLine, $row.Effect } else { '' }); Update-ControlState })
 $gridDcom.Add_SelectionChanged({ $row = $gridDcom.SelectedItem; $txtMaintDetail.Text = $(if ($row) { '{0}{1}{2}{1}{3}' -f $row.Name, [Environment]::NewLine, $row.Sddl, $row.Note } else { '' }); Update-ControlState })
@@ -623,10 +638,27 @@ function Get-ScriptPolicy {
 
 # The values that a run passes to the script: none for most scripts, the Client Reinstall values for the reinstall script.
 # The boxes of the Setup part of the Maintenance page replace the saved management point and site code.
+# A run on a list of devices takes the management point and the site code only from what the person typed in the Setup boxes,
+# or else from the Client Reinstall values saved in Options. A value that was read from the inspected device never goes to
+# other devices.
 function Get-ScriptParameterPlan {
-    param([Parameter(Mandatory)]$Script)
-    return (Get-DeviceInspectorScriptParameter -Script $Script -Settings $global:Prefs `
-            -ManagementPoint ([string]$txtSetupMp.Text) -SiteCode ([string]$txtSetupCode.Text))
+    param([Parameter(Mandatory)]$Script, [switch]$Listed)
+    $mp = [string]$txtSetupMp.Text
+    $site = [string]$txtSetupCode.Text
+    if ($Listed) {
+        if (-not $script:SetupTyped.Mp) { $mp = '' }
+        if (-not $script:SetupTyped.Code) { $site = '' }
+    }
+    return (Get-DeviceInspectorScriptParameter -Script $Script -Settings $global:Prefs -ManagementPoint $mp -SiteCode $site)
+}
+
+# The line of the confirmation that names the management point and the site code that the run uses, and the number of devices.
+function Get-ScriptSetupConfirmLine {
+    param([Parameter(Mandatory)][hashtable]$Parameter, [Parameter(Mandatory)][int]$DeviceCount)
+    if (-not $Parameter.ContainsKey('ManagementPoint') -and -not $Parameter.ContainsKey('SiteCode')) { return '' }
+    $mp = $(if ($Parameter.ContainsKey('ManagementPoint')) { [string]$Parameter['ManagementPoint'] } else { '(none)' })
+    $site = $(if ($Parameter.ContainsKey('SiteCode')) { [string]$Parameter['SiteCode'] } else { '(none)' })
+    return ('Management point: {0}. Site code: {1}. The run uses these two values on {2}.' -f $mp, $site, $(if ($DeviceCount -eq 1) { 'the device' } else { 'all {0} devices' -f $DeviceCount }))
 }
 
 function Get-ScriptTargetList {
@@ -658,7 +690,7 @@ function Invoke-ScriptRun {
         $txtScriptSummary.Text = [string]$check.Reason
         return
     }
-    $plan = Get-ScriptParameterPlan -Script $item
+    $plan = Get-ScriptParameterPlan -Script $item -Listed:$Listed
     if (-not $plan.Runnable) {
         Add-LogLine ('Scripts: {0}' -f $plan.Reason)
         $txtScriptSummary.Text = [string]$plan.Reason
@@ -669,6 +701,8 @@ function Invoke-ScriptRun {
     if (@($plan.Parameter.Keys).Count -gt 0) {
         $message += [Environment]::NewLine + [Environment]::NewLine + 'The page passes these values: ' + ((@($plan.Parameter.Keys | Sort-Object) | ForEach-Object { '{0} {1}' -f $_, $(if ($plan.Parameter[$_] -is [bool]) { 'on' } else { $plan.Parameter[$_] }) }) -join ', ') + '.'
     }
+    $setupLine = Get-ScriptSetupConfirmLine -Parameter $plan.Parameter -DeviceCount $targets.Count
+    if ($setupLine) { $message += [Environment]::NewLine + $setupLine }
     $after = { param($r, $ctx) Show-ScriptResult -Result $r }
     if ($Listed) {
         Invoke-DeviceAction -Name 'Run Script on Devices' -Function 'Invoke-DeviceInspectorPageScript' -TargetName $targets -Parameters $parameters `
@@ -1230,8 +1264,7 @@ function Clear-AdminPageView {
     $gridDcom.ItemsSource = @()
     $script:PageData.Remove('Dcom')
     $script:SetupDevice = $null
-    $txtSetupMp.Text = ''
-    $txtSetupCode.Text = ''
+    Set-SetupBox -ManagementPoint '' -SiteCode ''
     $txtSetupValues.Text = ''
     $txtSetupScript.Text = ''
     $txtMaintDetail.Text = ''

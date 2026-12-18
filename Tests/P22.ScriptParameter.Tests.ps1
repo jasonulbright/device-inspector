@@ -1,5 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
 [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingComputerNameHardcoded', '', Justification = 'Test inputs are fake device names.')]
+[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The page functions under test read the preferences from the global variable Prefs.')]
 param ()
 
 # The parameters that the Scripts page passes to a library script (W-19). The reinstall script gets the Client Reinstall
@@ -235,6 +236,81 @@ Describe 'The Scripts page' {
         $strText | Should -Match "\.Kind -eq 'Unsupported'"
         $strText | Should -Match 'btnScriptRun\.IsEnabled = .*-not \$scriptReason'
         $strText | Should -Match 'btnScriptRunList\.IsEnabled = .*-not \$scriptReason'
+    }
+
+    Context 'A run on a list of devices' {
+        BeforeAll {
+            foreach ($strFunction in 'Set-SetupBox', 'Get-ScriptParameterPlan', 'Get-ScriptSetupConfirmLine') {
+                . ([scriptblock]::Create((Get-PageFunction $strFunction).Extent.Text))
+            }
+        }
+
+        BeforeEach {
+            $global:Prefs = New-Settings
+            $script:txtSetupMp = [pscustomobject]@{ Text = '' }
+            $script:txtSetupCode = [pscustomobject]@{ Text = '' }
+            $script:SetupFilling = $false
+            $script:SetupTyped = @{ Mp = $false; Code = $false }
+            $script:objReinstall = $script:arrShipped | Where-Object { $_.Name -eq 'Reinstall the client' }
+        }
+
+        AfterAll { Remove-Variable -Name Prefs -Scope Global -ErrorAction SilentlyContinue }
+
+        It 'does not take the values that were read from the inspected device' {
+            Set-SetupBox -ManagementPoint 'device-mp.contoso.com' -SiteCode 'DEV'
+            $objList = Get-ScriptParameterPlan -Script $script:objReinstall -Listed
+            $objList.Parameter['ManagementPoint'] | Should -Be 'mp01.contoso.com'
+            $objList.Parameter['SiteCode'] | Should -Be 'MCM'
+            $objOne = Get-ScriptParameterPlan -Script $script:objReinstall
+            $objOne.Parameter['ManagementPoint'] | Should -Be 'device-mp.contoso.com'
+            $objOne.Parameter['SiteCode'] | Should -Be 'DEV'
+        }
+
+        It 'takes a value that the person typed after the boxes were filled, and only that value' {
+            Set-SetupBox -ManagementPoint 'device-mp.contoso.com' -SiteCode 'DEV'
+            $script:txtSetupCode.Text = 'ABC'
+            $script:SetupTyped.Code = $true
+            $objList = Get-ScriptParameterPlan -Script $script:objReinstall -Listed
+            $objList.Parameter['ManagementPoint'] | Should -Be 'mp01.contoso.com'
+            $objList.Parameter['SiteCode'] | Should -Be 'ABC'
+        }
+
+        It 'starts a new fill with no typed value' {
+            $script:SetupTyped = @{ Mp = $true; Code = $true }
+            Set-SetupBox -ManagementPoint 'other.contoso.com' -SiteCode 'OTH'
+            $script:SetupTyped.Mp | Should -BeFalse
+            $script:SetupTyped.Code | Should -BeFalse
+            $script:SetupFilling | Should -BeFalse
+        }
+
+        It 'is not runnable for a list when Options hold no value and the person typed none' {
+            $global:Prefs['ReinstallManagementPoint'] = ''
+            $global:Prefs['ReinstallSiteCode'] = ''
+            Set-SetupBox -ManagementPoint 'device-mp.contoso.com' -SiteCode 'DEV'
+            $objList = Get-ScriptParameterPlan -Script $script:objReinstall -Listed
+            $objList.Runnable | Should -BeFalse
+            $objList.Parameter.Count | Should -Be 0
+        }
+
+        It 'names the management point, the site code and the device count in the confirmation' {
+            $objList = Get-ScriptParameterPlan -Script $script:objReinstall -Listed
+            $strLine = Get-ScriptSetupConfirmLine -Parameter $objList.Parameter -DeviceCount 3
+            $strLine | Should -Be 'Management point: mp01.contoso.com. Site code: MCM. The run uses these two values on all 3 devices.'
+            (Get-ScriptSetupConfirmLine -Parameter $objList.Parameter -DeviceCount 1) | Should -BeLike '*on the device.'
+            Get-ScriptSetupConfirmLine -Parameter @{} -DeviceCount 3 | Should -Be ''
+        }
+
+        It 'uses the plan of the list and the confirmation line in the run function, and clears the flags with the boxes' {
+            $strRun = (Get-PageFunction 'Invoke-ScriptRun').Extent.Text
+            $strRun | Should -Match 'Get-ScriptParameterPlan -Script \$item -Listed:\$Listed'
+            $strRun | Should -Match 'Get-ScriptSetupConfirmLine -Parameter \$plan\.Parameter -DeviceCount \$targets\.Count'
+            $strRun | Should -Match '\$message \+= \[Environment\]::NewLine \+ \$setupLine'
+            $strRun.IndexOf('$message +=') | Should -BeLessThan $strRun.IndexOf('Invoke-DeviceAction')
+            $strAst = [System.IO.File]::ReadAllText((Join-Path -Path $script:strRepository -ChildPath 'DeviceInspector.AdminPages.ps1'))
+            $strAst | Should -Match 'Set-SetupBox -ManagementPoint '''' -SiteCode '''''
+            $strAst | Should -Match '\$txtSetupMp\.Add_TextChanged\(\{ if \(-not \$script:SetupFilling\) \{ \$script:SetupTyped\.Mp = \$true \} \}\)'
+            $strAst | Should -Match '\$txtSetupCode\.Add_TextChanged\(\{ if \(-not \$script:SetupFilling\) \{ \$script:SetupTyped\.Code = \$true \} \}\)'
+        }
     }
 }
 

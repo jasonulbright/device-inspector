@@ -78,7 +78,7 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 - **WMI Browser** -- the namespaces, classes, instances and named queries of WMI on the device.
 - **Maintenance** -- client maintenance actions, client and WMI repairs, client installation and removal, and DCOM permissions.
 - **Device Lookup** -- find a device on the site, list collections and members, add or remove devices, mark a device for reimage and remove its record.
-- **Scripts** -- the script library, an editor with saved scripts, and a run on one device or on several devices. A script that needs a value gets it only where the page knows it: **Reinstall the client** takes the Client Reinstall values of **Options** (or the management point and site code of the Setup part of **Maintenance**). A script with another mandatory parameter is marked as not runnable from the page, and its tooltip says why.
+- **Scripts** -- the script library, an editor with saved scripts, and a run on one device or on several devices. A script that needs a value gets it only where the page knows it: **Reinstall the client** takes the Client Reinstall values of **Options** (or the management point and site code that you typed in the Setup part of **Maintenance**; a run on a list of devices never uses the values read from the inspected device, and its confirmation shows the values and the device count). A script with another mandatory parameter is marked as not runnable from the page, and its tooltip says why.
 - **Action Catalog** -- the built-in actions and the actions of trusted action packs, with their parameters.
 - **Tools** -- remote and admin tools and the folders of the device.
 - **Report** -- the workstation report, with an export and a copy.
