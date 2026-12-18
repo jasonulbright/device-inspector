@@ -90,6 +90,8 @@ $script:HarnessBootstrap = {
         $global:HarnessActiveView = $ActiveView
         # Each view definition has a Name (the active view name) and a Button (the x:Name of its sidebar button).
         $viewButtons = @(foreach ($v in $Views) { @{ Name = $v.Name; Button = $Window.FindName($v.Button) } })
+        # The group headers of the navigation pane take the theme of the view buttons. The shell lists them the same way.
+        $viewButtons += @(foreach ($g in @(Get-VisualDescendants $Window | Where-Object { $_ -is [System.Windows.Controls.Button] -and $_.Name -like 'btnGroup*' })) { @{ Name = ('Group ' + $g.Name); Button = $g; IsGroup = $true } })
         Initialize-SuiteTheme -Window $Window -IsDarkGetter { [bool]$global:HarnessDark } -ActiveViewGetter { $global:HarnessActiveView } `
             -ViewButtons $viewButtons -OptionsButton $(if ($OptionsButtonName) { $Window.FindName($OptionsButtonName) }) `
             -LogLabel $(if ($LogLabelName) { $Window.FindName($LogLabelName) }) -Brushes (Get-SuiteBrushOverride $Window)

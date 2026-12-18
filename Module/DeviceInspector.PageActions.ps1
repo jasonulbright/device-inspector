@@ -73,10 +73,11 @@ function Invoke-DeviceInspectorPageScript {
         [Parameter(Mandatory = $true)][string[]]$ComputerName,
         [Parameter(Mandatory = $true)][pscustomobject]$Script,
         [Parameter(Mandatory = $true)][pscustomobject]$Policy,
+        [Parameter(Mandatory = $false)][hashtable]$Parameter = @{},
         [Parameter(Mandatory = $false)][switch]$DryRun
     )
     process {
-        $objRun = Invoke-DeviceInspectorScript -Script $Script -ComputerName $ComputerName -Policy $Policy -DryRun:$DryRun -ConfirmDisruptive:(-not $DryRun)
+        $objRun = Invoke-DeviceInspectorScript -Script $Script -ComputerName $ComputerName -Policy $Policy -Parameter $Parameter -DryRun:$DryRun -ConfirmDisruptive:(-not $DryRun)
         $arrRow = @($objRun.Results)
         foreach ($objRow in $arrRow) {
             $strText = (@($objRow.PSObject.Properties | Where-Object { $_.Name -in 'Output', 'Errors' } | ForEach-Object Value) | Where-Object { $_ }) -join [Environment]::NewLine

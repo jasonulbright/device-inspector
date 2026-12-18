@@ -180,6 +180,13 @@ $btnViewCatalog = $window.FindName('btnViewCatalog')
 $btnViewTools = $window.FindName('btnViewTools')
 $btnViewReport = $window.FindName('btnViewReport')
 $btnViewMonitor = $window.FindName('btnViewMonitor')
+# The group headers of the navigation pane (DeviceInspector.Shell.ps1 wires them).
+$btnGroupDevices = $window.FindName('btnGroupDevices')
+$btnGroupInventory = $window.FindName('btnGroupInventory')
+$btnGroupSoftwareDistribution = $window.FindName('btnGroupSoftwareDistribution')
+$btnGroupMonitoring = $window.FindName('btnGroupMonitoring')
+$btnGroupClientAgent = $window.FindName('btnGroupClientAgent')
+$btnGroupTools = $window.FindName('btnGroupTools')
 $btnOptions         = $window.FindName('btnOptions')
 
 $txtModuleTitle    = $window.FindName('txtModuleTitle')
@@ -356,6 +363,12 @@ $script:ViewButtons = @(
     @{ Name = 'Tools'; Button = $btnViewTools }
     @{ Name = 'Report'; Button = $btnViewReport }
     @{ Name = 'Event Monitoring'; Button = $btnViewMonitor }
+    @{ Name = 'Group Devices'; Button = $btnGroupDevices; IsGroup = $true }
+    @{ Name = 'Group Inventory'; Button = $btnGroupInventory; IsGroup = $true }
+    @{ Name = 'Group Software Distribution'; Button = $btnGroupSoftwareDistribution; IsGroup = $true }
+    @{ Name = 'Group Monitoring'; Button = $btnGroupMonitoring; IsGroup = $true }
+    @{ Name = 'Group Client Agent'; Button = $btnGroupClientAgent; IsGroup = $true }
+    @{ Name = 'Group Tools'; Button = $btnGroupTools; IsGroup = $true }
 )
 $script:ActiveView = 'Device'
 
@@ -607,6 +620,8 @@ function Set-ActiveView {
         $txtModuleSubtitle.Text = $meta.Subtitle
     }
     Update-SidebarButtonTheme
+    # A collapsed group keeps the button of the view on screen.
+    Update-ShellNavigation
     # The list of view buttons scrolls in a short window: keep the current one in sight.
     foreach ($entry in $script:ViewButtons) {
         if ($entry.Name -eq $View -and $entry.Button.PSObject.Methods['BringIntoView']) { $entry.Button.BringIntoView() }

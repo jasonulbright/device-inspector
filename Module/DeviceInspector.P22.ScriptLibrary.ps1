@@ -218,6 +218,7 @@ function Get-DeviceInspectorScriptLibrary {
                 Description      = $(if ($objCatalog) { [string]$objCatalog.description } else { '' })
                 Changes          = $(if ($objCatalog) { [bool]$objCatalog.changes } else { $true })
                 Disruptive       = $(if ($objCatalog) { [bool]$objCatalog.disruptive } else { $false })
+                MandatoryParameter = [string[]]@(Get-DeviceInspectorScriptMandatoryParameter -Text $objRead.Text)
             }
         }
     }
@@ -245,6 +246,7 @@ function New-DeviceInspectorEditorScript {
         SignerThumbprint = ''
         Changes          = $true
         Disruptive       = $false
+        MandatoryParameter = [string[]]@(Get-DeviceInspectorScriptMandatoryParameter -Text $Text)
     }
 }
 

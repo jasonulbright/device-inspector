@@ -29,6 +29,16 @@ The window title names the device. A new connection clears the data of the devic
 1. Open the page.
 2. Select **Pin to Home**. Select **Home** in the sidebar to see the tiles. **Unpin** removes a tile.
 
+### Use the page groups
+
+The sidebar groups the pages under six headers: **Devices**, **Inventory**, **Software Distribution**, **Monitoring**, **Client Agent** and **Tools**. **Home** stands above them. The groups follow the trees of Client Center for Configuration Manager Clients and the pages of the client operations console.
+
+1. Select a header, or press Enter or Space on it, to collapse or expand its group. Right expands the group of the focused header and Left collapses it.
+2. A collapsed group still shows the page that is open, so the selected page is always in the list.
+3. The tool saves which groups are collapsed. At the first start only **Devices** is open. When the saved list is missing or not valid, the first-start state applies.
+
+With the default groups, every entry fits a 1920 by 1032 window with no scroll bar. With more groups open than fit, the list scrolls.
+
 ### Find a page
 
 Press Ctrl+F, enter a part of the page title, and press Enter. **Back** (Alt+Left) goes to the page that you came from. **Menu** (Ctrl+B) hides or shows the page list.

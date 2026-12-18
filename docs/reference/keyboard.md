@@ -23,14 +23,15 @@ None.
 | Ctrl+B | The window | Hides or shows the page list. |
 | Alt+Left | The window | Goes to the page that you came from. |
 | Tab, Shift+Tab | The window | Moves the focus forward or back. |
-| Space or Enter | A button | Selects the button. |
+| Space or Enter | A button | Selects the button. On a group header of the sidebar, it collapses or expands the group. |
+| Right, Left | A group header of the sidebar | Expands or collapses the group. |
 | Up, Down | A list or a grid | Moves the selection. |
 | Esc | **Options**, a file dialog | Cancels the dialog. |
 | Alt+F4 | The window | Closes the window and saves the window state. |
 
 ### Tab order
 
-1. The sidebar: the views from **Home** to **Problems**, and **Options**.
+1. The sidebar, from the top: **Home**, then each group header followed by its pages (a collapsed group shows only the open page), and **Options**.
 2. The Inspect bar: **Inspect**, the device box, the SMS Provider box, **Site Only**, **Export JSON**, **Export HTML**. A button that is off is skipped.
 3. The open panel: on the Device panel, the action buttons, then the grid.
 4. **Open Log File**, then the log.

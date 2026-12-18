@@ -7,7 +7,18 @@ $win = Find-Top 'Device Inspector' 10
 function Wait-Idle { Start-Sleep -Seconds 2; $null = Wait-Until { (Get-El $win 'btnInspect').Current.IsEnabled } 240; Start-Sleep -Seconds 1 }
 # An inspection that read the device lists its applications. A summary with 0 applications means that the step did not inspect the device (for example a message box stayed open).
 function Assert-Applications { $s = Get-ElText (Get-El $win 'txtSummary'); if ($s -notmatch '; [1-9]\d* applications;') { throw ('The inspection did not read the device applications: ' + $s) } }
-function Show-View([string]$Button) { Invoke-El (Get-El $win $Button); Start-Sleep -Milliseconds 600 }
+# The sidebar button of a view. A view in a collapsed group has no element in the UI Automation tree, so the function opens
+# every collapsed group header (its ItemStatus is Collapsed) and looks again.
+function Get-ViewButton([string]$Button) {
+    $el = Get-El $win $Button -Quiet
+    if ($el) { return $el }
+    $condition = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+    foreach ($header in @($win.FindAll('Descendants', $condition))) {
+        if ($header.Current.AutomationId -like 'btnGroup*' -and $header.Current.ItemStatus -eq 'Collapsed') { Invoke-El $header; Start-Sleep -Milliseconds 300 }
+    }
+    return (Get-El $win $Button)
+}
+function Show-View([string]$Button) { Invoke-El (Get-ViewButton $Button); Start-Sleep -Milliseconds 600 }
 function Close-Message($Box) { Invoke-El (Get-El $Box 'btnPrimary'); Start-Sleep -Milliseconds 500 }
 function Select-AppType([string]$Item) { Expand-El (Get-El $win 'cboAppType'); Start-Sleep -Milliseconds 400; Click-El (Find-Role $win 'ListItem' $Item); Start-Sleep -Milliseconds 600 }
 function Get-RunRows {
@@ -130,7 +141,7 @@ Section 'tab order' {
 Section 'light' {
     Toggle-El (Get-El $win 'toggleTheme'); Start-Sleep -Seconds 1; Show-View 'btnViewDevice'; Shot $win 'device-light'
     # Probe samples (D-21): the text color on the blue of the Inspect button and of a sidebar button, read from the screen.
-    Extra 'inspect button' { Sample-El (Get-El $win 'btnInspect') 'inspect button normal'; Sample-El (Get-El $win 'btnViewApps') 'sidebar button normal' }
+    Extra 'inspect button' { Sample-El (Get-El $win 'btnInspect') 'inspect button normal'; Sample-El (Get-ViewButton 'btnViewApps') 'sidebar button normal' }
     foreach ($v in @(@('btnViewApps', 'apps-light'), @('btnViewUpdates', 'updates-light'), @('btnViewCollections', 'collections-light'), @('btnViewProblems', 'problems-light'))) { Show-View $v[0]; Shot $win $v[1] }
     Invoke-El (Get-El $win 'btnOptions'); $d = Find-Top 'Options' 10; Shot $d 'options-light'; Invoke-El (Get-El $d 'btnCancel'); Start-Sleep -Milliseconds 800
     Toggle-El (Get-El $win 'toggleTheme'); Start-Sleep -Seconds 1
