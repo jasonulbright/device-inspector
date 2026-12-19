@@ -6,6 +6,8 @@ The Processes page lists the processes of the inspected device with their owner.
 
 **List Processes** reads the processes over WinRM. Each row shows **Name**, **Process ID**, **Owner**, **Session**, **Memory**, **Started (UTC)** and **Recent**. **Recent** is Yes when the process started in the last 60 seconds. The box below the list shows the parent process ID, the thread count, the path and the command line of the selected process.
 
+![The Processes page of CLIENT01](../images/processes-page.png)
+
 ## When to use it
 
 Use it to find a process that blocks an installation, or to start a program on the device.
@@ -39,6 +41,10 @@ Use it to find a process that blocks an installation, or to start a program on t
 The process runs as your account. No user at the device sees a window of it.
 
 The right-click menu also has **Copy Command Line**, **Copy Executable Path** and **Copy Row as JSON**.
+
+### Processes in the light theme
+
+![The Processes page in the light theme](../images/processes-light.png)
 
 ## Options and settings of this page
 

@@ -8,6 +8,8 @@ The Cache panel lists the content in the client cache of the inspected device. W
 
 **Delete from Cache...** is in the right-click menu of a row. It is an action: it needs **Enable Actions**, a confirmation, and it goes to the action log. See [Actions](actions.md).
 
+![The Cache panel of CLIENT01](../images/cache-page.png)
+
 ## When to use it
 
 Use it when the cache holds content that you want the client to download again, or to free space.
@@ -32,6 +34,10 @@ The menu entry is off, and the device refuses the delete, for:
 - content with a reference count above 0, because a deployment uses it now.
 
 The tool never forces a delete and never removes files from the cache folder itself. After a delete the device reads the cache again. When the item is still there, the run fails.
+
+### Cache in the light theme
+
+![The Cache panel in the light theme](../images/cache-light.png)
 
 ## Limits
 

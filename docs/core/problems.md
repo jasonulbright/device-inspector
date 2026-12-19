@@ -30,6 +30,10 @@ With no problem, the panel says "No problems. Every part of the inspection ran."
 
 ![The Problems panel of a device with no problem](../images/problems-panel.png)
 
+A server shows the same panel when all its parts ran.
+
+![The Problems panel of a server with no problem](../images/problems-server.png)
+
 ### Problems in the light theme
 
 ![The Problems panel in the light theme](../images/problems-light.png)

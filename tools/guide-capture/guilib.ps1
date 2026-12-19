@@ -63,7 +63,11 @@ function Size-Win($Win, [int]$W = 1440, [int]$H = 900) {
 }
 function Maximize-Win($Win) {
     # The design size is the work area of a maximized window on a 1080p screen (D-20): the window fills it, nothing is hardcoded.
-    $Win.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
+    # A window that has just opened can refuse the state for a moment: try again for up to 10 seconds.
+    for ($try = 1; $try -le 10; $try++) {
+        try { $Win.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized); break }
+        catch { if ($try -eq 10) { throw }; Start-Sleep -Seconds 1 }
+    }
     Start-Sleep -Milliseconds 1500
     $wa = [System.Windows.Forms.SystemInformation]::WorkingArea
     Log ('work area {0}x{1}' -f $wa.Width, $wa.Height)
@@ -121,6 +125,50 @@ function Move-MouseAway($Win) {
     }
     if ($root.FindFirst('Descendants', $tipCond)) { Log 'TOOLTIP still shown after the mouse moved away; the next shot holds it' }
 }
+
+# The privacy check of every shot. The text of the window of a shot (the names and the values of its controls) must hold no name of the owner
+# of the development computer (the file owner-names.local.txt that Invoke-GuideCapture.ps1 writes for the length of the run), no object name
+# that starts with CMCO-CANARY, and no machine name that the public lab builder does not ship. A match is an ERROR line in the run log, and the
+# capture then replaces no image. The line names the kind and the image, never the text. The public lab names are never a match.
+$script:ForbiddenPattern = $null
+function Get-ForbiddenPattern {
+    if ($script:ForbiddenPattern) { return $script:ForbiddenPattern }
+    $parts = New-Object 'System.Collections.Generic.List[string]'
+    $public = @('CM01', 'DC01', 'CLIENT01', 'CONTOSO', 'ADMINISTRATOR', 'SYSTEM', 'PUBLIC', 'DEFAULT', 'USER', 'USERS')
+    $file = Join-Path $PSScriptRoot 'owner-names.local.txt'
+    if (Test-Path -LiteralPath $file) {
+        foreach ($line in @(Get-Content -LiteralPath $file)) { $n = $line.Trim(); if ($n.Length -ge 3 -and $public -notcontains $n.ToUpperInvariant()) { $e = [regex]::Escape($n); if ($n.Length -lt 6) { $e = '(?<![A-Za-z0-9])' + $e + '(?![A-Za-z0-9])' }; $parts.Add($e) } }
+    }
+    $script:OwnerNameCount = $parts.Count
+    $parts.Add('CMCO-CANARY')
+    # Machine names of a lab other than the public builder lab, written from parts: this file holds none of them whole.
+    $other = @(@('CLIENT0', '2'), @('WSUS0', '1'), @('CM0', '2'), @('DC0', '2')) | ForEach-Object { $_[0] + $_[1] }
+    $parts.Add('\b(' + ($other -join '|') + ')\b')
+    $script:ForbiddenPattern = New-Object System.Text.RegularExpressions.Regex(('(?i)(' + ($parts -join '|') + ')'))
+    $script:ForbiddenPattern
+}
+function Test-ShotText($Win, [string]$Name) {
+    $pattern = Get-ForbiddenPattern
+    $texts = New-Object 'System.Collections.Generic.List[string]'
+    # A window that closed after the shot has no tree to read: the check then cannot run, and it logs that.
+    try {
+        foreach ($e in $Win.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
+            $c = $e.Current
+            # Only what the image shows: an element that is off screen or has no size is not in the image.
+            if ($c.IsOffscreen -or $c.BoundingRectangle.IsEmpty -or $c.BoundingRectangle.Width -lt 1) { continue }
+            if ($c.Name) { $texts.Add([string]$c.Name) }
+            if ($c.ControlType -eq [System.Windows.Automation.ControlType]::Edit) { try { $texts.Add([string]$e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value) } catch { $null = $_ } }
+        }
+    }
+    catch { Log ('WARN privacy check of {0} could not read the whole window: {1}' -f $Name, $_.Exception.Message) }
+    # The name of the publisher is public text of the license and the About page.
+    $all = ($texts -join "`n") -replace 'Jason Ulbright', ''
+    $m = $pattern.Match($all)
+    if ($m.Success) {
+        $kind = if ($m.Value -match 'CANARY') { 'a CMCO-CANARY object name' } elseif ($m.Value -match '^(?i)(CLIENT|WSUS|CM|DC)0\d$') { 'a machine name of no public lab' } else { 'a name of the owner' }
+        Log ('ERROR privacy: the image {0} shows {1}.' -f $Name, $kind)
+    }
+}
 function Shot($Win, [string]$Name, [switch]$Hover, [switch]$Now, [int]$PadRight = 0) {
     # -Now takes the image at once: for a window that does not stay (a running action, a result window).
     # -PadRight widens the image to the right, so that a tooltip that is wider than its window shows in full.
@@ -137,6 +185,7 @@ function Shot($Win, [string]$Name, [switch]$Hover, [switch]$Now, [int]$PadRight 
     $g.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size $w, $h)); $g.Dispose()
     $bmp.Save((Join-Path $OutDir ($Name + '.png')), [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     Log ('shot {0} {1}x{2}' -f $Name, $w, $h)
+    Test-ShotText $Win $Name
 }
 # The bottom strip of a window (the footer), full width. It shows the footer and nothing else of the window.
 function Shot-Strip($Win, [string]$Name, [int]$Height = 40) {

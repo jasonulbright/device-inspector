@@ -6,6 +6,8 @@ The Services page lists the Windows services of the inspected device and their r
 
 **List Services** reads the services of the device over WinRM. Each row shows **Name**, **Display Name**, **State**, **Startup Type**, **Client Role** and **Outcome**. **Client Role** is Client, Prerequisite or Dependency of the Configuration Manager client, or empty. The box below the list shows the binary path, the account, the process ID and the dependencies of the selected service.
 
+![The Services page of CLIENT01](../images/services-page.png)
+
 ## When to use it
 
 Use it when the client or one of the services that it needs does not run.
@@ -36,6 +38,10 @@ Double-click a row to list the services again.
 5. Select **Dry Run** or **Run**. See [Actions](actions.md).
 
 **Copy Binary Path** and **Copy Row as JSON** copy to the clipboard. They change nothing.
+
+### Services in the light theme
+
+![The Services page in the light theme](../images/services-light.png)
 
 ## Options and settings of this page
 

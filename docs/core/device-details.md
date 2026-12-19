@@ -14,6 +14,8 @@ Select a part in the box, then select **Read Details**.
 | **Power Settings** | The settings of the active power plan, on power and on battery. |
 | **Collection Variables** | The collection variables of the device. When the inspection read the site, the tool also reads the values there. It shows no value of a hidden variable, or of a variable whose name looks like a secret. |
 
+![The Device Details page of CLIENT01](../images/device-details-page.png)
+
 ## When to use it
 
 Use it to check one part of a device without a remote desktop session.
@@ -42,6 +44,10 @@ Use it to check one part of a device without a remote desktop session.
 The tool changes the assigned site code, automatic site assignment, the HTTP and HTTPS ports, the DNS suffix, the server locator point and the client cache folder. It changes no other setting.
 
 **Open Folder** opens a client folder of the device in File Explorer. **Copy Value** copies the value. The other lists have **Copy Row as JSON**.
+
+### Device Details in the light theme
+
+![The Device Details page in the light theme](../images/device-details-light.png)
 
 ## Options and settings of this page
 

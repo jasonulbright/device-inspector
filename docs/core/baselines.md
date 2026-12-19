@@ -6,6 +6,8 @@ The Baselines page lists the configuration baselines (the window also calls them
 
 **List Baselines** reads the baselines of the client over WinRM. The upper list shows **Display Name**, **Version**, **Compliance**, **Device Target**, **Last Evaluation (UTC)** and **Status**. The lower list shows the configuration items of the selected baseline: **Configuration Item**, **Type**, **Version**, **Compliance**, **Severity** and **Broken Rules**. The items come from the report of the last evaluation that the client stores.
 
+![The Baselines page of CLIENT01](../images/baselines-page.png)
+
 ## When to use it
 
 Use it to find which rule makes a device non-compliant.
@@ -32,6 +34,10 @@ Use it to find which rule makes a device non-compliant.
 4. Select **Dry Run** or **Run**. A baseline with remediation can change the device.
 
 **Copy Row as JSON** in the right-click menu copies the selected baselines with their items.
+
+### Baselines in the light theme
+
+![The Baselines page in the light theme](../images/baselines-light.png)
 
 ## Options and settings of this page
 

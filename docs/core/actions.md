@@ -66,6 +66,16 @@ The pages below have their own actions. Each one uses the same switch, confirmat
 | [Baselines](baselines.md) | Evaluate baselines. |
 | [Device Details](device-details.md) | Change a client agent setting. |
 | [Deployments](deployments.md) | Install, uninstall, repair or cancel an application, run a program again, change a policy value and start an application evaluation. |
+| [Device Lookup](lookup.md) | Mark a device for reimage, remove a device from the site, and add or remove a list of devices in a collection. |
+| [Client Updates](client-updates.md) | Install selected, required or mandatory updates. |
+| [User Applications](user-apps.md) | Install, uninstall, repair or cancel an application as a signed-in user, and approve or deny a request. |
+| [Execution History](history.md) | Delete history entries and restore saved copies. |
+| [Maintenance Windows](windows.md) | Create, delete and restore local windows. |
+| [Maintenance](maintenance.md) | Maintenance actions, repairs, client install and remove, an install script, and DCOM permission reset. |
+| [Remote Access](remote.md) | Turn on WinRM, restore the earlier state, start Remote Control and open a console. |
+| [Scripts](scripts.md) | Run a script on the inspected device or on a list of devices. |
+| [Action Catalog](catalog.md) | Run an action of the catalog and install an action pack. |
+| [Tools](tools.md) | Start a tool and open a folder of the device. |
 
 ## When to use it
 

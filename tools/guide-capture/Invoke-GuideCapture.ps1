@@ -13,9 +13,9 @@
     C:\guide\capture.lock (New-Item fails when the file exists) and waits while another
     capture holds it. The script touches the lock every 5 seconds while its capture runs, so a
     live capture never looks stale. A lock older than 60 minutes is stale and the script removes it.
-    The script works in its own folder C:\guide\device-inspector and its own task
-    GuideShots-device-inspector. It removes the lock and its own files at the end. It never
-    removes the folder C:\guide.
+    The script works in its own run folder C:\guide\runs\device-inspector-<yyyyMMdd-HHmmss> and its own task
+    GuideShots-device-inspector. It removes the lock and its run folder at the end. It never
+    removes the folders C:\guide and C:\guide\runs.
 
     The lab workstation needs a Configuration Manager console, a reachable SMS
     Provider and PowerShell remoting for the account in the credential script.
@@ -52,7 +52,7 @@
     system component.
 
 .PARAMETER Minutes
-    The time limit of the capture run.
+    The time limit of the capture run. A full run takes the time of all pages.
 
 .PARAMETER LockWaitMinutes
     How long to wait for the capture lock of another capture before the script stops.
@@ -69,6 +69,10 @@
     The names of the images to copy into docs\images, without the .png extension, for example device-panel. Other images that the
     run takes are not copied. The script stops and replaces no image when a named image was not taken. Use it with -Section. With -Section and no -Image, every image that the sections take is copied, and the check for a
     missing guide image is off.
+
+.PARAMETER KeepFolder
+    A folder on this computer that receives the run log and the tree files of the run when the run ends with a result (a pass, or a stop on an ERROR line). A run that the time limit or a lost lock ends copies nothing. The images stay
+    in the run result and are copied only as the other parameters say. Use it to read why a step failed.
 
 .PARAMETER AddNew
     Also copy images that are not in docs\images yet. Use it for the first capture of a new page.
@@ -88,10 +92,11 @@ param(
     [Parameter(Mandatory)][string]$SecondDevice,
     [string]$UnreachableDevice = 'no-such-device',
     [string]$UninstallApp = 'Microsoft Visual C++ 2022 X86 Minimum Runtime',
-    [int]$Minutes = 20,
+    [int]$Minutes = 90,
     [int]$LockWaitMinutes = 90,
     [string[]]$Section,
     [string[]]$Image,
+    [string]$KeepFolder,
     [switch]$AddNew
 )
 $ErrorActionPreference = 'Stop'
@@ -108,9 +113,12 @@ $knownSections = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $here 'ste
 foreach ($name in @($Section | Where-Object { $_ })) {
     if ($knownSections -notcontains $name) { throw ("Unknown section '{0}'. The sections are: {1}" -f $name, ($knownSections -join ', ')) }
 }
+# The names of the owner of this computer. The capture refuses an image whose text holds one of them. The names go to a file in the run
+# folder for the length of the run. They are never printed and never written to a tracked file.
+$ownerNames = @(@($env:USERNAME, $env:COMPUTERNAME, [Environment]::UserName) | Where-Object { $_ -and $_.Length -ge 3 } | Sort-Object -Unique)
 $captureJson = @{ SiteCode = $SiteCode; SmsProvider = $SmsProvider; Device = $Device; SecondDevice = $SecondDevice; UnreachableDevice = $UnreachableDevice; UninstallApp = $UninstallApp; Sections = @($Section | Where-Object { $_ }) } | ConvertTo-Json
 # Own folder and own task name, so that two captures in the lab never meet. The C:\guide folder itself stays.
-$root = "C:\guide\$app"
+$root = 'C:\guide\runs\{0}-{1}' -f $app, (Get-Date -Format 'yyyyMMdd-HHmmss')
 $taskName = "GuideShots-$app"
 $lockPath = 'C:\guide\capture.lock'
 $lockToken = '{0}|{1}|{2}' -f $app, $PID, (Get-Date).ToString('o')
@@ -167,6 +175,14 @@ try {
         # of an earlier capture of this app, found by the process ids in its ledger.
         Invoke-Command $session {
             param($d)
+            # The folders of earlier runs of this app (the capture lock allows one run at a time, so none of them is live): stop the
+            # processes of their ledgers by id and remove them. A folder of a run that died holds the owner-names file.
+            foreach ($old in @(Get-ChildItem -LiteralPath (Split-Path -Parent $d) -Directory -Filter 'device-inspector-*' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $d -and $_.Name -match '^device-inspector-\d{8}-\d{6}$' })) {
+                $oldLedger = Join-Path $old.FullName '.pids'
+                if (Test-Path -LiteralPath $oldLedger) { foreach ($entry in @(Get-Content -LiteralPath $oldLedger)) { $a = $entry -split '\|'; $p = Get-Process -Id ([int]$a[0]) -ErrorAction SilentlyContinue; if ($p -and $p.StartTime.Ticks -eq [long]$a[1]) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } } }
+                Start-Sleep -Seconds 1
+                Remove-Item -LiteralPath $old.FullName -Recurse -Force -ErrorAction SilentlyContinue
+            }
             $ledger = Join-Path $d '.pids'
             if (Test-Path -LiteralPath $ledger) { foreach ($entry in @(Get-Content -LiteralPath $ledger)) { $a = $entry -split '\|'; $p = Get-Process -Id ([int]$a[0]) -ErrorAction SilentlyContinue; if ($p -and $p.Id -ne $PID -and $p.StartTime.Ticks -eq [long]$a[1]) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } } }
             Start-Sleep -Seconds 2
@@ -181,14 +197,15 @@ try {
         Copy-Item (Join-Path $here 'main.ps1') (Join-Path $root 'ui\main.ps1') -ToSession $session -Force
         Copy-Item (Join-Path $here $steps) (Join-Path $root 'ui\steps.ps1') -ToSession $session -Force
         Invoke-Command $session {
-            param($r, $user, $json, $task)
+            param($r, $user, $json, $task, $names)
             Set-Content (Join-Path $r 'ui\capture.json') $json -Encoding UTF8
+            Set-Content (Join-Path $r 'ui\owner-names.local.txt') $names -Encoding UTF8
             Remove-Item (Join-Path $r 'ui\out') -Recurse -Force -ErrorAction SilentlyContinue
             $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$r\ui\main.ps1`" -GuideRoot `"$r`""
             $pr = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
             Register-ScheduledTask -TaskName $task -Action $act -Principal $pr -Force | Out-Null
             Start-ScheduledTask $task
-        } -ArgumentList $root, $LogonUser, $captureJson, $taskName
+        } -ArgumentList $root, $LogonUser, $captureJson, $taskName, $ownerNames
         $end = (Get-Date).AddMinutes($Minutes)
         $done = $false
         do {
@@ -217,6 +234,10 @@ try {
         $out = Join-Path $tmp ([IO.Path]::GetFileNameWithoutExtension($steps))
         New-Item -ItemType Directory $out | Out-Null
         Copy-Item (Join-Path $root 'ui\out\*') $out -FromSession $session -Recurse -Force
+        if ($KeepFolder) {
+            New-Item -ItemType Directory $KeepFolder -Force | Out-Null
+            foreach ($keep in Get-ChildItem $out -File | Where-Object { $_.Extension -in '.log', '.txt', '.flag' -and $_.Name -notlike 'owner-names*' }) { Copy-Item $keep.FullName (Join-Path $KeepFolder ([IO.Path]::GetFileNameWithoutExtension($steps) + '-' + $keep.Name)) -Force }
+        }
         $flag = (Get-Content -LiteralPath (Join-Path $out 'finished.flag') -Raw).Trim()
         if ($flag -ne 'finished') { Write-Warning ('{0}: {1}' -f $steps, $flag); $failed.Add(('{0}: {1}' -f $steps, $flag)) }
         $log = Join-Path $out 'run.log'

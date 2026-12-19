@@ -8,6 +8,8 @@ The upper list holds the actions, with the client log that shows the progress an
 
 The buttons **Machine Policy Cycle...** and **Full Hardware Inventory...** are on the [Device panel](device.md). See [Actions](actions.md).
 
+![The Client Actions page of CLIENT01](../images/client-actions-page.png)
+
 ## When to use it
 
 Use it to start a client cycle or a repair step on one device.
@@ -43,6 +45,10 @@ Select **Open Log** to view the client log of the selected action on the [Logs p
 | `Group Policy Update (Computer)` | Runs `gpupdate.exe /target:computer /force` on the device. |
 | Device Restart | Forces a restart of the device after 60 seconds. Signed-in users lose unsaved work. |
 | Client Repair | Starts `ccmrepair.exe`. The client is not available during the repair. |
+
+### Client Actions in the light theme
+
+![The Client Actions page in the light theme](../images/client-actions-light.png)
 
 ## Options and settings of this page
 

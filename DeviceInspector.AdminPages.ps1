@@ -11,6 +11,7 @@
 param()
 
 foreach ($name in @(
+        'viewMaintenance', 'viewLookup', 'viewScripts', 'viewCatalog', 'viewTools', 'viewReport', 'viewMonitor',
         'btnViewMaintenance', 'btnViewLookup', 'btnViewScripts', 'btnViewCatalog', 'btnViewTools', 'btnViewReport', 'btnViewMonitor',
         'cboMaintShow', 'btnMaintRun', 'btnWmiCheck', 'btnDcomRead', 'btnDcomReset', 'btnSetupRead', 'btnSetupInstall', 'btnSetupRemove', 'btnSetupScript', 'btnSetupRunScript',
         'txtMaintSummary', 'gridMaintActions', 'gridRepairs', 'gridDcom', 'panelSetup', 'txtSetupMp', 'txtSetupCode', 'chkSetupClearCache', 'txtSetupValues', 'txtMaintDetail', 'txtSetupScript',
@@ -509,7 +510,7 @@ function Invoke-BatchChange {
     $id = ([string]$txtBatchCollection.Text).Trim()
     if ($id -notmatch '^[A-Za-z0-9]{8}$') { Add-LogLine 'Members and batch: enter a collection ID.'; return }
     $list = Get-BatchNameList
-    if ($list.OverLimit -or @($list.Invalid).Count -gt 0) { Add-LogLine ('Members and batch: {0}' -f $list.Warning); return }
+    if ($list.OverLimit -or @($list.Invalid).Count -gt 0) { Add-LogLine ('Members and batch: {0}' -f $(if ($list.Warning) { $list.Warning } else { 'not a valid device name: ' + (@($list.Invalid) -join ', ') })); return }
     if (@($list.Name).Count -eq 0) { Add-LogLine 'Members and batch: enter one device name in each line.'; return }
     Invoke-CollectionChange -Operation $Operation -Device ([string[]]@($list.Name)) -CollectionId $id -Site $site
 }
@@ -679,7 +680,7 @@ function Invoke-ScriptRun {
     $policy = Get-ScriptPolicy
     if ($Listed) {
         $list = Get-ScriptTargetList
-        if ($list.OverLimit -or @($list.Invalid).Count -gt 0) { Add-LogLine ('Scripts: {0}' -f $list.Warning); return }
+        if ($list.OverLimit -or @($list.Invalid).Count -gt 0) { Add-LogLine ('Scripts: {0}' -f $(if ($list.Warning) { $list.Warning } else { 'not a valid device name: ' + (@($list.Invalid) -join ', ') })); return }
         $targets = [string[]]@($list.Name)
         if ($targets.Count -eq 0) { Add-LogLine 'Scripts: enter the device names.'; return }
     } else {

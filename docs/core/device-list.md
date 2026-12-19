@@ -25,7 +25,7 @@ The panel reads the devices of the site with the SMS Provider and the site code 
 3. Select **Search**, or press Enter. The panel reads the site in the background.
 4. Select a row, then select **Inspect Selected**, or double-click the row. The tool puts the name in the device box, opens the Device panel and inspects the device.
 
-![The Device List panel after a search for CLIENT*, with one device selected](../images/device-list-results.png)
+![The Device List panel after a search for CLIENT01, with the device selected](../images/device-list-results.png)
 
 ### List the devices of a collection
 
