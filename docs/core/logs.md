@@ -8,6 +8,8 @@ The Logs panel reads the client logs of the inspected device. It lists the log f
 
 Select a log to read its last lines. The panel reads the CMTrace format and the older format with `$$<` parts. A message that runs over more than one line is one entry. Each entry shows the time, the type, the component, the message and the text of the first error code in the message (`0x` and eight hex digits).
 
+![The Logs panel with the log list of CLIENT01](../images/logs-page.png)
+
 ## When to use it
 
 Use it when a panel shows that something failed on the device, for example an application that did not install or an update with an error code, and you want the log lines behind it without a remote desktop session.
@@ -35,6 +37,10 @@ Use it when a panel shows that something failed on the device, for example an ap
 ### Read more lines
 
 Pick **Last 500 Lines**, **Last 2000 Lines** or **Last 10000 Lines**. The panel reads the selected log again.
+
+### Logs in the light theme
+
+![The Logs panel with the log list in the light theme](../images/logs-light.png)
 
 ## Options and settings of this page
 

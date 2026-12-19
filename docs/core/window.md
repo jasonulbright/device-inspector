@@ -29,6 +29,10 @@ The window title names the device. A new connection clears the data of the devic
 1. Open the page.
 2. Select **Pin to Home**. Select **Home** in the sidebar to see the tiles. **Unpin** removes a tile.
 
+![The home page with two pinned pages](../images/home-page.png)
+
+![The home page in the light theme](../images/home-light.png)
+
 ### Use the page groups
 
 The sidebar groups the pages under six headers: **Devices**, **Inventory**, **Software Distribution**, **Monitoring**, **Client Agent** and **Tools**. **Home** stands above them. The groups follow the trees of Client Center for Configuration Manager Clients and the pages of the client operations console.
@@ -39,6 +43,8 @@ The sidebar groups the pages under six headers: **Devices**, **Inventory**, **So
 
 With the default groups, every entry fits a 1920 by 1032 window with no scroll bar. With more groups open than fit, the list scrolls.
 
+![The sidebar with the Devices group open and the other groups collapsed](../images/nav-groups.png)
+
 ### Find a page
 
 Press Ctrl+F, enter a part of the page title, and press Enter. **Back** (Alt+Left) goes to the page that you came from. **Menu** (Ctrl+B) hides or shows the page list.
@@ -46,6 +52,12 @@ Press Ctrl+F, enter a part of the page title, and press Enter. **Back** (Alt+Lef
 ### First setup
 
 The setup opens at the first start when no SMS Provider is set. It has the steps Welcome, Site and Review. **Skip** saves no site. **Finish** saves the site and tests no connection. **Run Setup** in **Options** opens it again.
+
+![The first step of the setup](../images/setup-welcome.png)
+
+![The Site step of the setup](../images/setup-site.png)
+
+![The Review step of the setup](../images/setup-review.png)
 
 ## Labels
 

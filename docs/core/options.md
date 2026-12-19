@@ -53,6 +53,26 @@ The first start after an update copies the old data of the site into the site fo
 
 ![The footer note after the launcher chose another site](../images/footer-site-note.png)
 
+### Set the theme
+
+1. Select **Appearance**.
+2. Pick **System**, **Dark** or **Light** in **Theme**. **System** follows the app theme of Windows. The switch at the bottom of the sidebar picks **Dark** or **Light** and replaces **System**.
+3. Select **OK**.
+
+![The Appearance section of the Options dialog](../images/options-appearance.png)
+
+### Set the script trust
+
+1. Select **Scripts**.
+2. Select **Allow Unsigned Scripts** to run a script that has no signature. Select **Trust Any Signer** to run a signed script when this computer trusts its signer.
+3. To trust one signer only, enter the 40 hexadecimal characters of its certificate thumbprint in **Signer Thumbprint**, or pick one of the code signing certificates of this computer in the list. **Clear Thumbprint** empties the box.
+4. The text under the list says which scripts can run with these settings.
+5. Select **OK**.
+
+The [Scripts page](scripts.md) uses these settings. Its own check boxes work for the current start only.
+
+![The Scripts section of the Options dialog](../images/options-scripts.png)
+
 ### Set the client reinstall values
 
 1. Select **Client Reinstall**.
@@ -62,6 +82,8 @@ The first start after an update copies the old data of the site into the site fo
 5. Select **OK**.
 
 An empty box or a clear check box keeps what the device already uses. The command line puts all ccmsetup switches before the client.msi properties. A further switch or property replaces the value of the same name. The tool refuses `/uninstall`, and it refuses a registration token, a password or another secret.
+
+![The Client Reinstall section of the Options dialog](../images/options-reinstall.png)
 
 The functions `Invoke-DeviceInspectorClientInstall` and `Get-DeviceInspectorClientInstallCommand` and the shipped script **Reinstall the client** take these values. See [Module functions](../reference/module-functions.md).
 

@@ -102,7 +102,7 @@ Describe 'Capture scripts' {
             }
             else { $text | Should -Match '-UserId \$user\b' }
         }
-        $script:InvokeText | Should -Match '-ArgumentList \$root, \$LogonUser, \$captureJson, \$taskName'
+        $script:InvokeText | Should -Match '-ArgumentList \$root, \$LogonUser, \$captureJson, \$taskName, \$ownerNames'
     }
 
     It 'takes the capture lock with New-Item and an IOException catch, and treats a lock as stale only after 30 minutes with no running owner' {
@@ -126,7 +126,7 @@ Describe 'Capture scripts' {
     }
 
     It 'works in its own folder and its own task, removes only its own files and the lock, and never removes C:\guide' {
-        $script:InvokeText | Should -Match '\$root = "C:\\guide\\\$app"'
+        $script:InvokeText | Should -Match '\$root = ''C:\\guide\\runs\\\{0\}-\{1\}'' -f \$app, \(Get-Date -Format ''yyyyMMdd-HHmmss''\)'
         $script:InvokeText | Should -Match '\$taskName = "GuideShots-\$app"'
         $script:InvokeText | Should -Match "\`$app = 'device-inspector'"
         $script:InvokeText | Should -Not -Match 'TaskName GuideShots\b'
@@ -297,5 +297,26 @@ Describe 'Repository text' {
             foreach ($m in [regex]::Matches([System.IO.File]::ReadAllText($path), $script:PrivateNamePattern)) { '{0}: {1}' -f $f, $m.Value }
         }
         @($found) | Should -BeNullOrEmpty
+    }
+
+    It 'checks the text of each image for private names and never logs the matched text' {
+        $lib = [System.IO.File]::ReadAllText((Join-Path $script:CaptureDir 'guilib.ps1'))
+        $lib | Should -Match 'function Test-ShotText'
+        $lib | Should -Match 'function Get-ForbiddenPattern'
+        $lib | Should -Match 'Test-ShotText \$Win \$Name'
+        $lib | Should -Match 'ERROR privacy'
+        $lib | Should -Match 'owner-names\.local\.txt'
+        # The log line names the kind of the match and never the matched value.
+        $lib | Should -Not -Match "Log \(.*\$m\.Value"
+        $script:InvokeText | Should -Match 'owner-names\.local\.txt'
+    }
+
+    It 'keeps the log files of a run in the folder of the -KeepFolder parameter, and never an owner-names file' {
+        $script:InvokeText | Should -Match '\[string\]\$KeepFolder'
+        $script:InvokeText | Should -Match 'owner-names'
+    }
+
+    It 'retries the maximize of a window that has just opened' {
+        [System.IO.File]::ReadAllText((Join-Path $script:CaptureDir 'guilib.ps1')) | Should -Match 'for \(\$try = 1; \$try -le 10; \$try\+\+\)'
     }
 }

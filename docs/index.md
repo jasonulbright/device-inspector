@@ -16,6 +16,20 @@ Device Inspector shows the operating system, client health, discovery data, hard
 - [Applications panel](core/applications.md): the uninstall keys of the device, live, with a filter and Uninstall and Repair.
 - [Deployments page](core/deployments.md): application, package and task sequence deployments of the client, and installed software details.
 - [Updates panel](core/updates.md): the updates that the site requires and the updates pending on the device.
+- [Device Lookup page](core/lookup.md): find a device by name, serial number, MAC address or user, list the collections, and change the members of a collection for a list of devices.
+- [Report page](core/report.md): a short health report of the device, with an export to HTML or text.
+- [Client Updates page](core/client-updates.md): the software updates and the scan status that the client knows, and the install of required updates.
+- [WMI Browser page](core/wmi.md): the classes and instances of a WMI namespace on the device, and named queries.
+- [User Applications page](core/user-apps.md): the applications of a signed-in user, with install, uninstall, repair and request approval.
+- [Execution History page](core/history.md): the run history of programs, with delete and restore.
+- [Maintenance Windows page](core/windows.md): the maintenance windows of the client, the calendar, and local windows.
+- [Status Messages page](core/messages.md): the status messages that the site holds for the device.
+- [Event Monitoring page](core/monitor.md): the client events of the device while they happen.
+- [Maintenance page](core/maintenance.md): client maintenance actions, repairs, client install and remove, and DCOM permissions.
+- [Remote Access page](core/remote.md): the WinRM state, Remote Control and a PowerShell console.
+- [Scripts page](core/scripts.md): the script library, your own scripts, and a run on one device or a list of devices.
+- [Action Catalog page](core/catalog.md): the built-in actions and the action packs.
+- [Tools page](core/tools.md): the tools and folders for the device.
 - [Collections panel](core/collections.md): the collections of the device and the deployments that target them.
 - [Baselines page](core/baselines.md): the configuration baselines of the client, their configuration items and Evaluate.
 - [Services page](core/services.md): the Windows services of the device, with start, stop, restart and startup type.

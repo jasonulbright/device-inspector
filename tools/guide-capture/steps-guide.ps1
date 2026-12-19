@@ -2,6 +2,17 @@
 # $Capture holds the site code, the SMS Provider and the device names (Invoke-GuideCapture.ps1).
 # The app only reads. No step changes the site or a device.
 $win = Start-App 'start-deviceinspector.ps1' 'Device Inspector'
+# A start with no site opens the setup over the window. The window is not available until the setup closes, so the images of the
+# setup come first. Skip closes the setup and saves no site: the sections after it start with no site, as before.
+$setup = Find-Top 'Setup' 20
+Section 'setup wizard' {
+    Shot $setup 'setup-welcome'
+    Invoke-El (Get-El $setup 'btnNext'); Start-Sleep -Milliseconds 500
+    Set-Text (Get-El $setup 'txtSmsProvider') $Capture.SmsProvider; Set-Text (Get-El $setup 'txtSiteCode') $Capture.SiteCode; Start-Sleep -Milliseconds 400
+    Shot $setup 'setup-site'
+    Invoke-El (Get-El $setup 'btnNext'); Start-Sleep -Milliseconds 500; Shot $setup 'setup-review'
+}
+Invoke-El (Get-El $setup 'btnSkip'); Start-Sleep -Seconds 1
 Maximize-Win $win
 $win = Find-Top 'Device Inspector' 10
 function Wait-Idle { Start-Sleep -Seconds 2; $null = Wait-Until { (Get-El $win 'btnInspect').Current.IsEnabled } 240; Start-Sleep -Seconds 1 }
@@ -46,6 +57,43 @@ function Find-Item($Grid, [string]$Pattern) {
     $items[0]
 }
 
+# --- Pages of the navigation groups (W-18), the library scripts (W-19) and the dialogs of the actions ---
+# The device of the page images. A section that needs the inspection calls Ensure-Inspected, so each section can run alone with -Section.
+function Ensure-Inspected([string]$Device) {
+    $siteOnly = Get-El $win 'chkSiteOnly'
+    if ($siteOnly.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') { Toggle-El $siteOnly }
+    $now = Get-ElText (Get-El $win 'txtSummary')
+    if ($now -match ('^Device ' + [regex]::Escape($Device) + ';') -and $now -match '; [1-9]\d* applications;') { return }
+    Show-View 'btnViewDevice'; Set-Server
+    Set-Text (Get-El $win 'txtDevice') $Device; Invoke-El (Get-El $win 'btnInspect'); Wait-Idle; Assert-Applications
+}
+# The reopened window can start with an empty SMS Provider box: Options then gets the site server of the run.
+function Set-Server {
+    if (Get-ElText (Get-El $win 'txtSiteServer')) { return }
+    # The box is read-only: the server is set in Options.
+    Invoke-El (Get-El $win 'btnOptions'); $d = Find-Top 'Options' 10
+    # With a site, the site decides the site code: the box can be read-only, and then it keeps its value.
+    Set-Text (Get-El $d 'txtSmsProvider') $Capture.SmsProvider
+    try { Set-Text (Get-El $d 'txtSiteCode') $Capture.SiteCode } catch { $null = $_ }
+    Invoke-El (Get-El $d 'btnOk'); Start-Sleep -Milliseconds 800
+}
+# The Enable Actions switch: On or Off.
+function Set-Actions([bool]$On) {
+    $t = Get-El $win 'toggleActions'
+    if (($t.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') -ne $On) { Toggle-El $t; Start-Sleep -Milliseconds 700 }
+}
+# An item of a combo box, by its text.
+function Pick-Item([string]$Combo, [string]$Item) {
+    Expand-El (Get-El $win $Combo); Start-Sleep -Milliseconds 400; Click-El (Find-Role $win 'ListItem' $Item); Start-Sleep -Milliseconds 600
+}
+# A page read: select the list button, wait until the window is idle again.
+function Read-Page([string]$Button) { Invoke-El (Get-El $win $Button); Wait-Idle }
+# A confirmation dialog: shoot it, then choose Cancel. No step presses Run.
+function Shoot-Confirm([string]$Title, [string]$Image) {
+    $dlg = Find-Top $Title 15; Shot $dlg $Image
+    Invoke-El (Get-El $dlg 'btnActionCancel'); Start-Sleep -Milliseconds 700
+}
+
 # A run with -Section starts the app with no saved settings. The sections 'first run' and 'options' set the site server
 # and the site code, and 'first run' needs the empty first-run state. When neither is selected, this part sets the
 # site server and the site code instead, and it takes no image.
@@ -55,9 +103,11 @@ if ($selectedSections.Count -and 'first run' -notin $selectedSections -and 'opti
         Invoke-El (Get-El $win 'btnOptions'); $d = Find-Top 'Options' 10
         Set-Text (Get-El $d 'txtSmsProvider') $Capture.SmsProvider; Set-Text (Get-El $d 'txtSiteCode') $Capture.SiteCode
         Invoke-El (Get-El $d 'btnOk'); Start-Sleep -Milliseconds 800
+        Show-View 'btnViewDevice'
     }
 }
 Section 'first run' {
+    Show-View 'btnViewDevice'
     Shot $win 'start-first-run'
     Invoke-El (Get-El $win 'btnInspect'); Start-Sleep -Seconds 1
     $m = Find-Message 'Inspect'; Shot $m 'inspect-empty-device'; Close-Message $m
@@ -78,6 +128,20 @@ Section 'options' {
     Invoke-El (Get-El $d 'btnCatAbout'); Start-Sleep -Milliseconds 500; Shot $d 'options-about'
     Invoke-El (Get-El $d 'btnOk'); Start-Sleep -Milliseconds 800
 }
+Section 'options sections' {
+    Invoke-El (Get-El $win 'btnOptions'); $d = Find-Top 'Options' 10
+    foreach ($pair in @(@('btnCatAppearance', 'options-appearance'), @('btnCatScripts', 'options-scripts'), @('btnCatReinstall', 'options-reinstall'))) {
+        Invoke-El (Get-El $d $pair[0]); Start-Sleep -Milliseconds 600; Shot $d $pair[1]
+    }
+    Invoke-El (Get-El $d 'btnCancel'); Start-Sleep -Milliseconds 800
+}
+Section 'navigation' {
+    # The default state of the groups: only Devices is open.
+    Shot $win 'nav-groups'
+    Show-View 'btnViewServices'; Invoke-El (Get-El $win 'btnPinPage'); Start-Sleep -Milliseconds 400
+    Show-View 'btnViewLogs'; Invoke-El (Get-El $win 'btnPinPage'); Start-Sleep -Milliseconds 400
+    Show-View 'btnViewHome'; Shot $win 'home-page'
+}
 Section 'inspect the client' {
     Set-Text (Get-El $win 'txtDevice') $Capture.Device
     Invoke-El (Get-El $win 'btnInspect'); Start-Sleep -Milliseconds 700; Shot $win 'inspect-running'
@@ -91,7 +155,7 @@ Section 'inspect the client' {
     Select-AppType 'All'
 
     Show-View 'btnViewUpdates'; Shot $win 'updates-panel'
-    Show-View 'btnViewCollections'; Shot $win 'collections-panel'
+    Show-View 'btnViewCollections'  # no image: the collections of CLIENT01 include objects of other tools (D-72)
     Show-View 'btnViewProblems'; Shot $win 'problems-panel'
 }
 Section 'inspect the server' {
@@ -142,7 +206,7 @@ Section 'light' {
     Toggle-El (Get-El $win 'toggleTheme'); Start-Sleep -Seconds 1; Show-View 'btnViewDevice'; Shot $win 'device-light'
     # Probe samples (D-21): the text color on the blue of the Inspect button and of a sidebar button, read from the screen.
     Extra 'inspect button' { Sample-El (Get-El $win 'btnInspect') 'inspect button normal'; Sample-El (Get-ViewButton 'btnViewApps') 'sidebar button normal' }
-    foreach ($v in @(@('btnViewApps', 'apps-light'), @('btnViewUpdates', 'updates-light'), @('btnViewCollections', 'collections-light'), @('btnViewProblems', 'problems-light'))) { Show-View $v[0]; Shot $win $v[1] }
+    foreach ($v in @(@('btnViewApps', 'apps-light'), @('btnViewUpdates', 'updates-light'), @('btnViewProblems', 'problems-light'))) { Show-View $v[0]; Shot $win $v[1] }
     Invoke-El (Get-El $win 'btnOptions'); $d = Find-Top 'Options' 10; Shot $d 'options-light'; Invoke-El (Get-El $d 'btnCancel'); Start-Sleep -Milliseconds 800
     Toggle-El (Get-El $win 'toggleTheme'); Start-Sleep -Seconds 1
 }
@@ -161,6 +225,7 @@ Section 'actions' {
     # The reopened window restores the settings of the last run, which can include Site only. The actions need a device inspection.
     $siteOnly = Get-El $win 'chkSiteOnly'
     if ($siteOnly.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') { Toggle-El $siteOnly }
+    Set-Server
     Set-Text (Get-El $win 'txtDevice') $Capture.Device; Invoke-El (Get-El $win 'btnInspect'); Wait-Idle
     Toggle-El (Get-El $win 'toggleActions'); Start-Sleep -Milliseconds 800
     Shot $win 'actions-device-buttons'
@@ -227,9 +292,109 @@ Section 'collection menus' {
     Invoke-El (Get-El $pick 'btnCancel'); Start-Sleep -Milliseconds 800
     Toggle-El (Get-El $win 'toggleActions'); Start-Sleep -Milliseconds 600
 }
+# The pages that read the inspected device or the site. Each page gets one image in the dark theme. The section 'pages light' takes the same
+# pages again in the light theme. A page that has parts or dialogs gets more images in its own section.
+Section 'pages devices' {
+    Ensure-Inspected $Capture.Device
+    Show-View 'btnViewFacts'; Read-Page 'btnFactsRefresh'; Shot $win 'device-details-page'
+    Show-View 'btnViewLookup'; Set-Text (Get-El $win 'txtLookupText') $Capture.Device; Read-Page 'btnLookupFind'; Shot $win 'lookup-page'
+    Pick-Item 'cboLookupShow' 'Collections'; Read-Page 'btnCatalogRead'
+    # A filter keeps the names of other tools out of the image (D-72).
+    Set-Text (Get-El $win 'txtCatalogFilter') 'All'; Start-Sleep -Milliseconds 600; Shot $win 'lookup-collections'
+    Pick-Item 'cboLookupShow' 'Members and Batch'
+    Set-Text (Get-El $win 'txtBatchCollection') 'SMS00001'
+    Set-Text (Get-El $win 'txtBatchNames') ($Capture.Device + "`r`n" + $Capture.SecondDevice); Start-Sleep -Milliseconds 600
+    Shot $win 'lookup-batch'
+    Set-Actions $true
+    Invoke-El (Get-El $win 'btnBatchAdd'); Shoot-Confirm 'Add to Collection' 'lookup-batch-confirm'
+    Set-Actions $false
+    Pick-Item 'cboLookupShow' 'Device Lookup'
+    Show-View 'btnViewReport'; Read-Page 'btnReportRead'; Shot $win 'report-page'
+}
+Section 'pages inventory' {
+    Ensure-Inspected $Capture.Device
+    Show-View 'btnViewClientUpdates'; Read-Page 'btnClientUpdatesList'; Shot $win 'client-updates-page'
+    Pick-Item 'cboClientUpdatesShow' 'Scan Status'; Read-Page 'btnClientUpdatesList'; Shot $win 'client-updates-scan-status'
+    Pick-Item 'cboClientUpdatesShow' 'Client Updates'
+    # The filter keeps the baselines of other tools out of the image (D-72).
+    Show-View 'btnViewBaselines'; Set-Text (Get-El $win 'txtBaselineFilter') 'Contoso'; Read-Page 'btnBaselineRefresh'; Start-Sleep -Milliseconds 600; Shot $win 'baselines-page'
+    Show-View 'btnViewWmi'; Read-Page 'btnWmiClasses'
+    Set-Text (Get-El $win 'txtWmiClassFilter') 'Win32_OperatingSystem'; Start-Sleep -Milliseconds 600
+    Select-El (Find-Item (Get-El $win 'gridWmiClasses') '*Win32_OperatingSystem*'); Start-Sleep -Milliseconds 400
+    Read-Page 'btnWmiInstances'
+    Select-El (Find-Item (Get-El $win 'gridWmiInstances') '*'); Start-Sleep -Milliseconds 600; Shot $win 'wmi-page'
+    Pick-Item 'cboWmiQuery' 'BIOS Version'; Read-Page 'btnWmiQuery'; Shot $win 'wmi-query'
+}
+Section 'pages distribution' {
+    Ensure-Inspected $Capture.Device
+    Show-View 'btnViewDeployments'; Set-Text (Get-El $win 'txtDeploymentFilter') '7-Zip'; Read-Page 'btnDeploymentsRefresh'; Start-Sleep -Milliseconds 600; Shot $win 'deployments-page'
+    Show-View 'btnViewUserApps'; Read-Page 'btnUserAppsRefresh'; Shot $win 'user-apps-page'
+    Show-View 'btnViewHistory'; Set-Text (Get-El $win 'txtHistoryFilter') 'Clean up'; Read-Page 'btnHistoryList'; Start-Sleep -Milliseconds 600; Shot $win 'history-page'
+    Show-View 'btnViewWindows'; Read-Page 'btnWindowsList'; Shot $win 'windows-page'
+    Pick-Item 'cboWindowsShow' 'Calendar'; Shot $win 'windows-calendar'
+    Pick-Item 'cboWindowsShow' 'Windows'
+}
+Section 'pages monitoring' {
+    Ensure-Inspected $Capture.Device
+    Show-View 'btnViewServices'; Read-Page 'btnServicesRefresh'; Shot $win 'services-page'
+    Show-View 'btnViewProcesses'; Read-Page 'btnProcessRefresh'; Shot $win 'processes-page'
+    Show-View 'btnViewLogs'; Read-Page 'btnLogsRefresh'
+    Select-El (Find-Item (Get-El $win 'gridLogFiles') '*'); Wait-Idle; Start-Sleep -Seconds 1; Shot $win 'logs-page'
+    Show-View 'btnViewMessages'; Read-Page 'btnMessagesList'; Shot $win 'messages-page'
+    Show-View 'btnViewMonitor'; Invoke-El (Get-El $win 'btnWatchStart')
+    $null = Wait-Until { (Get-ElText (Get-El $win 'txtWatchSummary')) -like 'Watching*' } 60; Start-Sleep -Seconds 5
+    Shot $win 'monitor-page'
+    Invoke-El (Get-El $win 'btnWatchStop'); Start-Sleep -Milliseconds 800
+}
+Section 'pages client agent' {
+    Ensure-Inspected $Capture.Device
+    Show-View 'btnViewHealth'; Read-Page 'btnHealthRefresh'; Shot $win 'health-page'
+    Show-View 'btnViewActions'; Read-Page 'btnHistoryRefresh'; Shot $win 'client-actions-page'
+    Show-View 'btnViewCache'; Read-Page 'btnCacheRefresh'; Shot $win 'cache-page'
+    Show-View 'btnViewMaintenance'; Shot $win 'maintenance-page'
+    Pick-Item 'cboMaintShow' 'Repairs'; Shot $win 'maintenance-repairs'
+    Pick-Item 'cboMaintShow' 'DCOM Permissions'; Read-Page 'btnDcomRead'; Shot $win 'maintenance-dcom'
+    Pick-Item 'cboMaintShow' 'Client Setup'; Read-Page 'btnSetupRead'
+    Set-Actions $true
+    Invoke-El (Get-El $win 'btnSetupInstall'); Shoot-Confirm 'Install the Client' 'maintenance-setup-confirm'
+    Set-Actions $false
+    Pick-Item 'cboMaintShow' 'Maintenance Actions'
+}
+Section 'pages tools' {
+    Ensure-Inspected $Capture.Device
+    Show-View 'btnViewRemote'; Read-Page 'btnRemoteRead'; Shot $win 'remote-page'
+    Set-Actions $true
+    Invoke-El (Get-El $win 'btnRemoteControl'); Shoot-Confirm 'Start Remote Control' 'remote-control-confirm'
+    Set-Actions $false
+    Show-View 'btnViewScripts'; Read-Page 'btnScriptScan'
+    Set-Text (Get-El $win 'txtScriptFilter') 'Get PowerShell version'; Start-Sleep -Milliseconds 600
+    Select-El (Find-Item (Get-El $win 'gridScripts') '*PowerShell version*'); Start-Sleep -Milliseconds 600; Shot $win 'scripts-page'
+    Set-Text (Get-El $win 'txtScriptTargets') ($Capture.Device + ', ' + $Capture.SecondDevice); Start-Sleep -Milliseconds 500
+    Set-Actions $true
+    Invoke-El (Get-El $win 'btnScriptRunList'); Shoot-Confirm 'Run Script on Devices' 'scripts-confirm-list'
+    Set-Actions $false
+    Pick-Item 'cboScriptShow' 'Editor and Saved Scripts'; Set-Text (Get-El $win 'txtScriptEditor') 'Get-Date'; Shot $win 'scripts-editor'
+    Pick-Item 'cboScriptShow' 'Script Library'
+    Show-View 'btnViewCatalog'; Read-Page 'btnCatalogList'; Shot $win 'catalog-page'
+    Select-El (Find-Item (Get-El $win 'gridCatalogActions') '*'); Start-Sleep -Milliseconds 700; Shot $win 'catalog-parameters'
+    Show-View 'btnViewTools'; Read-Page 'btnToolsList'; Shot $win 'tools-page'
+}
+Section 'pages light' {
+    Toggle-El (Get-El $win 'toggleTheme'); Start-Sleep -Seconds 1
+    foreach ($v in @(
+            @('btnViewHome', 'home-light'), @('btnViewFacts', 'device-details-light'), @('btnViewLookup', 'lookup-light'), @('btnViewReport', 'report-light'),
+            @('btnViewClientUpdates', 'client-updates-light'), @('btnViewBaselines', 'baselines-light'), @('btnViewWmi', 'wmi-light'),
+            @('btnViewDeployments', 'deployments-light'), @('btnViewUserApps', 'user-apps-light'), @('btnViewHistory', 'history-light'), @('btnViewWindows', 'windows-light'),
+            @('btnViewServices', 'services-light'), @('btnViewProcesses', 'processes-light'), @('btnViewLogs', 'logs-light'), @('btnViewMessages', 'messages-light'), @('btnViewMonitor', 'monitor-light'),
+            @('btnViewHealth', 'health-light'), @('btnViewActions', 'client-actions-light'), @('btnViewCache', 'cache-light'), @('btnViewMaintenance', 'maintenance-light'),
+            @('btnViewRemote', 'remote-light'), @('btnViewScripts', 'scripts-light'), @('btnViewCatalog', 'catalog-light'), @('btnViewTools', 'tools-light'))) {
+        Show-View $v[0]; Shot $win $v[1]
+    }
+    Toggle-El (Get-El $win 'toggleTheme'); Start-Sleep -Seconds 1
+}
 Section 'device list' {
     Show-View 'btnViewDeviceList'
-    Set-Text (Get-El $win 'txtListName') 'CLIENT*'
+    Set-Text (Get-El $win 'txtListName') 'CLIENT01'
     Invoke-El (Get-El $win 'btnListSearch'); Wait-Idle
     Select-El (Find-Item (Get-El $win 'gridDeviceList') '*CLIENT01*'); Start-Sleep -Milliseconds 500; Hide-LogTail
     Shot $win 'device-list-results'

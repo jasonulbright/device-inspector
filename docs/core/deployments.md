@@ -12,6 +12,8 @@ Select **Applications**, **Packages and Programs** or **Installed Software Detai
 | Packages and Programs | **Name**, **Package ID**, **Program ID**, **Last Status**, **Last Run (UTC)**, **Required** |
 | Installed Software Details | **Name**, **View**, **Size**, **Install Location**, **Install Source** |
 
+![The Deployments page of CLIENT01](../images/deployments-page.png)
+
 ## When to use it
 
 Use it to find why a deployment did not run, or to start it again on one device.
@@ -63,6 +65,10 @@ With **Enable Actions** on, select **Machine Policy Evaluation...**, **User Poli
 ### Open a client log
 
 Right-click a row, select **Open Log**, then select the log. Application rows offer `AppEnforce.log`, `AppDiscovery.log`, `AppIntentEval.log`, `CAS.log`, `ContentTransferManager.log` and `DataTransferService.log`. Program rows offer `execmgr.log`, `smsts.log` and `TSManager.log`.
+
+### Deployments in the light theme
+
+![The Deployments page in the light theme](../images/deployments-light.png)
 
 ## Options and settings of this page
 

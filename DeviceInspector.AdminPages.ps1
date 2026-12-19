@@ -11,6 +11,7 @@
 param()
 
 foreach ($name in @(
+        'viewMaintenance', 'viewLookup', 'viewScripts', 'viewCatalog', 'viewTools', 'viewReport', 'viewMonitor',
         'btnViewMaintenance', 'btnViewLookup', 'btnViewScripts', 'btnViewCatalog', 'btnViewTools', 'btnViewReport', 'btnViewMonitor',
         'cboMaintShow', 'btnMaintRun', 'btnWmiCheck', 'btnDcomRead', 'btnDcomReset', 'btnSetupRead', 'btnSetupInstall', 'btnSetupRemove', 'btnSetupScript', 'btnSetupRunScript',
         'txtMaintSummary', 'gridMaintActions', 'gridRepairs', 'gridDcom', 'panelSetup', 'txtSetupMp', 'txtSetupCode', 'chkSetupClearCache', 'txtSetupValues', 'txtMaintDetail', 'txtSetupScript',
