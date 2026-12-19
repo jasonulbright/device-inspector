@@ -9,7 +9,7 @@ The **Show** box has two parts:
 - **History Entries** lists the entries that the client keeps for the programs that it ran. Each row shows the user, the package ID, the state, the start, the end, the result code and the program. The detail box shows more values: the context, the result reason, an error, the reason why a delete is not possible, and the entry name.
 - **Saved Copies** lists the copies that the tool saved on the device before a delete. Each row shows the time it was saved, the package ID, the program, whether the copy is complete, and the context.
 
-A deleted entry makes the client run the program again when the deployment still targets the device. This is the reason for the saved copy.
+A deleted entry can allow the client to run the program again when the deployment still targets the device. The delete does not start the program. This is the reason for the saved copy.
 
 ![The Execution History page of CLIENT01](../images/history-page.png)
 

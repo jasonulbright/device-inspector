@@ -137,7 +137,7 @@ function Get-ForbiddenPattern {
     $public = @('CM01', 'DC01', 'CLIENT01', 'CONTOSO', 'ADMINISTRATOR', 'SYSTEM', 'PUBLIC', 'DEFAULT', 'USER', 'USERS')
     $file = Join-Path $PSScriptRoot 'owner-names.local.txt'
     if (Test-Path -LiteralPath $file) {
-        foreach ($line in @(Get-Content -LiteralPath $file)) { $n = $line.Trim(); if ($n.Length -ge 3 -and $public -notcontains $n.ToUpperInvariant()) { $parts.Add([regex]::Escape($n)) } }
+        foreach ($line in @(Get-Content -LiteralPath $file)) { $n = $line.Trim(); if ($n.Length -ge 3 -and $public -notcontains $n.ToUpperInvariant()) { $e = [regex]::Escape($n); if ($n.Length -lt 6) { $e = '(?<![A-Za-z0-9])' + $e + '(?![A-Za-z0-9])' }; $parts.Add($e) } }
     }
     $script:OwnerNameCount = $parts.Count
     $parts.Add('CMCO-CANARY')
@@ -160,7 +160,7 @@ function Test-ShotText($Win, [string]$Name) {
             if ($c.ControlType -eq [System.Windows.Automation.ControlType]::Edit) { try { $texts.Add([string]$e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value) } catch { $null = $_ } }
         }
     }
-    catch { Log ('WARN privacy check of {0} did not run: {1}' -f $Name, $_.Exception.Message); return }
+    catch { Log ('WARN privacy check of {0} could not read the whole window: {1}' -f $Name, $_.Exception.Message) }
     # The name of the publisher is public text of the license and the About page.
     $all = ($texts -join "`n") -replace 'Jason Ulbright', ''
     $m = $pattern.Match($all)

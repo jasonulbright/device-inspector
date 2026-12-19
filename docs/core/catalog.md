@@ -20,7 +20,7 @@ Use it to run an action that has no page of its own, or an action of your organi
 
 - For **Run Action...**: an inspection of the device and **Enable Actions** on.
 - For **Install Pack...**: **Enable Actions** on.
-- The pack must be signed by a signer that this computer trusts.
+- For **Install Pack...**: the machine policy turns packs on and allows the publisher of the pack or the hash of its inventory file. A pack that has no signature runs only when the policy allows its hash. An administrator sets the policy before the install.
 
 ## Steps
 

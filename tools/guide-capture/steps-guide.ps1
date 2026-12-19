@@ -342,7 +342,8 @@ Section 'pages monitoring' {
     Select-El (Find-Item (Get-El $win 'gridLogFiles') '*'); Wait-Idle; Start-Sleep -Seconds 1; Shot $win 'logs-page'
     Show-View 'btnViewMessages'; Read-Page 'btnMessagesList'; Shot $win 'messages-page'
     Show-View 'btnViewMonitor'; Invoke-El (Get-El $win 'btnWatchStart')
-    $null = Wait-Until { (Get-ElText (Get-El $win 'txtWatchSummary')) -like 'Watching*' } 60; Start-Sleep -Seconds 5
+    if (-not (Wait-Until { (Get-ElText (Get-El $win 'txtWatchSummary')) -like 'Watching*' } 60)) { Invoke-El (Get-El $win 'btnWatchStop'); throw 'The watch did not start. The image monitor-page is not taken.' }
+    Start-Sleep -Seconds 5
     Shot $win 'monitor-page'
     Invoke-El (Get-El $win 'btnWatchStop'); Start-Sleep -Milliseconds 800
 }

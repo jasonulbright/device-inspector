@@ -10,7 +10,7 @@ The **Show** box has three parts:
 - **Editor and Saved Scripts** holds a text box for your own script and the list of saved scripts. **Save**, **Duplicate**, **Delete...** and **Export...** manage them. The saved scripts are files on this computer.
 - **Results** shows one row for each device of the last run, with the status, the seconds and the detail. The output of the selected device shows below the grid.
 
-The page runs a script only after a signature check. A shipped script runs without a signature. An organization script runs without a signature only when it is in the folder that only administrators can change. A script of your folder or of the editor needs **Allow Unsigned Scripts**, or a signature that **Trust Any Valid Signer** or the signer thumbprint accepts. See [Options dialog](options.md) for the trust settings.
+The page runs a script only after a signature check. A shipped script runs without a signature. An organization script runs without a signature only when it is in the folder that only administrators can change, **Allow Unsigned Scripts** is on, and the run is on one device. A script of your folder or of the editor needs **Allow Unsigned Scripts**, or a signature that **Trust Any Valid Signer** or the signer thumbprint accepts. See [Options dialog](options.md) for the trust settings.
 
 ![The Scripts page with the script library](../images/scripts-page.png)
 
@@ -85,7 +85,8 @@ The trust settings of [Options](options.md) apply too.
 
 ## Limits
 
-- A script that can restart the device, sign out users or delete data is disruptive. The run needs the confirmation, and a run on more than one device needs a signed script.
+- A script that can restart the device, sign out users or delete data is disruptive. The run needs the confirmation.
+- A run on more than one device needs a signed script. Only a shipped script is free of this rule.
 - The action log holds the name, the hash and the status of each device. It holds no script text, no value and no output.
 - A run takes at most 50 devices. The list box takes at most 200 names.
 - The output of a device is cut at 1 MB. Text that looks like a secret is replaced with `***`.
@@ -97,7 +98,7 @@ The trust settings of [Options](options.md) apply too.
 | Scripts: select a script. | A run ran with no script. | Select a script. |
 | Scripts: inspect a device first. | **Run on Inspected Device...** needs an inspection. | Inspect a device. |
 | Scripts: the list has N devices. The limit is 200. Shorten the list. | The list box is too long. | Shorten the list. |
-| This computer does not trust the signer. | The signature is not trusted here. | Trust the signer, or use **Allow Unsigned Scripts** for your own script. |
+| This computer does not trust the signer. | The signature is not trusted here. | Trust the signer in Windows, or use a script with a signature that this computer trusts. **Allow Unsigned Scripts** does not help here. |
 | The Scripts page cannot run "`<script>`". The script needs a value for `<name>`, and the page has no field for it. | A mandatory parameter has no field. | Run the script in a console on the device. |
 | The script "`<script>`" needs `<value>`. Enter the Client Reinstall values in Options, or the management point and the site code in the Setup part of the Maintenance page. Nothing ran. | The reinstall script has no management point or site code. | Enter the values. |
 

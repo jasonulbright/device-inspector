@@ -43,7 +43,7 @@ Use it to see when an install or a restart can run on a device. Use the local wi
 
 ### Delete local windows
 
-1. Select the rows of local windows, then select **Delete Maintenance Windows...**. To delete every local window, right-click and pick **Delete All Local Maintenance Windows...**. The rows of the type that the grid calls "Non-working hours" stay, because they are a setting of the user.
+1. Select the rows of local windows, then select **Delete Maintenance Windows...**. To delete every local window, right-click and pick **Delete All Local Maintenance Windows...**. **Delete All Local Maintenance Windows...** does not take the rows of the type that the grid calls "Non-working hours". **Delete Maintenance Windows...** can delete a selected row of that type.
 2. The confirmation names each window. It says that the device saves a copy first. Select **Run**, **Dry Run** or **Cancel**.
 
 A site window cannot be deleted here. The policy of the site creates it again.

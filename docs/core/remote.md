@@ -19,7 +19,7 @@ Use it when a device does not answer over WinRM, or when you need to see the scr
 
 ## Requirements
 
-- An inspection of the device, or a device name in the Inspect bar.
+- An inspection of the device. A device name in the Inspect bar is not enough, also when WinRM does not answer.
 - The Remote Control viewer (`CmRcViewer.exe`) from the Configuration Manager console for **Start Remote Control...**.
 - **Enable Actions** is on for the four buttons with three dots.
 

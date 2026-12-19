@@ -65,8 +65,8 @@ The first start after an update copies the old data of the site into the site fo
 
 1. Select **Scripts**.
 2. Select **Allow Unsigned Scripts** to run a script that has no signature. Select **Trust Any Signer** to run a signed script when this computer trusts its signer.
-3. To trust one signer only, enter the 40 hexadecimal characters of its certificate thumbprint in **Signer Thumbprint**, or pick one of the code signing certificates of this computer in the list. **Clear Thumbprint** empties the box.
-4. The text under the list says which scripts can run with these settings.
+3. To trust one signer only, clear **Trust Any Signer** and the **Trust Any Valid Signer** check box of the Scripts page. Then enter the 40 hexadecimal characters of its certificate thumbprint in **Signer Thumbprint**, or pick one of the code signing certificates of this computer in the list. **Clear Thumbprint** empties the box.
+4. The text under the list shows the saved settings. It does not change while you edit. Select **OK**, then open Options again to see the new text.
 5. Select **OK**.
 
 The [Scripts page](scripts.md) uses these settings. Its own check boxes work for the current start only.

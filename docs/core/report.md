@@ -4,9 +4,9 @@ The Report page reads a short health report of one device and lets you save it. 
 
 ## What it does
 
-**Read Report** reads every shown section in one WinRM connection to the inspected device. The sections are: Identity, Operating System, Hardware, Primary Network, Uptime, Pending Restart, BitLocker on the System Drive, Configuration Manager Client Cache, Microsoft Defender, TPM, Windows Firewall Profiles, Windows Update, Network Adapters, Blue Screens, Disk Health, Installed Software, Recent Event Log Errors and Vendor Updates. A check box above the grid shows each section. A section that you clear is not read.
+**Read Report** reads every shown section in one WinRM connection to the inspected device. The sections are: Identity, Operating System, Hardware, Primary Network, Uptime, Pending Restart, BitLocker on the System Drive, Configuration Manager Client Cache, Microsoft Defender, TPM, Windows Firewall Profiles, Windows Update, Network Adapters, Blue Screens, Disk Health, Installed Software, Recent Event Log Errors and Vendor Updates. The page does not read Vendor Updates: that section shows **Not read**. A check box above the grid shows each section. A section that you clear is not read.
 
-The grid lists one row for each value, with the section, the name and the value. A section that fails shows one row with the name **Status** and the reason. The other sections stay.
+The grid lists one row for each value, with the section, the name and the value. A section that fails shows one row with the name **Status** and the value **Failed**. The reason is in the log file. The other sections stay.
 
 ![The Report page with the report of CLIENT01](../images/report-page.png)
 
