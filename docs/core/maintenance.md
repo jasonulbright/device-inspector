@@ -30,7 +30,7 @@ Use it when a client does not work and the Client Actions page did not help: a b
 1. Select **Maintenance** in the sidebar and pick **Maintenance Actions** or **Repairs**.
 2. Select a row. View the effect in the detail box.
 3. Select **Run...**, or right-click and pick **Run...**. The confirmation names the action and its effect. Select **Run**, **Dry Run** or **Cancel**.
-4. For a row with a client log, right-click and pick **Open Log** to show that log in the Logs page.
+4. For a row with a client log, right-click and pick **Open Log**. The Logs page then shows that file.
 
 A repair refuses to run during a task sequence, a client setup or an installation.
 
