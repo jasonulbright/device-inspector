@@ -38,7 +38,7 @@ Use it when a device does not answer over WinRM, or when you need to see the scr
 
 ![The confirmation of Start Remote Control](../images/remote-control-confirm.png)
 
-### Turn on WinRM
+### Turn On WinRM
 
 1. Read the state. **Turn On WinRM...** is on only when WinRM does not answer.
 2. Select **Turn On WinRM...**. The confirmation says that this opens a remote management connection and firewall rules on the device.

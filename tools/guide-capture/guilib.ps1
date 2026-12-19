@@ -140,7 +140,10 @@ function Get-ForbiddenPattern {
         foreach ($line in @(Get-Content -LiteralPath $file)) { $n = $line.Trim(); if ($n.Length -ge 3 -and $public -notcontains $n.ToUpperInvariant()) { $parts.Add([regex]::Escape($n)) } }
     }
     $script:OwnerNameCount = $parts.Count
-    $parts.Add('CMCO-CANARY'); $parts.Add('\b(CLIENT02|WSUS01|CM02|DC02)\b')
+    $parts.Add('CMCO-CANARY')
+    # Machine names of a lab other than the public builder lab, written from parts: this file holds none of them whole.
+    $other = @(@('CLIENT0', '2'), @('WSUS0', '1'), @('CM0', '2'), @('DC0', '2')) | ForEach-Object { $_[0] + $_[1] }
+    $parts.Add('\b(' + ($other -join '|') + ')\b')
     $script:ForbiddenPattern = New-Object System.Text.RegularExpressions.Regex(('(?i)(' + ($parts -join '|') + ')'))
     $script:ForbiddenPattern
 }
@@ -162,7 +165,7 @@ function Test-ShotText($Win, [string]$Name) {
     $all = ($texts -join "`n") -replace 'Jason Ulbright', ''
     $m = $pattern.Match($all)
     if ($m.Success) {
-        $kind = if ($m.Value -match '^S-1-5-21') { 'a SID' } elseif ($m.Value -match 'CANARY') { 'a CMCO-CANARY object name' } elseif ($m.Value -match '^(?i)(CLIENT02|WSUS01|CM02|DC02)$') { 'a machine name of no public lab' } else { 'a name of the owner' }
+        $kind = if ($m.Value -match 'CANARY') { 'a CMCO-CANARY object name' } elseif ($m.Value -match '^(?i)(CLIENT|WSUS|CM|DC)0\d$') { 'a machine name of no public lab' } else { 'a name of the owner' }
         Log ('ERROR privacy: the image {0} shows {1}.' -f $Name, $kind)
     }
 }

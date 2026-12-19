@@ -32,7 +32,7 @@ Use it to see which programs ran, with which result. Use the delete when a progr
 3. Type text in the filter box to keep the entries that hold it.
 4. Select **Resolve User Names** to replace the security IDs of the entries with user names.
 
-### Delete entries
+### Delete Entries
 
 1. Turn on **Enable Actions**.
 2. Select up to 200 rows, then select **Delete Entries...** or right-click and pick **Delete Entries...**.

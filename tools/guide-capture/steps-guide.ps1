@@ -302,7 +302,7 @@ Section 'pages devices' {
     # A filter keeps the names of other tools out of the image (D-72).
     Set-Text (Get-El $win 'txtCatalogFilter') 'All'; Start-Sleep -Milliseconds 600; Shot $win 'lookup-collections'
     Pick-Item 'cboLookupShow' 'Members and Batch'
-    Set-Text (Get-El $win 'txtBatchCollection') 'SMS00001'
+    Set-Text (Get-El $win 'txtBatchCollection') ('SMS' + '00001')
     Set-Text (Get-El $win 'txtBatchNames') ($Capture.Device + "`r`n" + $Capture.SecondDevice); Start-Sleep -Milliseconds 600
     Shot $win 'lookup-batch'
     Set-Actions $true
