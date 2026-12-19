@@ -49,7 +49,7 @@ None.
 
 | Message | Cause | Fix |
 |---|---|---|
-| The tools and folders were not listed. | The read failed. The log file has the reason. | Read the log file. |
+| The tools and folders were not listed. | The read failed. The log file has the reason. | View the log file. |
 | Tools: select a tool. | **Start Tool...** ran with no row. | Select a row. |
 | Tools: select a folder. | **Open Folder...** ran with no row. | Select a row. |
 

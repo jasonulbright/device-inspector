@@ -25,7 +25,7 @@ Use it when a device does not answer over WinRM, or when you need to see the scr
 
 ## Steps
 
-### Read the state
+### View the state
 
 1. Select **Remote Access** in the sidebar.
 2. Select **Read State**.
@@ -40,7 +40,7 @@ Use it when a device does not answer over WinRM, or when you need to see the scr
 
 ### Turn On WinRM
 
-1. Read the state. **Turn On WinRM...** is on only when WinRM does not answer.
+1. View the state. **Turn On WinRM...** is on only when WinRM does not answer.
 2. Select **Turn On WinRM...**. The confirmation says that this opens a remote management connection and firewall rules on the device.
 3. After a run, the page reads the state again.
 
@@ -69,7 +69,7 @@ None.
 |---|---|---|
 | The remote access state was not read. | DCOM did not answer. The log file has the reason. | Check the name, the firewall and DCOM access. |
 | WinRM: read the state of the inspected device first. | A WinRM button ran before a read. | Select **Read State**. |
-| Remote Control cannot start: `<reason>` | The viewer is missing, or the device settings do not allow it. | Read the reason, then install the console or change the client setting. |
+| Remote Control cannot start: `<reason>` | The viewer is missing, or the device settings do not allow it. | View the reason, then install the console or change the client setting. |
 
 ## Links
 

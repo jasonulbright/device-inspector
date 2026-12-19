@@ -28,7 +28,7 @@ Use it when a client does not work and the Client Actions page did not help: a b
 ### Run a maintenance action or a repair
 
 1. Select **Maintenance** in the sidebar and pick **Maintenance Actions** or **Repairs**.
-2. Select a row. Read the effect in the detail box.
+2. Select a row. View the effect in the detail box.
 3. Select **Run...**, or right-click and pick **Run...**. The confirmation names the action and its effect. Select **Run**, **Dry Run** or **Cancel**.
 4. For a row with a client log, right-click and pick **Open Log** to read that log on the Logs page.
 

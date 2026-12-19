@@ -33,7 +33,7 @@ Use it when the Updates panel shows a missing update and you want to see what th
 4. Select **Required Only** to hide the updates that the device does not need.
 5. Select a row to read its details.
 
-### Read the scan status
+### View the scan status
 
 1. Pick **Scan Status** in the **Show** box, then select **List Updates**.
 2. Select **Missing Only** to show only the updates that the scan reports as missing.

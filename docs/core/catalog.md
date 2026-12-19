@@ -30,7 +30,7 @@ Use it to run an action that has no page of its own, or an action of your organi
 2. Select **List Actions**. The summary line gives the number of actions.
 3. Select an action. Fill its parameters.
 4. Turn on **Enable Actions**, then select **Run Action...**, or right-click and pick **Run Action...**.
-5. Read the confirmation. Select **Run**, **Dry Run** or **Cancel**.
+5. View the confirmation. Select **Run**, **Dry Run** or **Cancel**.
 
 An action that is not available has the reason in **Unavailable Because**, and its **Run** entries are off.
 
@@ -61,7 +61,7 @@ An action that is not available has the reason in **Unavailable Because**, and i
 
 | Message | Cause | Fix |
 |---|---|---|
-| The actions were not listed. | The catalog could not be read. The log file has the reason. | Read the log file. |
+| The actions were not listed. | The catalog could not be read. The log file has the reason. | View the log file. |
 | Action catalog: select an action. | **Run Action...** ran with no row. | Select a row. |
 | Action catalog: inspect a device first. | The run needs a device. | Inspect a device. |
 | The pack folder was not checked. | The folder could not be read. | Check the folder. |

@@ -30,7 +30,7 @@ Use it to find a device when you know only its serial number, its MAC address or
 1. Select **Device Lookup** in the sidebar.
 2. Enter what you know about the device, then select **Find Device**, or press Enter.
 3. When more than one device matches, the **Candidates** list shows them. Double-click a row to find that device.
-4. Read the card. Right-click rows and select **Copy Row as JSON** to copy them as JSON text.
+4. View the card. Right-click rows and select **Copy Row as JSON** to copy them as JSON text.
 
 The summary line says how the device matched, or why it did not.
 

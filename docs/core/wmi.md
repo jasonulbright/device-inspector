@@ -23,7 +23,7 @@ Use it to look at a WMI class of the client when no page shows it, and to check 
 
 ## Steps
 
-### Read a class
+### View a class
 
 1. Select **WMI Browser** in the sidebar.
 2. Pick a namespace, then select **List Classes**.
