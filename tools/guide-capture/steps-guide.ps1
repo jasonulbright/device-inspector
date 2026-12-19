@@ -58,8 +58,8 @@ function Find-Item($Grid, [string]$Pattern) {
 }
 
 # --- Pages of the navigation groups (W-18), the library scripts (W-19) and the dialogs of the actions ---
-# The device of the page images. A section that needs the inspection calls Ensure-Inspected, so each section can run alone with -Section.
-function Ensure-Inspected([string]$Device) {
+# The device of the page images. A section that needs the inspection calls Initialize-InspectedDevice, so each section can run alone with -Section.
+function Initialize-InspectedDevice([string]$Device) {
     $siteOnly = Get-El $win 'chkSiteOnly'
     if ($siteOnly.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') { Toggle-El $siteOnly }
     $now = Get-ElText (Get-El $win 'txtSummary')
@@ -83,13 +83,13 @@ function Set-Actions([bool]$On) {
     if (($t.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') -ne $On) { Toggle-El $t; Start-Sleep -Milliseconds 700 }
 }
 # An item of a combo box, by its text.
-function Pick-Item([string]$Combo, [string]$Item) {
+function Select-ComboItem([string]$Combo, [string]$Item) {
     Expand-El (Get-El $win $Combo); Start-Sleep -Milliseconds 400; Click-El (Find-Role $win 'ListItem' $Item); Start-Sleep -Milliseconds 600
 }
 # A page read: select the list button, wait until the window is idle again.
 function Read-Page([string]$Button) { Invoke-El (Get-El $win $Button); Wait-Idle }
 # A confirmation dialog: shoot it, then choose Cancel. No step presses Run.
-function Shoot-Confirm([string]$Title, [string]$Image) {
+function Show-ConfirmDialogShot([string]$Title, [string]$Image) {
     $dlg = Find-Top $Title 15; Shot $dlg $Image
     Invoke-El (Get-El $dlg 'btnActionCancel'); Start-Sleep -Milliseconds 700
 }
@@ -295,27 +295,27 @@ Section 'collection menus' {
 # The pages that read the inspected device or the site. Each page gets one image in the dark theme. The section 'pages light' takes the same
 # pages again in the light theme. A page that has parts or dialogs gets more images in its own section.
 Section 'pages devices' {
-    Ensure-Inspected $Capture.Device
+    Initialize-InspectedDevice $Capture.Device
     Show-View 'btnViewFacts'; Read-Page 'btnFactsRefresh'; Shot $win 'device-details-page'
     Show-View 'btnViewLookup'; Set-Text (Get-El $win 'txtLookupText') $Capture.Device; Read-Page 'btnLookupFind'; Shot $win 'lookup-page'
-    Pick-Item 'cboLookupShow' 'Collections'; Read-Page 'btnCatalogRead'
+    Select-ComboItem 'cboLookupShow' 'Collections'; Read-Page 'btnCatalogRead'
     # A filter keeps the names of other tools out of the image (D-72).
     Set-Text (Get-El $win 'txtCatalogFilter') 'All'; Start-Sleep -Milliseconds 600; Shot $win 'lookup-collections'
-    Pick-Item 'cboLookupShow' 'Members and Batch'
+    Select-ComboItem 'cboLookupShow' 'Members and Batch'
     Set-Text (Get-El $win 'txtBatchCollection') ('SMS' + '00001')
     Set-Text (Get-El $win 'txtBatchNames') ($Capture.Device + "`r`n" + $Capture.SecondDevice); Start-Sleep -Milliseconds 600
     Shot $win 'lookup-batch'
     Set-Actions $true
-    Invoke-El (Get-El $win 'btnBatchAdd'); Shoot-Confirm 'Add to Collection' 'lookup-batch-confirm'
+    Invoke-El (Get-El $win 'btnBatchAdd'); Show-ConfirmDialogShot 'Add to Collection' 'lookup-batch-confirm'
     Set-Actions $false
-    Pick-Item 'cboLookupShow' 'Device Lookup'
+    Select-ComboItem 'cboLookupShow' 'Device Lookup'
     Show-View 'btnViewReport'; Read-Page 'btnReportRead'; Shot $win 'report-page'
 }
 Section 'pages inventory' {
-    Ensure-Inspected $Capture.Device
+    Initialize-InspectedDevice $Capture.Device
     Show-View 'btnViewClientUpdates'; Read-Page 'btnClientUpdatesList'; Shot $win 'client-updates-page'
-    Pick-Item 'cboClientUpdatesShow' 'Scan Status'; Read-Page 'btnClientUpdatesList'; Shot $win 'client-updates-scan-status'
-    Pick-Item 'cboClientUpdatesShow' 'Client Updates'
+    Select-ComboItem 'cboClientUpdatesShow' 'Scan Status'; Read-Page 'btnClientUpdatesList'; Shot $win 'client-updates-scan-status'
+    Select-ComboItem 'cboClientUpdatesShow' 'Client Updates'
     # The filter keeps the baselines of other tools out of the image (D-72).
     Show-View 'btnViewBaselines'; Set-Text (Get-El $win 'txtBaselineFilter') 'Contoso'; Read-Page 'btnBaselineRefresh'; Start-Sleep -Milliseconds 600; Shot $win 'baselines-page'
     Show-View 'btnViewWmi'; Read-Page 'btnWmiClasses'
@@ -323,19 +323,19 @@ Section 'pages inventory' {
     Select-El (Find-Item (Get-El $win 'gridWmiClasses') '*Win32_OperatingSystem*'); Start-Sleep -Milliseconds 400
     Read-Page 'btnWmiInstances'
     Select-El (Find-Item (Get-El $win 'gridWmiInstances') '*'); Start-Sleep -Milliseconds 600; Shot $win 'wmi-page'
-    Pick-Item 'cboWmiQuery' 'BIOS Version'; Read-Page 'btnWmiQuery'; Shot $win 'wmi-query'
+    Select-ComboItem 'cboWmiQuery' 'BIOS Version'; Read-Page 'btnWmiQuery'; Shot $win 'wmi-query'
 }
 Section 'pages distribution' {
-    Ensure-Inspected $Capture.Device
+    Initialize-InspectedDevice $Capture.Device
     Show-View 'btnViewDeployments'; Set-Text (Get-El $win 'txtDeploymentFilter') '7-Zip'; Read-Page 'btnDeploymentsRefresh'; Start-Sleep -Milliseconds 600; Shot $win 'deployments-page'
     Show-View 'btnViewUserApps'; Read-Page 'btnUserAppsRefresh'; Shot $win 'user-apps-page'
     Show-View 'btnViewHistory'; Set-Text (Get-El $win 'txtHistoryFilter') 'Clean up'; Read-Page 'btnHistoryList'; Start-Sleep -Milliseconds 600; Shot $win 'history-page'
     Show-View 'btnViewWindows'; Read-Page 'btnWindowsList'; Shot $win 'windows-page'
-    Pick-Item 'cboWindowsShow' 'Calendar'; Shot $win 'windows-calendar'
-    Pick-Item 'cboWindowsShow' 'Windows'
+    Select-ComboItem 'cboWindowsShow' 'Calendar'; Shot $win 'windows-calendar'
+    Select-ComboItem 'cboWindowsShow' 'Windows'
 }
 Section 'pages monitoring' {
-    Ensure-Inspected $Capture.Device
+    Initialize-InspectedDevice $Capture.Device
     Show-View 'btnViewServices'; Read-Page 'btnServicesRefresh'; Shot $win 'services-page'
     Show-View 'btnViewProcesses'; Read-Page 'btnProcessRefresh'; Shot $win 'processes-page'
     Show-View 'btnViewLogs'; Read-Page 'btnLogsRefresh'
@@ -347,34 +347,34 @@ Section 'pages monitoring' {
     Invoke-El (Get-El $win 'btnWatchStop'); Start-Sleep -Milliseconds 800
 }
 Section 'pages client agent' {
-    Ensure-Inspected $Capture.Device
+    Initialize-InspectedDevice $Capture.Device
     Show-View 'btnViewHealth'; Read-Page 'btnHealthRefresh'; Shot $win 'health-page'
     Show-View 'btnViewActions'; Read-Page 'btnHistoryRefresh'; Shot $win 'client-actions-page'
     Show-View 'btnViewCache'; Read-Page 'btnCacheRefresh'; Shot $win 'cache-page'
     Show-View 'btnViewMaintenance'; Shot $win 'maintenance-page'
-    Pick-Item 'cboMaintShow' 'Repairs'; Shot $win 'maintenance-repairs'
-    Pick-Item 'cboMaintShow' 'DCOM Permissions'; Read-Page 'btnDcomRead'; Shot $win 'maintenance-dcom'
-    Pick-Item 'cboMaintShow' 'Client Setup'; Read-Page 'btnSetupRead'
+    Select-ComboItem 'cboMaintShow' 'Repairs'; Shot $win 'maintenance-repairs'
+    Select-ComboItem 'cboMaintShow' 'DCOM Permissions'; Read-Page 'btnDcomRead'; Shot $win 'maintenance-dcom'
+    Select-ComboItem 'cboMaintShow' 'Client Setup'; Read-Page 'btnSetupRead'
     Set-Actions $true
-    Invoke-El (Get-El $win 'btnSetupInstall'); Shoot-Confirm 'Install the Client' 'maintenance-setup-confirm'
+    Invoke-El (Get-El $win 'btnSetupInstall'); Show-ConfirmDialogShot 'Install the Client' 'maintenance-setup-confirm'
     Set-Actions $false
-    Pick-Item 'cboMaintShow' 'Maintenance Actions'
+    Select-ComboItem 'cboMaintShow' 'Maintenance Actions'
 }
 Section 'pages tools' {
-    Ensure-Inspected $Capture.Device
+    Initialize-InspectedDevice $Capture.Device
     Show-View 'btnViewRemote'; Read-Page 'btnRemoteRead'; Shot $win 'remote-page'
     Set-Actions $true
-    Invoke-El (Get-El $win 'btnRemoteControl'); Shoot-Confirm 'Start Remote Control' 'remote-control-confirm'
+    Invoke-El (Get-El $win 'btnRemoteControl'); Show-ConfirmDialogShot 'Start Remote Control' 'remote-control-confirm'
     Set-Actions $false
     Show-View 'btnViewScripts'; Read-Page 'btnScriptScan'
     Set-Text (Get-El $win 'txtScriptFilter') 'Get PowerShell version'; Start-Sleep -Milliseconds 600
     Select-El (Find-Item (Get-El $win 'gridScripts') '*PowerShell version*'); Start-Sleep -Milliseconds 600; Shot $win 'scripts-page'
     Set-Text (Get-El $win 'txtScriptTargets') ($Capture.Device + ', ' + $Capture.SecondDevice); Start-Sleep -Milliseconds 500
     Set-Actions $true
-    Invoke-El (Get-El $win 'btnScriptRunList'); Shoot-Confirm 'Run Script on Devices' 'scripts-confirm-list'
+    Invoke-El (Get-El $win 'btnScriptRunList'); Show-ConfirmDialogShot 'Run Script on Devices' 'scripts-confirm-list'
     Set-Actions $false
-    Pick-Item 'cboScriptShow' 'Editor and Saved Scripts'; Set-Text (Get-El $win 'txtScriptEditor') 'Get-Date'; Shot $win 'scripts-editor'
-    Pick-Item 'cboScriptShow' 'Script Library'
+    Select-ComboItem 'cboScriptShow' 'Editor and Saved Scripts'; Set-Text (Get-El $win 'txtScriptEditor') 'Get-Date'; Shot $win 'scripts-editor'
+    Select-ComboItem 'cboScriptShow' 'Script Library'
     Show-View 'btnViewCatalog'; Read-Page 'btnCatalogList'; Shot $win 'catalog-page'
     Select-El (Find-Item (Get-El $win 'gridCatalogActions') '*'); Start-Sleep -Milliseconds 700; Shot $win 'catalog-parameters'
     Show-View 'btnViewTools'; Read-Page 'btnToolsList'; Shot $win 'tools-page'
