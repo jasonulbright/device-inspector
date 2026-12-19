@@ -45,7 +45,7 @@ Use it to hand a short report of a workstation to a person who has no access to 
 
 - **Export...** and **Copy** use the last report that was read. They do not read the device again.
 - A new inspection of another device clears the report.
-- The page reads the device once for each click. It does not refresh.
+- The page reads the device once for each selection. It does not refresh.
 
 ## Troubleshooting
 

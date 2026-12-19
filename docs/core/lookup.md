@@ -6,7 +6,7 @@ The Device Lookup page finds one device in the site, lists the collections of th
 
 The page has three parts. The **Show** box picks the part:
 
-- **Device Lookup** finds a device by name, serial number, MAC address, IP address or user. It shows the candidates and the card of the device that matched. The card holds the name, the resource ID, the domain, the operating system, the serial number, the MAC address, the last hardware scan, the last logon user, the distinguished name and the last logon in Active Directory.
+- **Device Lookup** finds a device by name, serial number, MAC address, IP address or user. It shows the candidates and the card of the device that matched. The card holds the name, the resource ID, the domain, the operating system, the serial number, the MAC address, the last hardware inventory time, the last logon user, the distinguished name and the last logon in Active Directory.
 - **Collections** lists the collections of the site, with a filter. **Use for Members and Batch** takes the selected collection to the next part.
 - **Members and Batch** lists the members of one collection by its ID. It adds a list of devices to the collection, or removes a list of devices from it, with one confirmation.
 
@@ -82,7 +82,7 @@ The summary line says how the device matched, or why it did not.
 ## Limits
 
 - One batch holds 200 devices at most. A longer list is refused with the limit in the message. A name that is not valid, or that appears twice, is named in the message.
-- The batch checks each device first. A device must have exactly one site record. An add needs that the device is a member of the limiting collection, and that no rule exists yet. A remove needs a direct rule. A device that fails a check shows **Skipped** with the reason, and the other devices go on.
+- The batch checks each device first. A device must have exactly one row in the discovery data of the site. An add needs that the device is a member of the limiting collection, and that no rule exists yet. A remove needs a direct rule. A device that fails a check shows **Skipped** with the reason, and the other devices go on.
 - The tool refuses the built-in collections.
 - A change of a collection starts one membership update and waits up to 60 seconds. The membership can change later than the result.
 - A new inspection does not clear this page. It belongs to the site, not to one device.

@@ -6,7 +6,7 @@ The Maintenance page repairs and maintains the Configuration Manager client of t
 
 The **Show** box picks the part:
 
-- **Maintenance Actions** lists client actions that the Client Actions page does not hold: schedule cycles such as the client machine authentication cycle and the location service refresh, state resets such as **Reset paused software distribution**, and session actions such as **Sign out all users** and **Shut down the device**. The **Effect** column and the detail box tell what each action does. **Run...** opens the confirmation. The confirmation repeats the warning of the action.
+- **Maintenance Actions** lists client actions that the Client Actions page does not hold: schedule cycles such as the client authentication cycle and the location service refresh, state resets such as **Reset paused software distribution**, and session actions such as **Sign out all users** and **Shut down the device**. The **Effect** column and the detail box tell what each action does. **Run...** opens the confirmation. The confirmation repeats the warning of the action.
 - **Repairs** lists six repairs of the WMI repository, the client namespace, the common libraries, the message queue and the client certificates. **Check WMI Repository** reads the state of the WMI repository and changes nothing.
 - **Client Setup** installs, reinstalls or removes the client. **Read Setup Values** reads the management point, the site code, the client version, the cache size, the PKI state and the state of the setup from the device.
 - **DCOM Permissions** reads the DCOM permissions that the client needs. **Reset Permission...** sets one of them to the Windows default.
@@ -30,7 +30,7 @@ Use it when a client does not work and the Client Actions page did not help: a b
 1. Select **Maintenance** in the sidebar and pick **Maintenance Actions** or **Repairs**.
 2. Select a row. View the effect in the detail box.
 3. Select **Run...**, or right-click and pick **Run...**. The confirmation names the action and its effect. Select **Run**, **Dry Run** or **Cancel**.
-4. For a row with a client log, right-click and pick **Open Log** to read that log on the Logs page.
+4. For a row with a client log, right-click and pick **Open Log** to show that log in the Logs page.
 
 A repair refuses to run during a task sequence, a client setup or an installation.
 

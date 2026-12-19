@@ -38,7 +38,7 @@ Use it when a panel shows that something failed on the device, for example an ap
 
 Pick **Last 500 Lines**, **Last 2000 Lines** or **Last 10000 Lines**. The panel reads the selected log again.
 
-### Logs in the light theme
+### The Logs page in the light theme
 
 ![The Logs panel with the log list in the light theme](../images/logs-light.png)
 
