@@ -4,6 +4,14 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.19.0030] - 2026-12-19
+
+## The history of the earlier feature branches joins main
+
+### Changed
+
+- Record the history of the earlier feature branches in the main branch.
+
 ## [2026.12.19.0029] - 2026-12-19
 
 ## 6 sidebar groups hold the new window pages

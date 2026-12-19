@@ -42,7 +42,7 @@
 # .NOTES
 # Positional parameters: position 0 is ComputerName.
 #
-# Version: 2026.12.19.0029
+# Version: 2026.12.19.0030
 [CmdletBinding(PositionalBinding = $false)]
 [OutputType([string])]
 param (
