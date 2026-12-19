@@ -4,80 +4,55 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
-### Changed
+## [2026.12.19.0029] - 2026-12-19
 
-- Title Case (D-103) for the rest of the labels that the windows show: the tool titles (Remote Assistance Offer), the device folder names (Client Logs, WMI Repository (WBEM)), the prerequisite names of the About window, the status message attribute names, the group and property names of the Device panel (Operating System (Device), Discovery Data and Hardware Inventory, Last Hardware Inventory) and the row names of the Workstation Report. The names of the shipped scripts show in Title Case in the script list; the file names do not change. Body text, messages and tooltips keep the sentence case.
-- Nothing that is stored or exported changes: the settings keys, the page names that the settings save, the action log text, the text report headings, the scripts and the folders and scripts that you named. A folder name of an older version (Client logs) still opens the folder.
-
-### Fixed
-
-- Remove the duplicate Get PowerShell version script from the Scripts page.
-- The Scripts page passed no parameter to a library script, so Reinstall the client failed on the device. It now passes the Client Reinstall values of Options (a management point or site code in the Setup part of Maintenance replaces the saved one). A run on a list of devices uses only a value that the person typed in those boxes, or else the value saved in Options: a value that was read from the inspected device never goes to other devices. The confirmation shows the management point, the site code and the number of devices. The two other shipped scripts with a mandatory parameter, and any script of the editor or the libraries with one, are not runnable from the page: the run buttons stay off and the tooltip names the parameter. A run with a missing mandatory value is blocked before it connects to a device.
-- The shipped scripts that repair or upgrade the client or check its health start the program with Win32_Process.Create, so that it continues after the remote session ends. Reinstall the Client starts client setup in the same way.
-- Start Process writes only the program to the action log, never the arguments.
-- The shipped scripts that reset the client identity, repair the client certificate or repair WMI start the SMS Agent Host service again when a step fails.
-- Reset the Client Identity and Restart Client Setup are marked as disruptive.
-- Policy reset and a stop or restart of a client service are refused during a task sequence, client setup or installation. A restart of the SMS Agent Host service, a device restart and a client repair are refused only while a setup, repair or task sequence process or Windows Installer runs, and warn about a stuck state.
-- A reinstall of the client keeps /UsePKICert and /NoCRLCheck.
+## 6 sidebar groups hold the new window pages
 
 ### Added
 
-- Connection row: recent devices, WinRM port, Use SSL, Connect, Disconnect, Ping, a session line, warnings and the device in the window title.
-- Home page with pinned pages, page search (Ctrl+F), Back, and a button to hide the page list.
-- Options sections for the theme, the script trust and About, and a first setup.
-- Start arguments: a device name or `-ComputerName`, `/RegisterConsole`, `/UnRegisterConsole` and `/?`.
-- Log files older than 14 days are deleted at start.
-- A Client Reinstall section in Options: ccmsetup switches and client.msi properties for a client installation. An empty value keeps what the device already uses.
-- Add pages for services, processes, client health, client actions, baselines, device details, deployments.
-- Add pages for remote access, user applications, execution history, client updates, maintenance windows, status messages and WMI.
-- Turn on WinRM over DCOM and restore the earlier state. Start Remote Control or open a PowerShell console.
-- Install, uninstall, repair and cancel applications of the signed-in user, and approve or deny a request.
-- List execution history entries, delete them and put deleted entries back.
-- List software updates and their status, and install the selected, required or mandatory updates.
-- List maintenance windows with a calendar, create and delete local windows and restore a deleted window.
-- View status messages of the device with their text.
-- Browse WMI classes, instances and named queries.
-- Save the Group Policy result, and view the discovery data of the device.
-- Make the sidebar buttons 32 px high. A low window scrolls the list.
-- Group the sidebar pages under six collapsible headers (Devices, Inventory, Software Distribution, Monitoring, Client Agent and Tools). A collapsed group keeps the open page in the list, Left and Right collapse and expand the focused header, and the collapsed groups are saved. With the default groups every entry fits a 1920 by 1032 window with no scroll bar.
-- Start, stop and restart services, and change their startup type.
-- List processes with their owner, stop one, or start a command line.
-- View the client health report, client checks and client components.
-- Start client actions, and view the action history of a device.
-- List configuration baselines with their configuration items, and evaluate them.
-- View hardware, client events, power settings and collection variables.
-- Change some client agent settings.
-- Install, uninstall, repair, cancel and rerun deployments, and change policy values.
-- View client logs with the text of each error code.
-- View the client cache, and delete one item.
-- Add pages for maintenance, device lookup, collections, scripts, the action catalog, tools, reports and event monitoring.
-- Run client maintenance actions and repairs, install or remove the client, and reset DCOM permissions.
-- Find a device, add or remove collection members, mark a device for reimage and remove its record.
-- Edit, save and run scripts, and run catalog actions and trusted action packs.
-- Start remote and admin tools, export the workstation report, and watch client events.
+- Add window pages for services, processes, client health, client actions and baselines.
+- Add window pages for device details, deployments, client logs, client cache and device lookup.
+- Add window pages for remote access, user applications, execution history, client updates and maintenance windows.
+- Add window pages for status messages, WMI, collections, scripts, tools, reports and event monitoring.
+- Add a home page with pinned pages, page search and a Back button.
+- Add a connection row with recent devices, WinRM port, Use SSL, Connect, Disconnect and Ping.
+- Add Options sections for the theme, script trust, Client Reinstall and About.
+- Add start arguments: a device name, -ComputerName, /RegisterConsole, /UnRegisterConsole and /?.
+- Group the sidebar pages under six collapsible headers and save the collapsed groups.
+- Turn on WinRM over DCOM and restore the earlier state.
+- Install, uninstall, repair and cancel applications of the signed-in user.
+- List and delete execution history entries, and put deleted entries back.
+- List software updates and install the selected, required or mandatory updates.
+- List, create and delete local maintenance windows, and restore a deleted window.
 - Add a dry run to each new change in the window.
-- Add functions to turn on WinRM over DCOM and restore it.
-- Add functions for applications that are available to a signed-in user.
-- Add functions to start the Remote Control viewer.
-- Add functions for execution history, Group Policy results and resource records.
-- Add functions for status messages and WMI browsing.
-- Add functions for software updates and maintenance windows.
 - Add functions for client maintenance, repair, installation and removal.
-- Add functions for collection membership, device search and device deletion.
-- Add functions for script libraries, an action catalog and action packs.
-- Add functions for admin tools, workstation reports and client event monitoring.
-- Add functions for Microsoft Defender Antivirus, a software catalog and tool updates.
-- Add functions for settings and connection tests.
+- Add functions for collection members, device search and device deletion.
+- Add functions for script libraries, action catalogs and action packs.
 - Document the new pages and functions in the user guide.
+
+### Changed
+
+- Show the labels, tool titles and device folder names in Title Case.
+- Delete log files older than 14 days at start.
+- Update the shared library copy to SuiteCommon 2026.12.15.0145.
+- Remove the site server scripts from the script library.
 
 ### Fixed
 
+- Pass the Client Reinstall values to library scripts, so Reinstall the Client works.
+- Block a run with a missing mandatory parameter before it connects to a device.
+- Keep the repair, upgrade and reinstall scripts running after the remote session ends.
+- Keep the arguments of Start Process out of the action log.
+- Start the SMS Agent Host service again when a reset or repair script fails.
+- Refuse a policy reset or a service stop during a task sequence or client setup.
+- Keep /UsePKICert and /NoCRLCheck when the client is reinstalled.
 - Show correct maintenance window, deadline and evaluation times for devices outside UTC.
 - Make the Problems view readable in the dark theme.
-- Device Details shows the signed-in user of a remote or enhanced session.
-- User Policy Evaluation on the Deployments page runs the schedule of each signed-in user. Before, it always failed with Not found.
-- The scripts Reset the restart countdown and Make pending restart not forced change nothing when the client has no restart deadline. Before, Reset the restart countdown could force a restart on a device with no pending restart.
-- Start Application Deployment Evaluation no longer ends with errors. It does not use the user policy schedule, and it reports a schedule that the client does not have.
+- Show the signed-in user of a remote session in Device Details.
+- Run the User Policy Evaluation schedule of each signed-in user on the Deployments page.
+- Stop Reset the restart countdown from forcing a restart when none is pending.
+- Stop Start Application Deployment Evaluation from ending with errors.
+- Remove the duplicate Get PowerShell version script.
 
 ## [2026.12.14.0028] - 2026-12-14
 
