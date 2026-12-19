@@ -47,7 +47,18 @@ Describe 'Shipped script catalog' {
         $arrFile = @(Get-ChildItem -LiteralPath $script:strScripts -Recurse -Filter '*.ps1' | ForEach-Object { $_.FullName.Substring($script:strScripts.Length + 1).Replace('\', '/') } | Sort-Object)
         $arrListed = @((Get-Content -LiteralPath (Join-Path -Path $script:strScripts -ChildPath 'catalog.json') -Raw | ConvertFrom-Json).scripts.path | Sort-Object)
         $arrListed | Should -Be $arrFile
-        $arrFile.Count | Should -Be 67
+        $arrFile.Count | Should -Be 66
+    }
+
+    It 'keeps every script file inside a category folder' {
+        $arrRoot = @(Get-ChildItem -LiteralPath $script:strScripts -File -Filter '*.ps1' | ForEach-Object { $_.Name })
+        $arrRoot | Should -BeNullOrEmpty
+    }
+
+    It 'gives every catalog entry a different script name' {
+        $arrName = @((Get-Content -LiteralPath (Join-Path -Path $script:strScripts -ChildPath 'catalog.json') -Raw | ConvertFrom-Json).scripts.path | ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_) })
+        $arrDuplicate = @($arrName | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+        $arrDuplicate | Should -BeNullOrEmpty
     }
 
     It 'marks the scripts that restart or sign out as disruptive' {

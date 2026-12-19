@@ -234,7 +234,7 @@ Describe 'Script run' {
     }
 
     It 'runs a shipped script on several devices and reports each row' {
-        $objScript = Get-DeviceInspectorScriptLibrary -Tier Shipped | Where-Object { $_.RelativePath -eq 'Get PowerShell version.ps1' }
+        $objScript = Get-DeviceInspectorScriptLibrary -Tier Shipped | Where-Object { $_.RelativePath -eq 'GET/Get PowerShell version.ps1' }
         $script:listSeen = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $objRun = Invoke-DeviceInspectorScript -Script $objScript -ComputerName 'WS01', 'WS02', 'WS03' -Policy (New-DeviceInspectorScriptPolicy) -ThrottleLimit 2 -OnResult { param($r) $script:listSeen.Add($r.ComputerName) }
         @($objRun.Results).Count | Should -Be 3
@@ -243,7 +243,7 @@ Describe 'Script run' {
     }
 
     It 'cancels the devices that did not finish' {
-        $objScript = Get-DeviceInspectorScriptLibrary -Tier Shipped | Where-Object { $_.RelativePath -eq 'Get PowerShell version.ps1' }
+        $objScript = Get-DeviceInspectorScriptLibrary -Tier Shipped | Where-Object { $_.RelativePath -eq 'GET/Get PowerShell version.ps1' }
         $objRun = Invoke-DeviceInspectorScript -Script $objScript -ComputerName 'WS01', 'WS02' -Policy (New-DeviceInspectorScriptPolicy) -ShouldCancel { $true }
         $objRun.Results.Status | Sort-Object -Unique | Should -Be 'Cancelled'
         Should -Invoke Start-DeviceInspectorScriptJob -Times 0 -Exactly
