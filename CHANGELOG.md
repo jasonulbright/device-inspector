@@ -11,6 +11,7 @@ All notable changes to Device Inspector are documented in this file.
 
 ### Fixed
 
+- Remove the duplicate Get PowerShell version script from the Scripts page.
 - The Scripts page passed no parameter to a library script, so Reinstall the client failed on the device. It now passes the Client Reinstall values of Options (a management point or site code in the Setup part of Maintenance replaces the saved one). A run on a list of devices uses only a value that the person typed in those boxes, or else the value saved in Options: a value that was read from the inspected device never goes to other devices. The confirmation shows the management point, the site code and the number of devices. The two other shipped scripts with a mandatory parameter, and any script of the editor or the libraries with one, are not runnable from the page: the run buttons stay off and the tooltip names the parameter. A run with a missing mandatory value is blocked before it connects to a device.
 - The shipped scripts that repair or upgrade the client or check its health start the program with Win32_Process.Create, so that it continues after the remote session ends. Reinstall the Client starts client setup in the same way.
 - Start Process writes only the program to the action log, never the arguments.

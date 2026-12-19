@@ -48,7 +48,7 @@ Describe 'Mandatory parameters of a script text' {
 
 Describe 'Library entries and the shipped scripts' {
     It 'marks the mandatory parameters of every shipped script, and exactly three shipped scripts have one' {
-        $script:arrShipped.Count | Should -Be 67
+        $script:arrShipped.Count | Should -Be 66
         foreach ($objEntry in $script:arrShipped) { $objEntry.PSObject.Properties.Name | Should -Contain 'MandatoryParameter' -Because $objEntry.Name }
         $arrWith = @($script:arrShipped | Where-Object { @($_.MandatoryParameter).Count -gt 0 } | ForEach-Object { $_.Name } | Sort-Object)
         $arrWith | Should -Be @('Reinstall the client', 'Remove expired certificates and apply Group Policy', 'Reset the restart countdown')

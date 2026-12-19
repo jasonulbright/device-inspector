@@ -1,13 +1,6 @@
 {
   "scripts": [
     {
-      "path": "Get PowerShell version.ps1",
-      "category": "Root",
-      "description": "Shows the PowerShell version of the device.",
-      "changes": false,
-      "disruptive": false
-    },
-    {
       "path": "DO/Start application deployment evaluation.ps1",
       "category": "DO",
       "description": "Starts the application deployment cycles of the client. The client can then install or remove applications.",
