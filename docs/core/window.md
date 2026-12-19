@@ -29,7 +29,7 @@ The window title names the device. A new connection clears the data of the devic
 1. Open the page.
 2. Select **Pin to Home**. Select **Home** in the sidebar to see the tiles. **Unpin** removes a tile.
 
-![The home page with two pinned pages](../images/home-page.png)
+![The home page with three pinned pages](../images/home-page.png)
 
 ![The home page in the light theme](../images/home-light.png)
 

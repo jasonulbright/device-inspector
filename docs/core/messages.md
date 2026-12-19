@@ -13,7 +13,7 @@ The Status Messages page lists the status messages that the site holds for the i
 
 Each row shows the time, the severity, the message ID, the computer, the module and the component. **Read Message Text** reads the text of the selected messages from the site and shows it in the detail box, with the attributes of the message.
 
-![The Status Messages page of CLIENT01](../images/messages-page.png)
+![The Status Messages page of CLIENT01 with no rows, because the device sent no message in the period](../images/messages-page.png)
 
 ## When to use it
 

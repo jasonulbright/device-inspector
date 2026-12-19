@@ -8,7 +8,7 @@ The Event Monitoring page shows the events of the Configuration Manager client o
 
 Select an event to read its values in the detail box. For an event that starts a policy download, **Read Policy Body** reads the policy from the management point and shows its XML.
 
-![The Event Monitoring page with a watch of CLIENT01](../images/monitor-page.png)
+![The Event Monitoring page with a watch of CLIENT01 before the first event](../images/monitor-page.png)
 
 ## When to use it
 

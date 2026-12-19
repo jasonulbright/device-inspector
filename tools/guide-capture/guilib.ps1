@@ -127,7 +127,7 @@ function Move-MouseAway($Win) {
 }
 
 # The privacy check of every shot. The text of the window of a shot (the names and the values of its controls) must hold no name of the owner
-# of the development computer (the file owner-names.local.txt that Invoke-GuideCapture.ps1 writes for the length of the run), no SID, no object name
+# of the development computer (the file owner-names.local.txt that Invoke-GuideCapture.ps1 writes for the length of the run), no object name
 # that starts with CMCO-CANARY, and no machine name that the public lab builder does not ship. A match is an ERROR line in the run log, and the
 # capture then replaces no image. The line names the kind and the image, never the text. The public lab names are never a match.
 $script:ForbiddenPattern = $null

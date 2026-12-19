@@ -71,7 +71,7 @@
     missing guide image is off.
 
 .PARAMETER KeepFolder
-    A folder on this computer that receives the run log and the tree files of the run, also when the run fails. The images stay
+    A folder on this computer that receives the run log and the tree files of the run when the run ends with a result (a pass, or a stop on an ERROR line). A run that the time limit or a lost lock ends copies nothing. The images stay
     in the run result and are copied only as the other parameters say. Use it to read why a step failed.
 
 .PARAMETER AddNew
@@ -175,6 +175,14 @@ try {
         # of an earlier capture of this app, found by the process ids in its ledger.
         Invoke-Command $session {
             param($d)
+            # The folders of earlier runs of this app (the capture lock allows one run at a time, so none of them is live): stop the
+            # processes of their ledgers by id and remove them. A folder of a run that died holds the owner-names file.
+            foreach ($old in @(Get-ChildItem -LiteralPath (Split-Path -Parent $d) -Directory -Filter 'device-inspector-*' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $d -and $_.Name -match '^device-inspector-\d{8}-\d{6}$' })) {
+                $oldLedger = Join-Path $old.FullName '.pids'
+                if (Test-Path -LiteralPath $oldLedger) { foreach ($entry in @(Get-Content -LiteralPath $oldLedger)) { $a = $entry -split '\|'; $p = Get-Process -Id ([int]$a[0]) -ErrorAction SilentlyContinue; if ($p -and $p.StartTime.Ticks -eq [long]$a[1]) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } } }
+                Start-Sleep -Seconds 1
+                Remove-Item -LiteralPath $old.FullName -Recurse -Force -ErrorAction SilentlyContinue
+            }
             $ledger = Join-Path $d '.pids'
             if (Test-Path -LiteralPath $ledger) { foreach ($entry in @(Get-Content -LiteralPath $ledger)) { $a = $entry -split '\|'; $p = Get-Process -Id ([int]$a[0]) -ErrorAction SilentlyContinue; if ($p -and $p.Id -ne $PID -and $p.StartTime.Ticks -eq [long]$a[1]) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } } }
             Start-Sleep -Seconds 2

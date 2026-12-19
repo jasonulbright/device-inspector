@@ -6,7 +6,7 @@ The User Applications page lists the applications that a signed-in user of the i
 
 **List Applications** reads the signed-in users of the device and the applications of one of them (`CCM_Application` in `root\ccm\ClientSDK`). The **User** box lists the signed-in users. Each row shows the application, the publisher, the version, the install state, the pending job, the progress and the error. The detail box shows the allowed actions, the application ID and the revision.
 
-![The User Applications page of CLIENT01](../images/user-apps-page.png)
+![The User Applications page of CLIENT01 with no applications, because the signed-in user installed none](../images/user-apps-page.png)
 
 ## When to use it
 
@@ -24,7 +24,7 @@ Use it to see what a user sees in Software Center, to see why an application doe
 
 1. Select **User Applications** in the sidebar.
 2. Select **List Applications**. When one user is signed in, the page lists the applications of that user. When more than one user is signed in, the summary line names them: pick one in the **User** box, then select **List Applications** again. A change of the user clears the list.
-4. Select a row to read its details.
+3. Select a row to read its details.
 
 ### Install, uninstall or repair
 

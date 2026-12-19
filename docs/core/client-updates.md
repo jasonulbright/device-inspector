@@ -11,7 +11,7 @@ The **Show** box has two parts:
 
 **List Updates** reads the part that the box shows. The read goes to the device over WinRM and needs no SMS Provider.
 
-![The Client Updates page of CLIENT01](../images/client-updates-page.png)
+![The Client Updates page of CLIENT01 with no update rows, because the device has no pending update](../images/client-updates-page.png)
 
 ## When to use it
 

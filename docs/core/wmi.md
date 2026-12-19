@@ -29,7 +29,7 @@ Use it to look at a WMI class of the client when no page shows it, and to check 
 2. Pick a namespace, then select **List Classes**.
 3. Type part of a class name in the filter box, then select the class.
 4. Pick the number of instances, then select **List Instances**.
-5. Select an instance. Its properties show on the right.
+5. Select an instance. Its properties show below the lists.
 
 ### Copy an instance
 

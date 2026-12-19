@@ -65,7 +65,7 @@ The summary line says how the device matched, or why it did not.
 
 ![The confirmation of Add Devices, with the banner that shows the device count](../images/lookup-batch-confirm.png)
 
-![The Members and Batch part of the Device Lookup page](../images/lookup-batch.png)
+![The Members and Batch part of the Device Lookup page with the collection ID and two device names entered](../images/lookup-batch.png)
 
 ### Device Lookup page in the light theme
 
@@ -81,7 +81,7 @@ The summary line says how the device matched, or why it did not.
 
 ## Limits
 
-- One batch holds 200 devices at most. A longer list is refused with the limit in the message. A name that is not valid, or that appears twice, is named in the message.
+- One batch holds 200 devices at most. A longer list is refused with the limit in the log line. A name that is not valid is refused and named in the log line. A name that appears twice counts once.
 - The batch checks each device first. A device must have exactly one row in the discovery data of the site. An add needs that the device is a member of the limiting collection, and that no rule exists yet. A remove needs a direct rule. A device that fails a check shows **Skipped** with the reason, and the other devices go on.
 - The tool refuses the built-in collections.
 - A change of a collection starts one membership update and waits up to 60 seconds. The membership can change later than the result.

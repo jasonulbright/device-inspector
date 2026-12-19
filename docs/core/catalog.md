@@ -6,7 +6,7 @@ The Action Catalog page lists the actions that the tool can run, from the built-
 
 **List Actions** reads the catalog for the inspected device. Each row shows the category, the action, the source, where it runs (**This computer** or **The device**), the confirmation tier and, when the action is not available, the reason. The filter box keeps the rows whose category, name or tooltip holds the text.
 
-When you select an action, the box on the right shows its description and one entry control for each parameter: a text box, a list, a check box or a box for several lines. **Run Action...** checks the values and opens the confirmation. The output of the action shows in the output box.
+When you select an action, the parameter area on the left shows one entry control for each parameter: a text box, a list, a check box or a box for several lines. **Run Action...** checks the values and opens the confirmation. The description and the output of the action show in the box on the right.
 
 An action pack is a folder with actions that an organization adds. **Check Pack Folder...** reads a pack folder and shows whether it passed, who trusts it and how many actions it has. It runs nothing. **Install Pack...** copies the pack to this computer after a confirmation.
 
@@ -34,7 +34,7 @@ Use it to run an action that has no page of its own, or an action of your organi
 
 An action that is not available has the reason in **Unavailable Because**, and its **Run** entries are off.
 
-![The parameters of an action](../images/catalog-parameters.png)
+![An action selected in the catalog. This action has no parameters, so the parameter area is empty](../images/catalog-parameters.png)
 
 ### Check and install a pack
 

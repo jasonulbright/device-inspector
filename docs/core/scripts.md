@@ -10,7 +10,7 @@ The **Show** box has three parts:
 - **Editor and Saved Scripts** holds a text box for your own script and the list of saved scripts. **Save**, **Duplicate**, **Delete...** and **Export...** manage them. The saved scripts are files on this computer.
 - **Results** shows one row for each device of the last run, with the status, the seconds and the detail. The output of the selected device shows below the grid.
 
-The page runs a script only after a signature check. A shipped script and an organization script must have a signature that this computer trusts. A script of your folder or of the editor needs **Allow Unsigned Scripts**, or a trusted signature. See [Options dialog](options.md) for the trust settings.
+The page runs a script only after a signature check. A shipped script runs without a signature. An organization script runs without a signature only when it is in the folder that only administrators can change. A script of your folder or of the editor needs **Allow Unsigned Scripts**, or a signature that **Trust Any Valid Signer** or the signer thumbprint accepts. See [Options dialog](options.md) for the trust settings.
 
 ![The Scripts page with the script library](../images/scripts-page.png)
 
