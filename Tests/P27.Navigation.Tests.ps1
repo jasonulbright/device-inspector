@@ -280,7 +280,7 @@ Describe 'The shell' {
             $script:ViewButtons = @()
             $script:NavGroups = @()
             $script:ConfigViews = @($script:AppConfig.Views)
-            foreach ($v in $script:ConfigViews) { if ($v.Name -ne 'Home') { $script:ViewButtons += , @{ Name = $v.Name; Button = [System.Windows.Controls.Button]::new() } } }
+            foreach ($v in $script:ConfigViews) { if ($v.Name -ne 'Home') { $script:ViewButtons += , @{ Name = $v.Name; Button = [System.Windows.Controls.Button]::new(); IsGroup = $false } } }
             foreach ($g in $script:Groups) {
                 $script:ViewButtons += , @{ Name = 'Group ' + $g.Name; Button = [System.Windows.Controls.Button]::new(); IsGroup = $true }
                 $script:NavGroups += [pscustomobject]@{ Name = $g.Name; Key = $g.Key; Header = ($script:ViewButtons[-1]).Button; Glyph = [System.Windows.Shapes.Path]::new() }

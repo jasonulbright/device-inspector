@@ -133,7 +133,7 @@ Describe 'Session card' {
         $text = Get-ShellSessionText -Probe ([pscustomobject]@{
                 ComputerName = 'WS01'; AuthenticationMode = 'Kerberos'; ClientInstalled = $true; ClientVersion = '5.00.9999.1000'
                 ServiceState = 'Running'; SiteCode = 'AB1'
-                PendingRestart = [pscustomobject]@{ Client = $false; ComponentServicing = $true; WindowsUpdate = $false; FileRename = $false }
+                OperatingSystem = $null; Domain = $null; PartOfDomain = $false; PowerShellVersion = $null; ManagementPoint = $null; UptimeText = $null; PendingRestart = [pscustomobject]@{ Client = $false; ComponentServicing = $true; WindowsUpdate = $false; FileRename = $false }
             })
         $text | Should -Match 'Connected to WS01 \(Kerberos\)\.'
         $text | Should -Match 'CcmExec Running\. Site AB1\.'
@@ -141,14 +141,14 @@ Describe 'Session card' {
     }
 
     It 'says that there is no client' {
-        Get-ShellSessionText -Probe ([pscustomobject]@{ ComputerName = 'WS01'; AuthenticationMode = 'Kerberos'; ClientInstalled = $false }) |
+        Get-ShellSessionText -Probe ([pscustomobject]@{ ComputerName = 'WS01'; AuthenticationMode = 'Kerberos'; ClientInstalled = $false; SiteCode = $null; OperatingSystem = $null; Domain = $null; PartOfDomain = $false; PowerShellVersion = $null; ManagementPoint = $null; UptimeText = $null; PendingRestart = $null }) |
             Should -Match 'No Configuration Manager client was found\.'
     }
 }
 
 Describe 'Page list' {
     It 'lists every page except the home page' {
-        $script:ViewButtons = @(@{ Name = 'Home' }, @{ Name = 'Logs' })
+        $script:ViewButtons = @(@{ Name = 'Home'; Button = $null; IsGroup = $false }, @{ Name = 'Logs'; Button = $null; IsGroup = $false })
         $script:ViewMeta = @{ Home = @{ Title = 'Home'; Subtitle = 'h' }; Logs = @{ Title = 'Logs'; Subtitle = 'l' } }
         @(Get-ShellPageList).Name | Should -Be @('Logs')
     }
