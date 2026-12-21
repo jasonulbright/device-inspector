@@ -147,18 +147,32 @@ function Get-DeviceInspectorConnectionProbe {
     # Test-WSMan sends no identity without Authentication, and then gets no version.
     $hashtableIdentify = @{ ComputerName = $ComputerName; Authentication = 'Default'; ErrorAction = 'Stop' }
     $hashtableRead = @{ ComputerName = $ComputerName; ScriptBlock = $script:scriptBlockConnectionProbe }
-    if ($null -ne $Credential) {
-        $hashtableIdentify['Credential'] = $Credential
-        $hashtableRead['Credential'] = $Credential
-    }
-    $strMode = if ($null -ne $Credential) { 'Given user' } else { 'Signed-in user' }
+    $strMode = if ($null -ne $Credential -or $null -ne (Get-InspectorCredentialState)['Credential']) { 'Given user' } else { 'Signed-in user' }
     try {
-        $objIdentity = Test-WSMan @hashtableIdentify
+        # The credential of the session is the default. A target that refused the account throws before any attempt.
+        $objCredentialUse = Resolve-InspectorCredential -ComputerName $ComputerName -Credential $Credential
+        if ($null -ne $objCredentialUse) {
+            $hashtableIdentify['Credential'] = $objCredentialUse
+            $hashtableRead['Credential'] = $objCredentialUse
+        }
+        try {
+            $objIdentity = Test-WSMan @hashtableIdentify
+        } catch {
+            $exceptionRefused = Register-InspectorCredentialFailure -ComputerName $ComputerName -Credential $objCredentialUse -ErrorRecord $_
+            if ($null -ne $exceptionRefused) {
+                throw $exceptionRefused
+            }
+            throw
+        }
         $hashtableFact = Invoke-ActionDeviceScript @hashtableRead
     } catch {
+        $strMessage = 'No WinRM connection to {0}. Check the name, the network, WinRM on the device and your rights.' -f $ComputerName
+        if ($_.Exception.Data.Contains('CredentialRefused')) {
+            $strMessage = [string]$_.Exception.Message
+        }
         return [pscustomobject]@{
             Connected = $false; ComputerName = $ComputerName; AuthenticationMode = $strMode
-            Message = ('No WinRM connection to {0}. Check the name, the network, WinRM on the device and your rights.' -f $ComputerName)
+            Message = $strMessage
             Detail = [string]$_.Exception.Message
         }
     }
@@ -232,6 +246,8 @@ function Connect-DeviceInspectorShare {
     $strPath = '\\{0}\IPC$' -f $ComputerName
     try {
         $null = New-SmbMapping -RemotePath $strPath -UserName $Credential.UserName -Password $Credential.GetNetworkCredential().Password -Persistent $false -ErrorAction Stop
+        # The session is closed when the credential of the session is cleared.
+        Register-InspectorSessionShare -RemotePath $strPath
         [pscustomobject]@{ Succeeded = $true; RemotePath = $strPath; Message = ('The share session to {0} is open.' -f $ComputerName); Detail = '' }
     } catch {
         [pscustomobject]@{ Succeeded = $false; RemotePath = $strPath; Message = ('The share session to {0} did not open. The log file has the reason.' -f $ComputerName); Detail = [string]$_.Exception.Message }

@@ -174,11 +174,13 @@ function Start-RemoteConsoleProcess {
     [OutputType([void])]
     param (
         [Parameter(Mandatory = $true)][string]$FilePath,
-        [Parameter(Mandatory = $true)][string]$ArgumentList
+        [Parameter(Mandatory = $true)][string]$ArgumentList,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$ComputerName = ''
     )
 
     process {
-        Start-Process -FilePath $FilePath -ArgumentList $ArgumentList
+        # With a credential of the session, the window starts with the alternate account for network connections.
+        $null = Start-InspectorProcess -FilePath $FilePath -ArgumentList @($ArgumentList) -ComputerName $ComputerName
     }
 }
 
@@ -654,7 +656,7 @@ function Open-DeviceInspectorRemoteConsole {
             return New-DeviceInspectorActionRecord @hashtableRecord -Succeeded $true -Summary 'Dry run: no window opened.' -Steps @(('Dry run: would start: powershell.exe {0}' -f $strArgument))
         }
         try {
-            Start-RemoteConsoleProcess -FilePath $strFile -ArgumentList $strArgument
+            Start-RemoteConsoleProcess -FilePath $strFile -ArgumentList $strArgument -ComputerName $ComputerName
         } catch {
             return New-DeviceInspectorActionRecord @hashtableRecord -Succeeded $false -Summary 'The console window did not open. The action log has the reason.' -Steps @() -Detail @([string]$_.Exception.Message)
         }

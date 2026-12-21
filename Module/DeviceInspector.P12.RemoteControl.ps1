@@ -74,6 +74,9 @@ function Start-RemoteViewerProcess {
     # .PARAMETER WaitMilliseconds
     # How long to wait for an early exit.
     #
+    # .PARAMETER ComputerName
+    # The device of the session. The viewer does not start when the alternate account already failed on it.
+    #
     # .EXAMPLE
     # Start-RemoteViewerProcess -FilePath $strViewer -ArgumentList @('WS01')
     #
@@ -102,11 +105,16 @@ function Start-RemoteViewerProcess {
         [string[]]$ArgumentList,
 
         [Parameter(Mandatory = $false)]
-        [int]$WaitMilliseconds = 3000
+        [int]$WaitMilliseconds = 3000,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$ComputerName = ''
     )
 
     process {
-        $objProcess = Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory ([System.IO.Path]::GetDirectoryName($FilePath)) -PassThru -ErrorAction Stop
+        # With a credential of the session, the viewer starts with the alternate account for network connections.
+        $objProcess = Start-InspectorProcess -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory ([System.IO.Path]::GetDirectoryName($FilePath)) -ComputerName $ComputerName
         # Reading the handle keeps the exit code readable after the process ends.
         $null = $objProcess.Handle
         $boolExited = $objProcess.WaitForExit($WaitMilliseconds)
@@ -385,7 +393,7 @@ function Start-DeviceInspectorRemoteControl {
         }
         $listStep.Add(('Starting: {0}' -f $strCommand))
         try {
-            $objStarted = Start-RemoteViewerProcess -FilePath $objStatus.ViewerPath -ArgumentList $arrArgument
+            $objStarted = Start-RemoteViewerProcess -FilePath $objStatus.ViewerPath -ArgumentList $arrArgument -ComputerName $ComputerName
         } catch {
             $listDetail.Add(('Viewer start: {0}' -f $_.Exception.Message))
             return & $scriptBlockEnd $false 'The Remote Control viewer did not start. The action log has the reason.'

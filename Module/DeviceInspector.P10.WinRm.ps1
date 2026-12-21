@@ -244,15 +244,33 @@ function New-WinRmDcomSession {
     )
 
     process {
+        # A credential of the session is the default. A target that refused the account throws before any attempt.
+        $objCredentialUse = Resolve-InspectorCredential -ComputerName $ComputerName -Credential $Credential
         $hashtableArgument = @{
             ComputerName  = $ComputerName
             SessionOption = New-CimSessionOption -PacketPrivacy -PacketIntegrity -Impersonation Impersonate
             ErrorAction   = 'Stop'
         }
-        if ($null -ne $Credential) {
-            $hashtableArgument['Credential'] = $Credential
+        if ($null -ne $objCredentialUse) {
+            $hashtableArgument['Credential'] = $objCredentialUse
         }
-        New-CimSession @hashtableArgument
+        $objSession = New-CimSession @hashtableArgument
+        if ($null -eq $objCredentialUse) {
+            return $objSession
+        }
+        # A DCOM session checks the account at the first call, so one cheap read proves the logon here.
+        try {
+            $null = Get-CimInstance -CimSession $objSession -ClassName 'Win32_OperatingSystem' -Property 'Caption' -ErrorAction Stop
+        } catch {
+            $objFailure = $_
+            Remove-CimSession -CimSession $objSession -ErrorAction SilentlyContinue
+            $exceptionRefused = Register-InspectorCredentialFailure -ComputerName $ComputerName -Credential $objCredentialUse -ErrorRecord $objFailure
+            if ($null -ne $exceptionRefused) {
+                throw $exceptionRefused
+            }
+            throw
+        }
+        $objSession
     }
 }
 

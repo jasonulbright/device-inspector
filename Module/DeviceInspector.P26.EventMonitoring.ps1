@@ -21,9 +21,11 @@ function New-EventWatchSession {
     )
 
     process {
+        # A credential of the session is the default. A target that refused the account throws before any attempt.
+        $objCredentialUse = Resolve-InspectorCredential -ComputerName $ComputerName -Credential $Credential
         $hashtableSession = @{ ComputerName = $ComputerName; ErrorAction = 'Stop' }
-        if ($null -ne $Credential) {
-            $hashtableSession['Credential'] = $Credential
+        if ($null -ne $objCredentialUse) {
+            $hashtableSession['Credential'] = $objCredentialUse
         }
         # The WinRM options of Set-DeviceInspectorConnectionOption.
         if ($script:intWinRmPort -gt 0) {
@@ -32,7 +34,15 @@ function New-EventWatchSession {
         if ($script:boolWinRmUseSsl) {
             $hashtableSession['SessionOption'] = New-CimSessionOption -UseSsl
         }
-        New-CimSession @hashtableSession
+        try {
+            New-CimSession @hashtableSession
+        } catch {
+            $exceptionRefused = Register-InspectorCredentialFailure -ComputerName $ComputerName -Credential $objCredentialUse -ErrorRecord $_
+            if ($null -ne $exceptionRefused) {
+                throw $exceptionRefused
+            }
+            throw
+        }
     }
 }
 

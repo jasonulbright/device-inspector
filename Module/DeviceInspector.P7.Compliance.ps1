@@ -262,7 +262,7 @@ function Get-DeviceInspectorBaselineList {
             $hashtableArgument['Credential'] = $Credential
         }
         try {
-            $objRaw = @(Invoke-Command @hashtableArgument) | Select-Object -Last 1
+            $objRaw = @(Invoke-InspectorRemoteCommand -Argument $hashtableArgument) | Select-Object -Last 1
         } catch {
             return (& $scriptBlockResult $false ('{0} did not answer. The baselines were not read.' -f $ComputerName) @() @([string]$_.Exception.Message))
         }
