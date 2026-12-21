@@ -56,6 +56,9 @@ function Start-DeviceToolProcess {
     # .PARAMETER SignedIn
     # Start the program with the signed-in account, also when the session has a credential.
     #
+    # .PARAMETER ComputerName
+    # The device of the session. The program does not start when the alternate account already failed on it.
+    #
     # .EXAMPLE
     # Start-DeviceToolProcess -FilePath $strProgram -ArgumentList @('/v:WS01')
     #
@@ -88,12 +91,16 @@ function Start-DeviceToolProcess {
         [int]$WaitMilliseconds = 2000,
 
         [Parameter(Mandatory = $false)]
-        [switch]$SignedIn
+        [switch]$SignedIn,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$ComputerName = ''
     )
 
     process {
         # With a credential of the session, the program starts with the alternate account for network connections.
-        $objProcess = Start-InspectorProcess -FilePath $FilePath -ArgumentList $ArgumentList -SignedIn:$SignedIn.IsPresent
+        $objProcess = Start-InspectorProcess -FilePath $FilePath -ArgumentList $ArgumentList -SignedIn:$SignedIn.IsPresent -ComputerName $ComputerName
         # Reading the handle keeps the exit code readable after the process ends.
         $null = $objProcess.Handle
         $boolExited = $objProcess.WaitForExit($WaitMilliseconds)
@@ -558,7 +565,7 @@ function Start-DeviceInspectorTool {
         }
         $listStep.Add(('Starting: {0}' -f $strCommand))
         try {
-            $objStarted = Start-DeviceToolProcess -FilePath $objProgram.Path -ArgumentList $arrArgument
+            $objStarted = Start-DeviceToolProcess -FilePath $objProgram.Path -ArgumentList $arrArgument -ComputerName $ComputerName
         } catch {
             $listDetail.Add(('Start: {0}' -f $_.Exception.Message))
             return & $scriptBlockEnd $false ('{0} did not start. The action log has the reason.' -f $strTitle)

@@ -92,13 +92,17 @@ if ($SkipDevice.IsPresent) {
 }
 
 # The same credential of the session that the window sets. Every connection of the module uses it.
+$boolSetCredential = $false
 if ($PSBoundParameters.ContainsKey('Credential') -and $null -ne $Credential) {
     $null = Set-DeviceInspectorSessionCredential -Credential $Credential
+    $boolSetCredential = $true
 }
 try {
     $objInspection = Get-DeviceInspection @hashtableArgument
 } finally {
-    $null = Clear-DeviceInspectorSessionCredential
+    if ($boolSetCredential) {
+        $null = Clear-DeviceInspectorSessionCredential
+    }
 }
 ConvertTo-DeviceInspectionReport -Inspection $objInspection -MaximumListedItems $MaximumListedItems
 

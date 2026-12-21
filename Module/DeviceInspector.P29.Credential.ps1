@@ -149,6 +149,15 @@ function Test-InspectorLogonFailureText {
             'account has been locked'
             'account is locked'
             'account has expired'
+            'currently locked out'
+            'password has expired'
+            'password must be changed'
+            'account restrictions'
+            'logon hours'
+            '0x8007052a'
+            '0x80070773'
+            '0x80070531'
+            '0x80070530'
             '0x80070005'
             '0x8007052e'
             '0x80070775'
@@ -352,6 +361,9 @@ function Register-InspectorCredentialFailure {
             return $ErrorRecord.Exception
         }
         # An error that the device script raised comes back as a remote exception. It is not a logon failure.
+        if ($ErrorRecord -is [System.Management.Automation.RemoteException]) {
+            return $null
+        }
         if ($ErrorRecord -is [System.Management.Automation.ErrorRecord] -and $ErrorRecord.Exception -is [System.Management.Automation.RemoteException]) {
             return $null
         }
@@ -654,6 +666,11 @@ function Start-InspectorProcess {
     # Start the program with the signed-in account even when the session has a credential. File
     # Explorer uses it: the program hands the folder to the running shell.
     #
+    # .PARAMETER ComputerName
+    # Optional. The device that the program connects to. When the session account already failed on
+    # this device, the function throws the refusal and starts nothing, so the account makes no
+    # new attempt there.
+    #
     # .EXAMPLE
     # $objProcess = Start-InspectorProcess -FilePath 'C:\Windows\System32\notepad.exe'
     #
@@ -676,11 +693,16 @@ function Start-InspectorProcess {
         [Parameter(Mandatory = $true)][string]$FilePath,
         [Parameter(Mandatory = $false)][AllowEmptyCollection()][string[]]$ArgumentList = @(),
         [Parameter(Mandatory = $false)][AllowEmptyString()][string]$WorkingDirectory = '',
-        [Parameter(Mandatory = $false)][switch]$SignedIn
+        [Parameter(Mandatory = $false)][switch]$SignedIn,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$ComputerName = ''
     )
 
     process {
         $objCredential = (Get-InspectorCredentialState)['Credential']
+        if (-not $SignedIn.IsPresent -and $null -ne $objCredential -and $ComputerName) {
+            # Throws the refusal when the account failed on the device before.
+            $null = Resolve-InspectorCredential -ComputerName $ComputerName -Credential $null
+        }
         if ($SignedIn.IsPresent -or $null -eq $objCredential) {
             $hashtableStart = @{ FilePath = $FilePath; PassThru = $true; ErrorAction = 'Stop' }
             if (@($ArgumentList).Count -gt 0) {
@@ -829,12 +851,15 @@ function Get-DeviceInspectorSessionAccount {
         $objState = Get-InspectorCredentialState
         $objCredential = $objState['Credential']
         $strMode = 'Signed-In'
-        $strAccount = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+        $strAccount = '{0}\{1}' -f [System.Environment]::UserDomainName, [System.Environment]::UserName
         $arrRefused = @()
         if ($null -ne $objCredential) {
             $strMode = 'Alternate'
             $strAccount = [string]$objCredential.UserName
-            $arrRefused = @(@($objState['Refused'].Keys) | ForEach-Object { ([string]$_).Split('|')[0] } | Sort-Object -Unique)
+            $arrKey = @()
+            [System.Threading.Monitor]::Enter($objState['Refused'].SyncRoot)
+            try { $arrKey = @($objState['Refused'].Keys) } finally { [System.Threading.Monitor]::Exit($objState['Refused'].SyncRoot) }
+            $arrRefused = @($arrKey | ForEach-Object { ([string]$_).Split('|')[0] } | Sort-Object -Unique)
         }
         [pscustomobject]@{
             Mode    = $strMode

@@ -201,9 +201,23 @@ Describe 'A wrong credential fails once for each target' {
         Should -Invoke -ModuleName DeviceInspectorCommon Invoke-Command -Times 2 -Exactly
     }
 
+    It 'does not count the failure of a remote script in a job as a refused logon' {
+        InModuleScope DeviceInspectorCommon -Parameters @{ C = $script:Alt } {
+            $remote = [System.Management.Automation.RemoteException]::new('Access is denied.')
+            Register-InspectorCredentialFailure -ComputerName 'WS09' -Credential $C -ErrorRecord $remote | Should -BeNullOrEmpty
+            @((Get-DeviceInspectorSessionAccount).Refused).Count | Should -Be 0
+        }
+    }
+
+    It 'starts no tool for a device that refused the account' {
+        Mock -ModuleName DeviceInspectorCommon Invoke-Command { throw [System.UnauthorizedAccessException]::new('Access is denied.') }
+        try { InModuleScope DeviceInspectorCommon { Invoke-InspectorRemoteCommand -Argument @{ ComputerName = 'WS01'; ScriptBlock = { 1 }; ErrorAction = 'Stop' } } } catch { $null = $_ }
+        { InModuleScope DeviceInspectorCommon { Start-InspectorProcess -FilePath 'C:\Windows\System32\notepad.exe' -ComputerName 'WS01' } } | Should -Throw '*Windows refused the account*'
+    }
+
     It 'recognizes the texts of a refused logon' {
         InModuleScope DeviceInspectorCommon {
-            foreach ($t in 'Access is denied.', 'The user name or password is incorrect.', 'Logon failure: unknown user name or bad password.', 'HRESULT 0x80070005', 'WBEM_E_ACCESS_DENIED') {
+            foreach ($t in 'Access is denied.', 'The user name or password is incorrect.', 'Logon failure: unknown user name or bad password.', 'HRESULT 0x80070005', 'WBEM_E_ACCESS_DENIED', 'The referenced account is currently locked out and may not be logged on to.', 'HRESULT 0x8007052a') {
                 Test-InspectorLogonFailureText -Text $t | Should -BeTrue -Because $t
             }
             Test-InspectorLogonFailureText -Text 'The RPC server is unavailable.' | Should -BeFalse
@@ -277,7 +291,7 @@ Describe 'The command line script' {
     It 'sets the credential and clears it after the run' {
         $text = Get-Content -LiteralPath (Join-Path $script:AppRoot 'Invoke-DeviceInspector.ps1') -Raw
         $text | Should -Match 'Set-DeviceInspectorSessionCredential'
-        $text | Should -Match 'finally\s*\{[^}]*Clear-DeviceInspectorSessionCredential'
+        $text | Should -Match '(?s)finally \{\s*if \(\$boolSetCredential\) \{\s*\$null = Clear-DeviceInspectorSessionCredential'
     }
 }
 

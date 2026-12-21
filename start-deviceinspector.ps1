@@ -2443,12 +2443,16 @@ $window.Add_Closing({
         }
         catch { Write-Log -Message ('The action log could not be written at close: {0}' -f $_.Exception.Message) -Level ERROR -Quiet }
     }
-    Save-WindowState -Window $window -Path $global:WindowStatePath -ExtraState @{ ActiveView = $script:ActiveView }
-    Stop-DeviceActionRun
-    Stop-BackgroundWork
-    Close-SuiteBgRunspace -Runspace $script:BgRunspace
-    # The alternate credential lives in memory only. It goes with the window, and the share sessions that it opened close.
-    try { $null = Clear-DeviceInspectorSessionCredential } catch { $null = $_ }
+    try {
+        Save-WindowState -Window $window -Path $global:WindowStatePath -ExtraState @{ ActiveView = $script:ActiveView }
+        Stop-DeviceActionRun
+        Stop-BackgroundWork
+        Close-SuiteBgRunspace -Runspace $script:BgRunspace
+    }
+    finally {
+        # The alternate credential lives in memory only. It goes with the window, and the share sessions that it opened close.
+        try { $null = Clear-DeviceInspectorSessionCredential } catch { $null = $_ }
+    }
 })
 
 $window.Add_Loaded({
