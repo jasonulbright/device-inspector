@@ -4,6 +4,15 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.20.0031] - 2026-12-20
+
+## 2 test changes ship with no change to the app
+
+### Changed
+
+- Pass the test files under StrictMode Latest.
+- Print a clear message when the window tests are off.
+
 ## [2026.12.19.0030] - 2026-12-19
 
 ## The history of the earlier feature branches joins main
