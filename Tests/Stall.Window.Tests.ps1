@@ -1,6 +1,9 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
 # Q-250: a window measurement that stops moving must fail with a message and must not hang the Pester run. Invoke-WpfSta stops a call
-# when the STA code has made no layout pass for the stall limit. These tests use a short limit and a script that opens no window.
+# when the STA code has made no layout pass for the stall limit. These tests use a short limit and scripts that open no window.
+# They run in a session of their own and put the shared session of the Pester run back afterwards: a new STA session that
+# opens a window after windows were closed in an earlier one hangs on the theme manager handlers of the closed windows.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The harness keeps the shared STA session in a global variable, and the test swaps it.')]
 param ()
 
 BeforeDiscovery {
@@ -12,6 +15,14 @@ BeforeDiscovery {
 BeforeAll {
     . "$PSScriptRoot\WindowHarness.ps1"
     $script:WindowGuard = Test-WindowTestsAllowed
+    $script:SharedSession = $global:HarnessSession
+    $script:OwnSessions = New-Object System.Collections.Generic.List[object]
+}
+
+AfterAll {
+    # Put the shared session back and close the sessions of these tests. A dropped session can still run its last sleep.
+    foreach ($s in $script:OwnSessions) { try { $s.Dispose() } catch { $null = $_ } }
+    if ($script:WindowGuard.Allowed) { $global:HarnessSession = $script:SharedSession }
 }
 
 Describe 'Invoke-WpfSta stall guard' -Skip:(-not $script:WindowGuard.Allowed) {
@@ -26,20 +37,24 @@ Describe 'Invoke-WpfSta stall guard' -Skip:(-not $script:WindowGuard.Allowed) {
     }
 
     It 'fails a call that makes no progress, names the last step, and returns within a few seconds' {
+        $global:HarnessSession = $null
+        $script:OwnSessions.Add((Get-WpfSession))
         $sw = [Diagnostics.Stopwatch]::StartNew()
         $message = $null
-        try { Invoke-WpfSta -StallSeconds 3 -Script { Set-Progress 'sleeping step'; Start-Sleep -Seconds 40 } | Out-Null }
+        try { Invoke-WpfSta -StallSeconds 2 -Script { Set-Progress 'sleeping step'; Start-Sleep -Seconds 10 } | Out-Null }
         catch { $message = $_.Exception.Message }
         $sw.Stop()
         $message | Should -Match 'stalled'
         $message | Should -Match 'sleeping step'
-        $sw.Elapsed.TotalSeconds | Should -BeLessThan 20
+        $sw.Elapsed.TotalSeconds | Should -BeLessThan 9
         # The stalled session is dropped, so the next call runs in a new session.
         $global:HarnessSession | Should -BeNullOrEmpty
     }
 
-    It 'lets a slow call finish while it keeps reporting progress, and runs the next call in a new session' {
-        $r = Invoke-WpfSta -StallSeconds 3 -Script { for ($i = 0; $i -lt 6; $i++) { Start-Sleep -Milliseconds 1000; Set-Progress ('pass ' + $i) }; 'done' }
+    It 'lets a slow call finish while it keeps reporting progress' {
+        $global:HarnessSession = $null
+        $script:OwnSessions.Add((Get-WpfSession))
+        $r = Invoke-WpfSta -StallSeconds 2 -Script { for ($i = 0; $i -lt 5; $i++) { Start-Sleep -Milliseconds 1000; Set-Progress ('pass ' + $i) }; 'done' }
         $r | Should -Be 'done'
     }
 }

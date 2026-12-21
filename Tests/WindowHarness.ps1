@@ -51,8 +51,10 @@ $script:HarnessBootstrap = {
 
     function Open-TestWindow {
         param([string]$XamlPath, [bool]$Dark = $true, [double]$Width = 0, [double]$Height = 0, [string]$XamlText)
+        Set-Progress 'Open-TestWindow: reading the XAML'
         [xml]$xaml = if ($XamlText) { $XamlText } else { [System.IO.File]::ReadAllText($XamlPath) }
         $reader = New-Object System.Xml.XmlNodeReader $xaml
+        Set-Progress 'Open-TestWindow: XamlReader.Load'
         $w = [System.Windows.Markup.XamlReader]::Load($reader)
         $w.WindowStartupLocation = 'Manual'
         # SUITE_VISIBLE_WINDOWS=1 (the visible lab run in the interactive lab session) shows the window on the desktop.
@@ -61,7 +63,9 @@ $script:HarnessBootstrap = {
         $w.ShowInTaskbar = $visible
         if ($Width -le 0 -or $Height -le 0) { $wa = [System.Windows.SystemParameters]::WorkArea; $Width = [Math]::Max(1280, [int]$wa.Width); $Height = [Math]::Max(800, [int]$wa.Height) }
         $w.Width = $Width; $w.Height = $Height
+        Set-Progress 'Open-TestWindow: ChangeTheme'
         [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($w, $(if ($Dark) { 'Dark.Steel' } else { 'Light.Blue' }))
+        Set-Progress 'Open-TestWindow: Show'
         $w.Show()
         Sync-Layout $w
         # MetroWindow fades its root grid in; measure after the fade ends.
