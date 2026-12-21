@@ -203,14 +203,14 @@ $script:MeasureFunctions = {
             # Remember where IsEnabled came from (a local value, or the parent and the style), and put it back also when a measurement throws.
             $local = $c.ReadLocalValue([System.Windows.UIElement]::IsEnabledProperty)
             try {
-                $c.IsEnabled = $true; Wait-Layout $Window 2
+                $c.IsEnabled = $true; Wait-Layout $Window 2 0
                 $en = Get-ControlColors $c $Window
-                $c.IsEnabled = $false; Wait-Layout $Window 2
+                $c.IsEnabled = $false; Wait-Layout $Window 2 0
                 $dis = Get-ControlColors $c $Window
             }
             finally {
                 if ($local -eq [System.Windows.DependencyProperty]::UnsetValue) { $c.ClearValue([System.Windows.UIElement]::IsEnabledProperty) } else { $c.IsEnabled = [bool]$local }
-                Wait-Layout $Window 1
+                Wait-Layout $Window 1 0
             }
             $rows += [PSCustomObject]@{ Name = $c.Name; Type = $en.Type; EnabledText = $en.TextRatio; DisabledText = $dis.TextRatio; EnabledBorder = $en.BorderRatio; DisabledBorder = $dis.BorderRatio; EnabledDetail = $en.WorstText; DisabledDetail = $dis.WorstText }
         }
@@ -293,7 +293,7 @@ $script:MeasureFunctions = {
                     }
                     elseif ($keyHighlight) {
                         $item.SetValue($keyHighlight, $true)
-                        Wait-Layout $Window 2
+                        Wait-Layout $Window 2 0
                         $c = Get-ControlColors $item $Window
                         $own = Get-SolidColor $item.Background
                         $rows += [PSCustomObject]@{ Name = $cb.Name; State = 'highlighted'; Applied = [bool]$item.GetValue([System.Windows.Controls.ComboBoxItem]::IsHighlightedProperty); TextRatio = $c.TextRatio; Detail = $c.WorstText; IsHighlight = [bool]($hlColor -and $own -and $own.Color -eq $hlColor) }
@@ -303,7 +303,7 @@ $script:MeasureFunctions = {
                     else { $rows += [PSCustomObject]@{ Name = $cb.Name; State = 'highlighted'; Applied = $false; TextRatio = $null; Detail = 'no key'; IsHighlight = $false } }
                 }
             }
-            finally { $cb.IsDropDownOpen = $false; Wait-Layout $Window 2 }
+            finally { $cb.IsDropDownOpen = $false; Wait-Layout $Window 2 0 }
         }
         return $rows
     }
@@ -348,23 +348,23 @@ $script:MeasureFunctions = {
             if ($idle) { $row.IdleText = $idle.Text; $row.IdleBorder = $idle.Border }
             if ($idle -and $keyOver -and $keyFocus -and $keyPressed) {
                 try {
-                    $b.SetValue($keyOver, $true); Wait-Layout $Window 2
+                    $b.SetValue($keyOver, $true); Wait-Layout $Window 2 0
                     $row.HoverApplied = [bool]$b.GetValue([System.Windows.UIElement]::IsMouseOverProperty)
                     $s = Get-ButtonStateColors $b $Window $outside
                     $row.HoverText = $s.Text; $row.HoverBorder = $s.Border; $row.HoverBorderColor = $s.BorderColor
-                    $b.SetValue($keyFocus, $true); Wait-Layout $Window 2
+                    $b.SetValue($keyFocus, $true); Wait-Layout $Window 2 0
                     $row.FocusApplied = [bool]$b.GetValue([System.Windows.UIElement]::IsKeyboardFocusedProperty)
                     $s = Get-ButtonStateColors $b $Window $outside
                     $row.FocusBorder = $s.Border
                     $b.ClearValue($keyFocus)
-                    $b.SetValue($keyPressed, $true); Wait-Layout $Window 2
+                    $b.SetValue($keyPressed, $true); Wait-Layout $Window 2 0
                     $row.PressedApplied = [bool]$b.GetValue([System.Windows.Controls.Primitives.ButtonBase]::IsPressedProperty)
                     $s = Get-ButtonStateColors $b $Window $outside
                     $row.PressedText = $s.Text
                 }
                 finally {
                     $b.ClearValue($keyPressed); $b.ClearValue($keyFocus); $b.ClearValue($keyOver)
-                    Wait-Layout $Window 2
+                    Wait-Layout $Window 2 0
                 }
             }
             $rows += [PSCustomObject]$row

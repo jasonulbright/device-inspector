@@ -209,6 +209,7 @@ $script:MainMeasureScript = {
     $full = -not ($Arguments.W -eq 1024 -and $Arguments.H -eq 720)
     $out = @()
     foreach ($view in $cfg.Views) {
+        Set-Progress ('main window view ' + $view.Name)
         foreach ($v in $cfg.Views) { $w.FindName($v.Container).Visibility = if ($v.Name -eq $view.Name) { 'Visible' } else { 'Collapsed' } }
         Initialize-ShellTheme -Window $w -Dark $Arguments.Dark -Views $cfg.Views `
             -OptionsButtonName $cfg.OptionsButton -LogLabelName $cfg.LogLabel -ActiveView $view.Name
@@ -255,6 +256,7 @@ $script:DialogMeasureScript = {
         $w.FindName('txtAboutVersion').Text = 'Device Inspector v2026.11.07.0004'
         Set-DialogTheme -Dialog $w -IsDark $Arguments.Dark
         foreach ($pane in $panes) {
+            Set-Progress ('dialog pane ' + $pane)
             foreach ($p in $panes) { $w.FindName($p).Visibility = if ($p -eq $pane) { 'Visible' } else { 'Collapsed' } }
             Wait-Layout $w
             [PSCustomObject]@{
