@@ -16,7 +16,8 @@
     action log with an action ID. An action on a device runs in its own
     background runspace, so the person can inspect other devices and start
     actions on them while it runs. A device runs one action at a time. The
-    tool uses the permissions of the signed-in user and stores no password. The only files it writes are the log files, the action log
+    tool uses the permissions of the signed-in user, or of the alternate account that the standard Windows credential dialog gives. It
+    holds that credential in memory only and stores no password. The only files it writes are the log files, the action log
     and the exports that the person names.
 
     Requirements:
@@ -107,7 +108,7 @@ function Get-DiPreferences {
     $site = if ($script:Site) { $script:Site } else { [pscustomobject]@{ Active = $false } }
     # With a site, SiteCode, SMSProvider and LastDevice come from the prefs of the site. The other keys stay in the old file.
     $defaults = Get-DeviceInspectorSettingDefault
-    # The window takes no account: it uses the signed-in user.
+    # The window saves no account. The alternate credential lives in memory only.
     $defaults.Remove('UserName')
     foreach ($entry in @{ DarkMode = $true; SiteCode = ''; SMSProvider = ''; LastDevice = ''; SiteOnly = $false; ServiceFilter = ''; HideTaskSequence = $false }.GetEnumerator()) { $defaults[$entry.Key] = $entry.Value }
     return Read-SuiteToolPrefs -Path $global:PrefsPath -Site $site -SiteKeys @('SiteCode', 'SMSProvider', 'LastDevice') -Defaults $defaults
@@ -2446,11 +2447,14 @@ $window.Add_Closing({
     Stop-DeviceActionRun
     Stop-BackgroundWork
     Close-SuiteBgRunspace -Runspace $script:BgRunspace
+    # The alternate credential lives in memory only. It goes with the window, and the share sessions that it opened close.
+    try { $null = Clear-DeviceInspectorSessionCredential } catch { $null = $_ }
 })
 
 $window.Add_Loaded({
     try {
-        Initialize-SuiteFooter -Window $window -StatusName 'txtStatus' -OnOpenOptions { Show-OptionsDialog; Update-FooterSite } | Out-Null
+        $footerSite = Initialize-SuiteFooter -Window $window -StatusName 'txtStatus' -OnOpenOptions { Show-OptionsDialog; Update-FooterSite }
+        if ($footerSite) { Initialize-ShellCredentialFooter -Site $footerSite }
     }
     catch { Write-ErrorLog ('The footer was not set up: {0}' -f $_.Exception.Message) }
     # The first start, with no saved window state, opens maximized: the design size is a 1080p work area.

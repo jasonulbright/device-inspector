@@ -357,7 +357,7 @@ function Get-DeviceInspectorProcessList {
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableArgument['Credential'] = $Credential
         }
-        $objRaw = Invoke-Command @hashtableArgument
+        $objRaw = Invoke-InspectorRemoteCommand -Argument $hashtableArgument
 
         $arrProcess = @(@($objRaw.Processes) | Where-Object { $null -ne $_ } |
                 Sort-Object -Property Name, ProcessId |

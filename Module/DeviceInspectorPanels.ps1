@@ -186,7 +186,7 @@ if ($boolExists) {
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableArgument['Credential'] = $Credential
         }
-        $objRaw = Invoke-Command @hashtableArgument
+        $objRaw = Invoke-InspectorRemoteCommand -Argument $hashtableArgument
 
         $arrFile = @(@($objRaw.Files) | Where-Object { $null -ne $_ } | ForEach-Object {
                 [pscustomobject]@{
@@ -587,7 +587,7 @@ if (-not (Test-Path -LiteralPath $strPath -PathType Leaf)) {
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableArgument['Credential'] = $Credential
         }
-        $objRaw = Invoke-Command @hashtableArgument
+        $objRaw = Invoke-InspectorRemoteCommand -Argument $hashtableArgument
 
         $arrLine = @(@($objRaw.Lines) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
         $hashtableCodeText = @{}
@@ -784,7 +784,7 @@ $arrItem = @(Get-CimInstance -Namespace 'root\ccm\SoftMgmtAgent' -ClassName 'Cac
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableArgument['Credential'] = $Credential
         }
-        $objRaw = Invoke-Command @hashtableArgument
+        $objRaw = Invoke-InspectorRemoteCommand -Argument $hashtableArgument
 
         $arrItem = @(@($objRaw.Items) | Where-Object { $null -ne $_ } | ForEach-Object {
                 [pscustomobject]@{

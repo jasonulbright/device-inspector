@@ -106,7 +106,8 @@ function Start-RemoteViewerProcess {
     )
 
     process {
-        $objProcess = Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory ([System.IO.Path]::GetDirectoryName($FilePath)) -PassThru -ErrorAction Stop
+        # With a credential of the session, the viewer starts with the alternate account for network connections.
+        $objProcess = Start-InspectorProcess -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory ([System.IO.Path]::GetDirectoryName($FilePath))
         # Reading the handle keeps the exit code readable after the process ends.
         $null = $objProcess.Handle
         $boolExited = $objProcess.WaitForExit($WaitMilliseconds)

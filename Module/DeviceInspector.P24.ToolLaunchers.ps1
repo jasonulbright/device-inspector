@@ -53,6 +53,9 @@ function Start-DeviceToolProcess {
     # .PARAMETER WaitMilliseconds
     # How long to wait for an early exit.
     #
+    # .PARAMETER SignedIn
+    # Start the program with the signed-in account, also when the session has a credential.
+    #
     # .EXAMPLE
     # Start-DeviceToolProcess -FilePath $strProgram -ArgumentList @('/v:WS01')
     #
@@ -82,15 +85,15 @@ function Start-DeviceToolProcess {
         [string[]]$ArgumentList = @(),
 
         [Parameter(Mandatory = $false)]
-        [int]$WaitMilliseconds = 2000
+        [int]$WaitMilliseconds = 2000,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$SignedIn
     )
 
     process {
-        $hashtableStart = @{ FilePath = $FilePath; PassThru = $true; ErrorAction = 'Stop' }
-        if ($ArgumentList.Count -gt 0) {
-            $hashtableStart['ArgumentList'] = $ArgumentList
-        }
-        $objProcess = Start-Process @hashtableStart
+        # With a credential of the session, the program starts with the alternate account for network connections.
+        $objProcess = Start-InspectorProcess -FilePath $FilePath -ArgumentList $ArgumentList -SignedIn:$SignedIn.IsPresent
         # Reading the handle keeps the exit code readable after the process ends.
         $null = $objProcess.Handle
         $boolExited = $objProcess.WaitForExit($WaitMilliseconds)
@@ -226,8 +229,33 @@ function Get-DeviceToolResourceId {
     process {
         # SMS_R_System.Name holds the computer name without the DNS suffix.
         $strQuery = "SELECT ResourceID FROM SMS_R_System WHERE Name = '{0}' AND (Obsolete IS NULL OR Obsolete = 0)" -f (Get-DeviceToolShortName -ComputerName $ComputerName)
-        foreach ($objRow in @(Get-CimInstance -ComputerName $SiteServer -Namespace ('root\sms\site_{0}' -f $SiteCode) -Query $strQuery -ErrorAction Stop)) {
-            [uint32]$objRow.ResourceID
+        # The credential of the session is the default. Windows refuses a credential for a connection to this computer.
+        $objCredentialUse = $null
+        if (-not (Test-InspectorLocalComputer -ComputerName $SiteServer)) {
+            $objCredentialUse = Resolve-InspectorCredential -ComputerName $SiteServer -Credential $null
+        }
+        $hashtableQuery = @{ Namespace = ('root\sms\site_{0}' -f $SiteCode); Query = $strQuery; ErrorAction = 'Stop' }
+        $objCimSession = $null
+        try {
+            if ($null -ne $objCredentialUse) {
+                $objCimSession = New-CimSession -ComputerName $SiteServer -Credential $objCredentialUse -ErrorAction Stop
+                $hashtableQuery['CimSession'] = $objCimSession
+            } else {
+                $hashtableQuery['ComputerName'] = $SiteServer
+            }
+            foreach ($objRow in @(Get-CimInstance @hashtableQuery)) {
+                [uint32]$objRow.ResourceID
+            }
+        } catch {
+            $exceptionRefused = Register-InspectorCredentialFailure -ComputerName $SiteServer -Credential $objCredentialUse -ErrorRecord $_
+            if ($null -ne $exceptionRefused) {
+                throw $exceptionRefused
+            }
+            throw
+        } finally {
+            if ($null -ne $objCimSession) {
+                Remove-CimSession -CimSession $objCimSession -ErrorAction SilentlyContinue
+            }
         }
     }
 }
@@ -699,6 +727,11 @@ function Open-DeviceInspectorFolder {
         if ($null -eq $objFolder) {
             return & $scriptBlockEnd $false 'The folder is not in the folder list.'
         }
+        # With a credential of the session, the share session of the device uses it, for the check and for File Explorer.
+        $strShareProblem = Open-InspectorSessionShare -ComputerName $ComputerName
+        if ($strShareProblem) {
+            return & $scriptBlockEnd $false $strShareProblem
+        }
         $boolFolder = $false
         try {
             $boolFolder = Test-Path -LiteralPath $objFolder.Path -PathType Container -ErrorAction Stop
@@ -715,7 +748,7 @@ function Open-DeviceInspectorFolder {
         $listStep.Add(('Opening: {0}' -f $objFolder.Path))
         try {
             # explorer.exe hands the folder to the running shell and ends with exit code 1.
-            $null = Start-DeviceToolProcess -FilePath (Join-Path -Path $env:SystemRoot -ChildPath 'explorer.exe') -ArgumentList @('"{0}"' -f $objFolder.Path)
+            $null = Start-DeviceToolProcess -FilePath (Join-Path -Path $env:SystemRoot -ChildPath 'explorer.exe') -ArgumentList @('"{0}"' -f $objFolder.Path) -SignedIn
         } catch {
             $listDetail.Add(('Start: {0}' -f $_.Exception.Message))
             return & $scriptBlockEnd $false 'File Explorer did not start. The action log has the reason.'

@@ -21,7 +21,9 @@ Describe 'Tool launcher file' {
         foreach ($strCommand in 'Invoke-Expression', 'Invoke-Item', 'Invoke-Command', 'Invoke-CimMethod', 'Set-ItemProperty', 'cmd.exe', 'powershell.exe') {
             $arrCommand | Should -Not -Contain $strCommand
         }
-        @($arrCommand | Where-Object { $_ -eq 'Start-Process' }).Count | Should -Be 1
+        # The one helper is Start-InspectorProcess (P29): it starts the program with the signed-in account or with the alternate credential.
+        @($arrCommand | Where-Object { $_ -eq 'Start-Process' }).Count | Should -Be 0
+        @($arrCommand | Where-Object { $_ -eq 'Start-InspectorProcess' }).Count | Should -Be 1
         $arrParameter = @($objAst.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $objNode.Name -like '*DeviceInspector*' }, $true) |
                 ForEach-Object { $_.Body.ParamBlock.Parameters } | ForEach-Object { $_.Name.VariablePath.UserPath })
         foreach ($strName in 'FilePath', 'ArgumentList', 'Command', 'CommandLine', 'Arguments', 'Program', 'Credential') {

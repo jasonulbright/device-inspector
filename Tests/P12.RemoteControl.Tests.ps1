@@ -29,7 +29,9 @@ Describe 'Remote control file' {
         foreach ($strCommand in 'Invoke-CimMethod', 'Set-CimInstance', 'Remove-CimInstance', 'Set-ItemProperty', 'Start-Service', 'Invoke-Command', 'Invoke-Expression') {
             $arrCommand | Should -Not -Contain $strCommand
         }
-        @($arrCommand | Where-Object { $_ -eq 'Start-Process' }).Count | Should -Be 1
+        # The one helper is Start-InspectorProcess (P29): it starts the viewer with the signed-in account or with the alternate credential.
+        @($arrCommand | Where-Object { $_ -eq 'Start-Process' }).Count | Should -Be 0
+        @($arrCommand | Where-Object { $_ -eq 'Start-InspectorProcess' }).Count | Should -Be 1
     }
 }
 

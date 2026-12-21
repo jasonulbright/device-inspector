@@ -546,6 +546,9 @@
                                 ToolTip="Stop the reads and clear the data of the device from the window."/>
                         <Button x:Name="btnPing" Content="Ping" Style="{StaticResource CompactButtonStyle}" Visibility="Collapsed"
                                 ToolTip="Send one echo request to the device."/>
+                        <Button x:Name="btnCredential" Content="Alternate Credentials" Style="{StaticResource CompactButtonStyle}"
+                                AutomationProperties.Name="Alternate Credentials"
+                                ToolTip="Enter an account for the SMS Provider and every device. Windows asks for the password. The password stays in memory only."/>
                         <TextBlock Text="Recent Devices" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,8,0"/>
                         <ComboBox x:Name="cboRecentDevices" Width="170" Height="26" MinHeight="26" FontSize="12" Margin="0,0,16,0"
                                   AutomationProperties.Name="Recent Devices" ItemContainerStyle="{StaticResource ThemedComboBoxItemStyle}"

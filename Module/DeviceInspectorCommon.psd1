@@ -345,6 +345,9 @@
         'Get-DeviceInspectorConsoleFolder'
         'Register-DeviceInspectorConsoleExtension'
         'Unregister-DeviceInspectorConsoleExtension'
+        'Set-DeviceInspectorSessionCredential'
+        'Clear-DeviceInspectorSessionCredential'
+        'Get-DeviceInspectorSessionAccount'
 
         # Adapters of the window pages of steps P20 to P26.
         'Invoke-DeviceInspectorPageCollectionBatch'

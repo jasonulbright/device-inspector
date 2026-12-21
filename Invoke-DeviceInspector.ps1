@@ -17,7 +17,9 @@
 # The site code. It is required with SiteServer.
 #
 # .PARAMETER Credential
-# An optional credential for the SMS Provider and the device.
+# An optional credential for the SMS Provider and the device. The script holds it in memory
+# for the run and removes it at the end. It is never written to a file or printed. One
+# connection of the account that Windows refuses is not tried again.
 #
 # .PARAMETER SkipDevice
 # Skip the data from the device itself.
@@ -89,7 +91,15 @@ if ($SkipDevice.IsPresent) {
     $hashtableArgument['SkipDevice'] = $true
 }
 
-$objInspection = Get-DeviceInspection @hashtableArgument
+# The same credential of the session that the window sets. Every connection of the module uses it.
+if ($PSBoundParameters.ContainsKey('Credential') -and $null -ne $Credential) {
+    $null = Set-DeviceInspectorSessionCredential -Credential $Credential
+}
+try {
+    $objInspection = Get-DeviceInspection @hashtableArgument
+} finally {
+    $null = Clear-DeviceInspectorSessionCredential
+}
 ConvertTo-DeviceInspectionReport -Inspection $objInspection -MaximumListedItems $MaximumListedItems
 
 if ($PSBoundParameters.ContainsKey('JsonPath')) {

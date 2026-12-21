@@ -68,7 +68,7 @@ function Start-DeviceInspectorScriptJob {
         ScriptBlock  = $script:scriptBlockP22Remote
     }
     if ($null -ne $Credential) { $hashtableInvoke['Credential'] = $Credential }
-    Invoke-Command @hashtableInvoke
+    Invoke-InspectorRemoteCommand -Argument $hashtableInvoke
 }
 
 function Receive-DeviceInspectorScriptJob {
@@ -84,6 +84,9 @@ function Receive-DeviceInspectorScriptJob {
     foreach ($objChild in $Job.ChildJobs) {
         if ($null -ne $objChild.JobStateInfo.Reason) { $arrMessage += [string]$objChild.JobStateInfo.Reason.Message }
     }
+    # A refused logon shows when the job ends. The target is recorded, so no other attempt is made.
+    $exceptionRefused = Test-InspectorCredentialJob -Job $Job -Credential $null
+    if ($null -ne $exceptionRefused) { $arrMessage = @([string]$exceptionRefused.Message) }
     $strOutput = ''
     if ($arrOutput.Count -gt 0) {
         $strOutput = (($arrOutput | Out-String -Width 200)).TrimEnd()

@@ -655,7 +655,7 @@ function Invoke-ActionDeviceScript {
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableArgument['Credential'] = $Credential
         }
-        Invoke-Command @hashtableArgument
+        Invoke-InspectorRemoteCommand -Argument $hashtableArgument
     }
 }
 

@@ -178,7 +178,8 @@ function Start-RemoteConsoleProcess {
     )
 
     process {
-        Start-Process -FilePath $FilePath -ArgumentList $ArgumentList
+        # With a credential of the session, the window starts with the alternate account for network connections.
+        $null = Start-InspectorProcess -FilePath $FilePath -ArgumentList @($ArgumentList)
     }
 }
 

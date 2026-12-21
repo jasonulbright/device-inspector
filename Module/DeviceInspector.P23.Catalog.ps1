@@ -527,7 +527,7 @@ function Invoke-DeviceInspectorPackTarget {
     }
     $hashtableInvoke = @{ ComputerName = $ComputerName; ScriptBlock = $scriptBlockRun; ArgumentList = @($Text, $Function, $Parameter); AsJob = $true }
     if ($null -ne $Credential) { $hashtableInvoke['Credential'] = $Credential }
-    $objJob = Invoke-Command @hashtableInvoke
+    $objJob = Invoke-InspectorRemoteCommand -Argument $hashtableInvoke
     try {
         if ($null -eq (Wait-Job -Job $objJob -Timeout $TimeoutSeconds)) {
             Stop-Job -Job $objJob
@@ -539,6 +539,9 @@ function Invoke-DeviceInspectorPackTarget {
         foreach ($objChild in $objJob.ChildJobs) {
             if ($null -ne $objChild.JobStateInfo.Reason) { $arrMessage += [string]$objChild.JobStateInfo.Reason.Message }
         }
+        # A refused logon shows when the job ends. The target is recorded, so no other attempt is made.
+        $exceptionRefused = Test-InspectorCredentialJob -Job $objJob -ComputerName $ComputerName -Credential $Credential
+        if ($null -ne $exceptionRefused) { $arrMessage = @([string]$exceptionRefused.Message) }
         if ($strOutput.Length -gt 1MB) { $strOutput = $strOutput.Substring(0, 1MB) + "`r`n[output cut]" }
         [pscustomobject]@{
             Succeeded = ($objJob.State -eq 'Completed' -and $arrMessage.Count -eq 0)

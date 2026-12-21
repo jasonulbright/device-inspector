@@ -1,7 +1,8 @@
 #Requires -Version 5.1
 # The window parts that are not a device page: the connection row, the home page, page search and history, the options
 # dialog and the first setup. start-deviceinspector.ps1 dot-sources this file, so the file uses the controls, the state
-# and the functions of that script. No control takes an account or a password: the tool uses the signed-in user.
+# and the functions of that script. No control of the window takes a password. The tool uses the signed-in user, or the alternate
+# credential that the standard Windows credential dialog gives. The credential stays in memory only.
 
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification='$global:Prefs belongs to start-deviceinspector.ps1.')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification='WPF event handler scriptblocks bind positional sender and args.')]
@@ -21,6 +22,7 @@ $lstPageSearch  = $window.FindName('lstPageSearch')
 $btnConnect        = $window.FindName('btnConnect')
 $btnDisconnect     = $window.FindName('btnDisconnect')
 $btnPing           = $window.FindName('btnPing')
+$btnCredential     = $window.FindName('btnCredential')
 $cboRecentDevices  = $window.FindName('cboRecentDevices')
 $txtPort           = $window.FindName('txtPort')
 $chkUseSsl         = $window.FindName('chkUseSsl')
@@ -70,6 +72,139 @@ function Save-ShellConnectionSetting {
     return $true
 }
 
+# === Alternate credentials ===
+# One credential for the SMS Provider and for every device. The module holds it in memory, for every runspace of the window.
+# The window asks for it with the standard Windows credential dialog (Get-Credential). It has no password box of its own. It
+# shows the account in the footer, and it never shows, saves or logs the password.
+$script:CredentialFooter = $null
+$script:CredentialShownVersion = -1
+$script:CredentialRefusedShown = ''
+
+function Request-ShellCredential {
+    param([string]$UserName = '')
+    $ask = @{
+        Title       = 'Alternate Credentials'
+        Message     = 'Enter the account for the SMS Provider and for every device. The password stays in memory. It is not saved, shown or logged.'
+        ErrorAction = 'Stop'
+    }
+    if ($UserName) { $ask['UserName'] = $UserName }
+    Get-Credential @ask
+}
+
+# True, with a message, while a read or an action runs: a change of the account must not reach a run that has started.
+function Test-ShellCredentialBusy {
+    if ($script:IsBusy -or @($script:RunList | Where-Object { $_ }).Count -gt 0) {
+        Add-LogLine 'Alternate credentials: wait until the running work and the running actions end, then change the credentials.'
+        Set-StatusText 'Wait until the running work ends.'
+        return $true
+    }
+    return $false
+}
+
+function Set-ShellCredential {
+    if (Test-ShellCredentialBusy) { return }
+    $current = Get-DeviceInspectorSessionAccount
+    $credential = $null
+    try { $credential = Request-ShellCredential -UserName $(if ($current.Mode -eq 'Alternate') { [string]$current.Account } else { '' }) }
+    catch {
+        Write-ErrorLog ('The credential dialog failed: {0}' -f $_.Exception.Message)
+        Add-LogLine 'Alternate credentials: the dialog did not open. The log file has the reason.'
+        return
+    }
+    if ($null -eq $credential) { Add-LogLine 'Alternate credentials: no change.'; return }
+    try { $account = Set-DeviceInspectorSessionCredential -Credential $credential }
+    catch {
+        Write-ErrorLog ('The credential was not set: {0}' -f $_.Exception.Message)
+        Add-LogLine 'Alternate credentials: the credential was not set. The log file has the reason.'
+        return
+    }
+    $script:CredentialRefusedShown = ''
+    Add-LogLine ('Alternate credentials: {0} is the account for the SMS Provider and every device. The password stays in memory only.' -f $account.Account)
+    Set-StatusText 'Alternate credentials set.'
+    Update-ShellCredentialFooter -Force
+}
+
+function Clear-ShellCredential {
+    if (Test-ShellCredentialBusy) { return }
+    $null = Clear-DeviceInspectorSessionCredential
+    $script:CredentialRefusedShown = ''
+    Add-LogLine 'Alternate credentials: cleared. The signed-in account applies again.'
+    Set-StatusText 'Alternate credentials cleared.'
+    Update-ShellCredentialFooter -Force
+}
+
+# Shows the account in use at the right end of the footer, with one action to change it and one to clear it.
+function Initialize-ShellCredentialFooter {
+    param([Parameter(Mandatory)]$Site)
+    $grid = $Site.Parent
+    if ($grid -isnot [System.Windows.Controls.Grid]) { return }
+    $footerStyle = Get-SuiteFooterStyle
+    $makeElement = {
+        param([string]$Name, [string]$Tip, [string]$AutomationName, [int]$Column, [scriptblock]$OnOpen)
+        $element = New-Object System.Windows.Controls.TextBlock
+        $element.Name = $Name
+        $element.Margin = [System.Windows.Thickness]::new(12, 0, 0, 0)
+        $element.VerticalAlignment = 'Center'
+        $element.HorizontalAlignment = 'Right'
+        $element.ToolTip = $Tip
+        [System.Windows.Automation.AutomationProperties]::SetName($element, $AutomationName)
+        $element.FontFamily = New-Object System.Windows.Media.FontFamily($footerStyle.FontFamily)
+        $element.FontSize = [double]$footerStyle.FontSize
+        $element.FontWeight = [System.Windows.FontWeights]::($footerStyle.FontWeight)
+        $element.FontStyle = [System.Windows.FontStyles]::($footerStyle.FontStyle)
+        $element.TextDecorations = $null
+        $element.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $footerStyle.Foreground)
+        $element.Cursor = [System.Windows.Input.Cursors]::Hand
+        $element.Focusable = $true
+        $element.Add_MouseLeftButtonUp($OnOpen)
+        $element.Add_KeyUp({ param($sender, $e) if ($e.Key -eq 'Enter' -or $e.Key -eq 'Space') { & $sender.Tag } })
+        $element.Tag = $OnOpen
+        [System.Windows.Controls.Grid]::SetColumn($element, $Column)
+        [void]$grid.Children.Add($element)
+        try { $window.RegisterName($Name, $element) } catch { $null = $_ }
+        $element
+    }
+    foreach ($index in 1..2) {
+        $column = New-Object System.Windows.Controls.ColumnDefinition
+        $column.Width = [System.Windows.GridLength]::Auto
+        [void]$grid.ColumnDefinitions.Add($column)
+    }
+    $columnBase = $grid.ColumnDefinitions.Count - 2
+    $script:CredentialFooter = @{
+        Account = (& $makeElement 'txtFooterAccount' 'The account that Device Inspector uses for the SMS Provider and for every device. Select it to enter alternate credentials.' 'Account In Use' $columnBase { Set-ShellCredential })
+        Clear   = (& $makeElement 'txtFooterAccountClear' 'Remove the alternate credentials from memory. The signed-in account applies again.' 'Clear Alternate Credentials' ($columnBase + 1) { Clear-ShellCredential })
+    }
+    $script:CredentialFooter.Clear.Text = 'Clear Alternate Credentials'
+    $script:CredentialShownVersion = -1
+    Update-ShellCredentialFooter -Force
+    $timer = New-Object System.Windows.Threading.DispatcherTimer
+    $timer.Interval = [TimeSpan]::FromMilliseconds(1000)
+    $timer.Add_Tick({ try { Update-ShellCredentialFooter } catch { $null = $_ } })
+    $timer.Start()
+    $script:CredentialTimer = $timer
+}
+
+# Brings the footer and the log up to date with the account state of the module. A refused credential shows once for each state.
+function Update-ShellCredentialFooter {
+    param([switch]$Force)
+    if ($null -eq $script:CredentialFooter) { return }
+    $state = Get-DeviceInspectorSessionAccount
+    if (-not $Force -and $state.Version -eq $script:CredentialShownVersion) { return }
+    $script:CredentialShownVersion = $state.Version
+    $alternate = $state.Mode -eq 'Alternate'
+    $refused = @($state.Refused)
+    $suffix = if (-not $alternate) { 'Signed In' } elseif ($refused.Count -gt 0) { 'Refused' } else { 'Alternate' }
+    $script:CredentialFooter.Account.Text = ('Account: {0} ({1})' -f $state.Account, $suffix)
+    $script:CredentialFooter.Clear.Visibility = if ($alternate) { 'Visible' } else { 'Collapsed' }
+    if ($refused.Count -gt 0) {
+        $line = ('Alternate credentials: Windows refused {0} on {1}. One attempt was made. No other attempt is made there until you set the credentials again.' -f $state.Account, ($refused -join ', '))
+        if ($line -ne $script:CredentialRefusedShown) {
+            $script:CredentialRefusedShown = $line
+            Add-LogLine $line
+            Set-StatusText ('Windows refused {0}. Set the credentials again.' -f $state.Account)
+        }
+    }
+}
 # === Session ===
 function Set-ShellWarning {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification='Sets one text of the window.')]
@@ -567,7 +702,7 @@ function Show-OptionsDialog {
             <Grid Margin="20,16,20,16">
                 <StackPanel x:Name="paneWelcome" Visibility="Collapsed">
                     <TextBlock Text="Welcome to Device Inspector" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    <TextBlock FontSize="12" TextWrapping="Wrap" Text="This setup saves the site of this tool for your Windows account. The tool needs no password. You can skip the setup and set the site later in Options."/>
+                    <TextBlock FontSize="12" TextWrapping="Wrap" Text="This setup saves the site of this tool for your Windows account. The tool saves no password. You can skip the setup and set the site later in Options."/>
                 </StackPanel>
                 <StackPanel x:Name="paneConnection" Visibility="Visible">
                     <TextBlock Text="Configuration Manager Connection" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
@@ -583,7 +718,7 @@ function Show-OptionsDialog {
                         <CheckBox x:Name="chkShowPing" Content="Show Ping Button" FontSize="12" Margin="0,12,0,0" ToolTip="Show a Ping button beside Connect."/>
                         <Button x:Name="btnRunSetup" Content="Run Setup" Style="{StaticResource DialogButton}" HorizontalAlignment="Left" Margin="0,12,0,0" ToolTip="Close this dialog and start the setup steps."/>
                     </StackPanel>
-                    <TextBlock Text="The tool connects with the Windows account that runs it and stores no password. The tool needs the Configuration Manager console on this computer. The account needs local administrator rights on the device (WinRM). For the site, a domain admin account that is a local administrator of the SMS Provider computer needs no Configuration Manager role. An account with fewer rights on the site is not tested. Only actions make changes."
+                    <TextBlock Text="The tool connects with the Windows account that runs it. You can enter alternate credentials with Alternate Credentials in the window. The tool holds them in memory only and stores no password. The tool needs the Configuration Manager console on this computer. The account needs local administrator rights on the device (WinRM). For the site, a domain admin account that is a local administrator of the SMS Provider computer needs no Configuration Manager role. An account with fewer rights on the site is not tested. Only actions make changes."
                                FontSize="11" TextWrapping="Wrap" Margin="0,16,0,0"
                                Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
                 </StackPanel>
@@ -918,9 +1053,10 @@ $window.Add_PreviewKeyDown({
 $btnConnect.Add_Click({ Connect-ShellDevice })
 $btnDisconnect.Add_Click({ Disconnect-ShellDevice })
 $btnPing.Add_Click({ Test-ShellPing })
+$btnCredential.Add_Click({ Set-ShellCredential })
 # The connection controls follow the Inspect button: busy work disables them.
 $btnInspect.Add_IsEnabledChanged({
-    foreach ($control in $btnConnect, $btnPing, $cboRecentDevices, $txtPort, $chkUseSsl) { $control.IsEnabled = $btnInspect.IsEnabled }
+    foreach ($control in $btnConnect, $btnPing, $btnCredential, $cboRecentDevices, $txtPort, $chkUseSsl) { $control.IsEnabled = $btnInspect.IsEnabled }
 })
 $cboRecentDevices.Add_SelectionChanged({ if ($cboRecentDevices.SelectedItem) { $txtDevice.Text = [string]$cboRecentDevices.SelectedItem } })
 $chkUseSsl.Add_Click({ $null = Save-ShellConnectionSetting })
