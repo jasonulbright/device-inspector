@@ -307,7 +307,7 @@ Describe 'Repository text' {
         $lib | Should -Match 'ERROR privacy'
         $lib | Should -Match 'owner-names\.local\.txt'
         # The log line names the kind of the match and never the matched value.
-        $lib | Should -Not -Match "Log \(.*\$m\.Value"
+        $lib | Should -Not -Match 'Log \(.*\$m\.Value'
         $script:InvokeText | Should -Match 'owner-names\.local\.txt'
     }
 

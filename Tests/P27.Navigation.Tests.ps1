@@ -293,6 +293,8 @@ Describe 'The shell' {
         }
 
         It 'shows the views of an open group and hides those of a collapsed group, with the state on the header' {
+            # The app runs without strict mode, and its view buttons carry IsGroup only for a group. Run the function the same way.
+            Set-StrictMode -Off
             Update-ShellNavigation
             $devices = @($script:ViewButtons | Where-Object { $_.Name -in 'Device', 'Device list', 'Report' })
             foreach ($d in $devices) { [string]$d.Button.Visibility | Should -Be 'Visible' }
@@ -303,6 +305,7 @@ Describe 'The shell' {
         }
 
         It 'keeps the view on screen visible in a collapsed group' {
+            Set-StrictMode -Off
             $script:ActiveView = 'Logs'
             Update-ShellNavigation
             [string](($script:ViewButtons | Where-Object { $_.Name -eq 'Logs' }).Button.Visibility) | Should -Be 'Visible'
@@ -310,6 +313,7 @@ Describe 'The shell' {
         }
 
         It 'toggles a group, saves the list and shows the change' {
+            Set-StrictMode -Off
             Switch-ShellNavigationGroup -Name 'Monitoring'
             @($script:NavCollapsed) | Should -Not -Contain 'Monitoring'
             @($global:Prefs['NavCollapsedGroups']) | Should -Not -Contain 'Monitoring'
@@ -321,6 +325,7 @@ Describe 'The shell' {
         }
 
         It 'collapses and expands on request, whatever the state is' {
+            Set-StrictMode -Off
             Switch-ShellNavigationGroup -Name 'Devices' -Collapse $true
             Switch-ShellNavigationGroup -Name 'Devices' -Collapse $true
             @($script:NavCollapsed) | Should -Contain 'Devices'

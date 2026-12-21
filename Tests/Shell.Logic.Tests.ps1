@@ -226,6 +226,7 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $txtStatus = [pscustomobject]@{ Text = '' }
         $script:Inspection = $null
         $script:ActionsEnabled = $false
+        $script:ViewButtons = @()
         $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
     }
 
