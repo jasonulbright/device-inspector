@@ -148,7 +148,9 @@ Describe 'Session card' {
 
 Describe 'Page list' {
     It 'lists every page except the home page' {
-        $script:ViewButtons = @(@{ Name = 'Home'; Button = $null; IsGroup = $false }, @{ Name = 'Logs'; Button = $null; IsGroup = $false })
+        # The app runs without strict mode, and its view buttons carry IsGroup only for a group. Run the function the same way.
+        Set-StrictMode -Off
+        $script:ViewButtons = @(@{ Name = 'Home'; Button = $null }, @{ Name = 'Logs'; Button = $null })
         $script:ViewMeta = @{ Home = @{ Title = 'Home'; Subtitle = 'h' }; Logs = @{ Title = 'Logs'; Subtitle = 'l' } }
         @(Get-ShellPageList).Name | Should -Be @('Logs')
     }
