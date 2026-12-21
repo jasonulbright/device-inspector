@@ -4,17 +4,22 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.21.0032] - 2026-12-21
+
+## 1 credential covers every device connection
+
 ### Added
 
-- Add the Alternate Credentials button to the window. It opens the standard Windows credential dialog.
-- Show the account in use in the footer. Add the Clear Alternate Credentials action.
-- Use one credential for the SMS Provider and for every device connection. This covers CIM over WSMan and DCOM, WinRM, admin share reads, log reads and every action.
-- Keep the credential in memory only. Device Inspector never saves, prints or logs it.
-- Use the same credential code for the command line parameter Credential and for the window.
+- Add the Alternate Credentials button to the window.
+- Show the account in use in the footer.
+- Add the Clear Alternate Credentials action.
+- Use one credential for the SMS Provider and for every device connection.
+- Keep the credential in memory only.
+- Use the same credential code for the Credential parameter and the window.
 
 ### Changed
 
-- Stop after the first refused logon for each device and account. Show a clear message. The account does not lock out.
+- Stop after the first refused logon for each device and account.
 - Start the tools that the window opens with the alternate credential for network access.
 
 ## [2026.12.20.0031] - 2026-12-20
