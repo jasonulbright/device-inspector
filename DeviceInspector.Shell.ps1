@@ -157,7 +157,7 @@ function Initialize-ShellCredentialFooter {
         $element.Cursor = [System.Windows.Input.Cursors]::Hand
         $element.Focusable = $true
         $element.Add_MouseLeftButtonUp($OnOpen)
-        $element.Add_KeyUp({ param($sender, $e) if ($e.Key -eq 'Enter' -or $e.Key -eq 'Space') { & $sender.Tag } })
+        $element.Add_KeyUp({ param($objSource, $objKey) if ($objKey.Key -eq 'Enter' -or $objKey.Key -eq 'Space') { & $objSource.Tag } })
         $element.Tag = $OnOpen
         [System.Windows.Controls.Grid]::SetColumn($element, $Column)
         [void]$grid.Children.Add($element)

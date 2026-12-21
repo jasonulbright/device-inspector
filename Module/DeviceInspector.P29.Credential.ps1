@@ -65,7 +65,7 @@ function Get-InspectorCredentialState {
                 [System.Threading.Monitor]::Exit($objDomain)
             }
         }
-        , $objState
+        $objState
     }
 }
 
@@ -235,7 +235,7 @@ function New-InspectorRefusedException {
     # .NOTES
     # PRIVATE/INTERNAL HELPER. Version: 1.0.20261221.0
     [CmdletBinding(PositionalBinding = $false)]
-    [OutputType([System.Exception])]
+    [OutputType([System.InvalidOperationException])]
     param (
         [Parameter(Mandatory = $true)][string]$ComputerName,
         [Parameter(Mandatory = $true)][System.Management.Automation.PSCredential]$Credential,
