@@ -16,6 +16,7 @@ $script:HarnessRoot = Split-Path -Parent $PSScriptRoot
 . "$PSScriptRoot\WindowMeasure.ps1"
 
 if (-not (Test-Path variable:global:HarnessSession)) { $global:HarnessSession = $null }
+if (-not (Test-Path variable:global:HarnessStalled)) { $global:HarnessStalled = $null }
 
 # The design size of the main window: the work area of a maximized window in this session (a 1080p screen at 100 percent
 # scaling gives 1920x1032). The tests read it here and hardcode no pixel size except the 1024x720 minimum-size case.
@@ -51,8 +52,10 @@ $script:HarnessBootstrap = {
 
     function Open-TestWindow {
         param([string]$XamlPath, [bool]$Dark = $true, [double]$Width = 0, [double]$Height = 0, [string]$XamlText)
+        Set-Progress 'Open-TestWindow: reading the XAML'
         [xml]$xaml = if ($XamlText) { $XamlText } else { [System.IO.File]::ReadAllText($XamlPath) }
         $reader = New-Object System.Xml.XmlNodeReader $xaml
+        Set-Progress 'Open-TestWindow: XamlReader.Load'
         $w = [System.Windows.Markup.XamlReader]::Load($reader)
         $w.WindowStartupLocation = 'Manual'
         # SUITE_VISIBLE_WINDOWS=1 (the visible lab run in the interactive lab session) shows the window on the desktop.
@@ -61,7 +64,9 @@ $script:HarnessBootstrap = {
         $w.ShowInTaskbar = $visible
         if ($Width -le 0 -or $Height -le 0) { $wa = [System.Windows.SystemParameters]::WorkArea; $Width = [Math]::Max(1280, [int]$wa.Width); $Height = [Math]::Max(800, [int]$wa.Height) }
         $w.Width = $Width; $w.Height = $Height
+        Set-Progress 'Open-TestWindow: ChangeTheme'
         [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($w, $(if ($Dark) { 'Dark.Steel' } else { 'Light.Blue' }))
+        Set-Progress 'Open-TestWindow: Show'
         $w.Show()
         Sync-Layout $w
         # MetroWindow fades its root grid in; measure after the fade ends.
@@ -103,13 +108,20 @@ $script:HarnessBootstrap = {
     # Several layout passes with short pauses, so templates and animations of a newly shown
     # or newly enabled control have run before it is measured.
     function Wait-Layout {
-        param($Window, [int]$Passes = 4)
-        for ($i = 0; $i -lt $Passes; $i++) { Sync-Layout $Window; Start-Sleep -Milliseconds 40 }
+        param($Window, [int]$Passes = 4, [int]$SleepMs = 40)
+        for ($i = 0; $i -lt $Passes; $i++) { Sync-Layout $Window; if ($SleepMs -gt 0) { Start-Sleep -Milliseconds $SleepMs } }
         Sync-Layout $Window
+    }
+
+    # Tells the Pester thread that the STA code is still moving (Invoke-WpfSta stops a call that stays silent). A step name is optional.
+    function Set-Progress {
+        param([string]$Step)
+        if ($Progress) { if ($Step) { $Progress.Step = $Step }; $Progress.At = [datetime]::UtcNow }
     }
 
     function Sync-Layout {
         param($Window)
+        Set-Progress
         $Window.UpdateLayout()
         $Window.Dispatcher.Invoke([action] {}, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
     }
@@ -144,6 +156,7 @@ function Get-WpfSession {
     $rs.ThreadOptions = 'ReuseThread'
     $rs.Open()
     $rs.SessionStateProxy.SetVariable('Root', $script:HarnessRoot)
+    $rs.SessionStateProxy.SetVariable('Progress', [hashtable]::Synchronized(@{ Step = 'start'; At = [datetime]::UtcNow }))
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
     [void]$ps.AddScript($script:HarnessBootstrap.ToString(), $false)
@@ -169,33 +182,62 @@ function Close-WpfSession {
     if ($Force -and $global:HarnessSession) { $global:HarnessSession.Dispose(); $global:HarnessSession = $null }
 }
 
+# Seconds without a sign of life from the STA code before a call is stopped as stalled. Sync-Layout reports progress at every layout pass,
+# so a healthy measurement is never silent for long. A stall (a wait on a dispatcher that never answers) fails the call with a message
+# instead of hanging the Pester run. SUITE_WINDOW_STALL_SECONDS overrides the limit.
+function Get-WpfStallSeconds {
+    $v = 0
+    if ([int]::TryParse([string]$env:SUITE_WINDOW_STALL_SECONDS, [ref]$v) -and $v -gt 0) { return $v }
+    return 180
+}
+
 function Invoke-WpfSta {
     param(
         [Parameter(Mandatory)][scriptblock]$Script,
-        [hashtable]$Arguments = @{}
+        [hashtable]$Arguments = @{},
+        [int]$StallSeconds = (Get-WpfStallSeconds)
     )
+    # After a stall every later call fails at once with the first message: a new session after the dropped one hangs the same way.
+    if ($global:HarnessStalled) { throw ('An earlier window measurement stalled, so this call did not start. First message: {0}' -f $global:HarnessStalled) }
     $rs = Get-WpfSession
     $rs.SessionStateProxy.SetVariable('Arguments', $Arguments)
+    $progress = [hashtable]::Synchronized(@{ Step = 'start'; At = [datetime]::UtcNow })
+    $rs.SessionStateProxy.SetVariable('Progress', $progress)
     $ps = [powershell]::Create()
+    $stalled = $false
     try {
         $ps.Runspace = $rs
         [void]$ps.AddScript($Script.ToString(), $false)
-        $out = @($ps.Invoke())
+        $async = $ps.BeginInvoke()
+        while (-not $async.AsyncWaitHandle.WaitOne(1000)) {
+            $silent = ([datetime]::UtcNow - $progress.At).TotalSeconds
+            if ($silent -ge $StallSeconds) {
+                $stalled = $true
+                # The STA thread cannot be taken back, so the session is dropped. The next call starts a new one.
+                $global:HarnessSession = $null
+                try { [void]$ps.BeginStop($null, $null) } catch { $null = $_ }
+                $global:HarnessStalled = ('The window measurement stalled: no layout pass for {0} seconds. Last step: {1}. The STA runspace was dropped. SUITE_WINDOW_STALL_SECONDS sets the limit.' -f [int]$silent, $progress.Step)
+                throw $global:HarnessStalled
+            }
+        }
+        $out = @($ps.EndInvoke($async))
         if ($ps.HadErrors -and $ps.Streams.Error.Count -gt 0) {
             throw (($ps.Streams.Error | ForEach-Object { $_.ToString() }) -join "`n")
         }
         return $out
     }
     finally {
-        $ps.Dispose()
-        # Close every window the call left open (a failed test must not leave a window on the lab desktop).
-        $ps2 = [powershell]::Create()
-        try {
-            $ps2.Runspace = $rs
-            [void]$ps2.AddScript('if (Get-Command Close-SuiteOpenWindow -ErrorAction SilentlyContinue) { [void](Close-SuiteOpenWindow) }', $false)
-            [void]$ps2.Invoke()
+        if (-not $stalled) {
+            $ps.Dispose()
+            # Close every window the call left open (a failed test must not leave a window on the lab desktop).
+            $ps2 = [powershell]::Create()
+            try {
+                $ps2.Runspace = $rs
+                [void]$ps2.AddScript('if (Get-Command Close-SuiteOpenWindow -ErrorAction SilentlyContinue) { [void](Close-SuiteOpenWindow) }', $false)
+                [void]$ps2.Invoke()
+            }
+            catch { $null = $_ }
+            finally { $ps2.Dispose() }
         }
-        catch { $null = $_ }
-        finally { $ps2.Dispose() }
     }
 }
