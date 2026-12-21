@@ -22,7 +22,7 @@ BeforeAll {
 AfterAll {
     # Put the shared session back and close the sessions of these tests. A dropped session can still run its last sleep.
     foreach ($s in $script:OwnSessions) { try { $s.Dispose() } catch { $null = $_ } }
-    if ($script:WindowGuard.Allowed) { $global:HarnessSession = $script:SharedSession }
+    if ($script:WindowGuard.Allowed) { $global:HarnessSession = $script:SharedSession; $global:HarnessStalled = $null }
 }
 
 Describe 'Invoke-WpfSta stall guard' -Skip:(-not $script:WindowGuard.Allowed) {
@@ -49,6 +49,9 @@ Describe 'Invoke-WpfSta stall guard' -Skip:(-not $script:WindowGuard.Allowed) {
         $sw.Elapsed.TotalSeconds | Should -BeLessThan 9
         # The stalled session is dropped, so the next call runs in a new session.
         $global:HarnessSession | Should -BeNullOrEmpty
+        # Later calls fail at once while the stall is recorded.
+        { Invoke-WpfSta -StallSeconds 2 -Script { 1 } } | Should -Throw '*earlier window measurement stalled*'
+        $global:HarnessStalled = $null
     }
 
     It 'lets a slow call finish while it keeps reporting progress' {

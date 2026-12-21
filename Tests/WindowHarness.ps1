@@ -16,6 +16,7 @@ $script:HarnessRoot = Split-Path -Parent $PSScriptRoot
 . "$PSScriptRoot\WindowMeasure.ps1"
 
 if (-not (Test-Path variable:global:HarnessSession)) { $global:HarnessSession = $null }
+if (-not (Test-Path variable:global:HarnessStalled)) { $global:HarnessStalled = $null }
 
 # The design size of the main window: the work area of a maximized window in this session (a 1080p screen at 100 percent
 # scaling gives 1920x1032). The tests read it here and hardcode no pixel size except the 1024x720 minimum-size case.
@@ -196,6 +197,8 @@ function Invoke-WpfSta {
         [hashtable]$Arguments = @{},
         [int]$StallSeconds = (Get-WpfStallSeconds)
     )
+    # After a stall every later call fails at once with the first message: a new session after the dropped one hangs the same way.
+    if ($global:HarnessStalled) { throw ('An earlier window measurement stalled, so this call did not start. First message: {0}' -f $global:HarnessStalled) }
     $rs = Get-WpfSession
     $rs.SessionStateProxy.SetVariable('Arguments', $Arguments)
     $progress = [hashtable]::Synchronized(@{ Step = 'start'; At = [datetime]::UtcNow })
@@ -213,7 +216,8 @@ function Invoke-WpfSta {
                 # The STA thread cannot be taken back, so the session is dropped. The next call starts a new one.
                 $global:HarnessSession = $null
                 try { [void]$ps.BeginStop($null, $null) } catch { $null = $_ }
-                throw ('The window measurement stalled: no layout pass for {0} seconds. Last step: {1}. The STA runspace was dropped. SUITE_WINDOW_STALL_SECONDS sets the limit.' -f [int]$silent, $progress.Step)
+                $global:HarnessStalled = ('The window measurement stalled: no layout pass for {0} seconds. Last step: {1}. The STA runspace was dropped. SUITE_WINDOW_STALL_SECONDS sets the limit.' -f [int]$silent, $progress.Step)
+                throw $global:HarnessStalled
             }
         }
         $out = @($ps.EndInvoke($async))
