@@ -529,7 +529,7 @@ function Split-InspectorUserName {
     # The user name of a credential.
     #
     # .EXAMPLE
-    # Split-InspectorUserName -UserName 'CONTOSO\labadmin'
+    # Split-InspectorUserName -UserName 'CONTOSO\alt.user'
     #
     # .NOTES
     # PRIVATE/INTERNAL HELPER. Version: 1.0.20261221.0
