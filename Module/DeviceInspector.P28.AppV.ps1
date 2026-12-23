@@ -91,7 +91,8 @@ $script:scriptBlockAppVAction = {
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
     try {
-        if ($Name -notmatch '^[^"\x00-\x1F]{1,256}\z' -or $Version -notmatch '^[^"\x00-\x1F]{0,64}\z') {
+        # A value that ends in a backslash would turn the closing quote of the argument into a literal quote.
+        if ($Name -notmatch '^[^"\x00-\x1F]{1,256}(?<!\\)\z' -or $Version -notmatch '^[^"\x00-\x1F]{0,64}(?<!\\)\z') {
             return [pscustomobject]@{ Succeeded = $false; Summary = 'The name or the version has a character that is not allowed. Nothing ran.'; Steps = @($listStep); Detail = @() }
         }
         if ($Target -eq 'Package' -and $Operation -eq 'Repair') {

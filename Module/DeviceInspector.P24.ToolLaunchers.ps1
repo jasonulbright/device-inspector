@@ -576,7 +576,8 @@ function Start-DeviceInspectorTool {
         }
         $listStep.Add(('Starting: {0}' -f $strCommand))
         try {
-            $objStarted = Start-DeviceToolProcess -FilePath $objProgram.Path -ArgumentList $arrArgument -ComputerName $ComputerName
+            # The AMT tools sign in to the AMT interface themselves: they get no network identity of the session credential.
+            $objStarted = Start-DeviceToolProcess -FilePath $objProgram.Path -ArgumentList $arrArgument -ComputerName $ComputerName -SignedIn:($Name -like 'Amt*')
         } catch {
             $listDetail.Add(('Start: {0}' -f $_.Exception.Message))
             return & $scriptBlockEnd $false ('{0} did not start. The action log has the reason.' -f $strTitle)

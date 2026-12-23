@@ -25,13 +25,14 @@ $script:scriptBlockRuckZuckInstall = {
     $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $strTemp = ''
     try {
-        $strPattern = '^[^"\x00-\x1F]{0,128}\z'
-        if ($ProductName -notmatch '^[^"\x00-\x1F]{1,128}\z' -or $Manufacturer -notmatch $strPattern -or $ProductVersion -notmatch $strPattern) {
+        # A value that ends in a backslash would turn the closing quote of the argument into a literal quote.
+        $strPattern = '^[^"\x00-\x1F]{0,128}(?<!\\)\z'
+        if ($ProductName -notmatch '^[^"\x00-\x1F]{1,128}(?<!\\)\z' -or $Manufacturer -notmatch $strPattern -or $ProductVersion -notmatch $strPattern) {
             return [pscustomobject]@{ Succeeded = $false; Summary = 'A name, a vendor or a version has a character that is not allowed. Nothing ran.'; Steps = @($listStep); Detail = @() }
         }
         $strProgram = ''
         $arrCandidate = @()
-        foreach ($strRoot in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData)) {
+        foreach ($strRoot in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
             if ($strRoot) {
                 $arrCandidate += Join-Path -Path $strRoot -ChildPath 'RuckZuck\RZGet.exe'
                 $arrCandidate += Join-Path -Path $strRoot -ChildPath 'RZGet\RZGet.exe'

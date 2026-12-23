@@ -44,7 +44,7 @@ Describe 'Intel AMT tools' {
             param($Name)
             (Start-DeviceInspectorTool -Name $Name -ComputerName 'WS01').Succeeded | Should -BeTrue
         }
-        Should -Invoke -ModuleName DeviceInspectorCommon Start-DeviceToolProcess -Times 1 -Exactly -ParameterFilter { $FilePath -eq 'C:\app\vPro\tool.exe' -and ($ArgumentList -join ' ') -eq '-host WS01' -and $ComputerName -eq 'WS01' }
+        Should -Invoke -ModuleName DeviceInspectorCommon Start-DeviceToolProcess -Times 1 -Exactly -ParameterFilter { $FilePath -eq 'C:\app\vPro\tool.exe' -and ($ArgumentList -join ' ') -eq '-host WS01' -and $ComputerName -eq 'WS01' -and $SignedIn }
     }
 
     It 'starts nothing in a dry run' {
@@ -183,6 +183,11 @@ Describe 'App-V 4.6 action' {
             (Invoke-Block -BlockName 'scriptBlockAppVAction' -ArgumentList @($true, 'Package', 'Repair', 'Viewer', '')).Succeeded | Should -BeFalse
         }
 
+        It 'refuses a name or a version that ends in a backslash' {
+            (Invoke-Block -BlockName 'scriptBlockAppVAction' -ArgumentList @($true, 'Application', 'Load', 'Viewer\', '1.0')).Succeeded | Should -BeFalse
+            (Invoke-Block -BlockName 'scriptBlockAppVAction' -ArgumentList @($true, 'Application', 'Load', 'Viewer', '1.0\')).Succeeded | Should -BeFalse
+        }
+
         It 'refuses a name with a quote before it reads anything' {
             $objResult = Invoke-Block -BlockName 'scriptBlockAppVAction' -ArgumentList @($true, 'Application', 'Load', 'Vie"wer', '1.0')
             $objResult.Succeeded | Should -BeFalse
@@ -302,6 +307,8 @@ Describe 'RuckZuck install' {
             @{ Product = 'Bad"Name'; Vendor = ''; Version = '' }
             @{ Product = '7-Zip'; Vendor = "Ven`tdor"; Version = '' }
             @{ Product = '7-Zip'; Vendor = ''; Version = 'a"b' }
+            @{ Product = 'Name\'; Vendor = ''; Version = '' }
+            @{ Product = '7-Zip'; Vendor = 'Vendor\'; Version = '' }
         ) {
             $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, $Product, $Vendor, $Version)
             $objResult.Succeeded | Should -BeFalse

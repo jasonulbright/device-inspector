@@ -1362,9 +1362,6 @@ $btnViewTools.Add_Click({ Set-ActiveView -View 'Tools' })
 $btnViewReport.Add_Click({ Set-ActiveView -View 'Report' })
 $btnViewMonitor.Add_Click({ Set-ActiveView -View 'Event Monitoring' })
 
-Initialize-MaintList
-Initialize-ReportSection
-Show-MaintPart
 
 # === Endpoint protection, App-V 4.6, RuckZuck and the program update (Q-264) ===
 # Every change goes through Invoke-DeviceAction. The RuckZuck catalog and the update check belong to no device.
@@ -1379,7 +1376,6 @@ function ConvertTo-PackText {
 function Clear-PackPageView {
     Clear-EndpointView
     Clear-AppVView
-    Clear-UpdateView
 }
 
 function Update-PackPageControlState {
@@ -1642,3 +1638,8 @@ Register-AdminCopy -Grid $gridRz -ItemName 'menuRzCopy' -Label 'RuckZuck'
 $btnUpdateCheck.Add_Click({ Invoke-UpdateCheck })
 $btnUpdateInstall.Add_Click({ Invoke-UpdateInstall })
 Register-AdminCopy -Grid $gridUpdate -ItemName 'menuUpdateCopy' -Label 'Program Update'
+
+# The first fill of the pages runs last, after every function above exists.
+Initialize-MaintList
+Initialize-ReportSection
+Show-MaintPart
