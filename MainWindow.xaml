@@ -595,7 +595,7 @@
                 <!-- ============================================================ -->
                 <ScrollViewer x:Name="viewHome" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="8,8,8,8">
-                        <TextBlock Text="Enter a device name, then select Connect or Inspect. The tool uses your Windows account and only reads until you turn on Enable Actions."
+                        <TextBlock Text="Enter a device name, then select Connect or Inspect. The tool uses your Windows account, or the account that you set with Alternate Credentials. It only reads until you turn on Enable Actions."
                                    FontSize="12" TextWrapping="Wrap"/>
                         <TextBlock Text="Pinned Pages" FontSize="14" FontWeight="SemiBold" Margin="0,16,0,8"/>
                         <TextBlock x:Name="txtHomeEmpty" Text="No page is pinned. Open a page, then select Pin to Home." FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>

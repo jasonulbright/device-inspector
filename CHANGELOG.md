@@ -4,6 +4,12 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix the Home text of the window: it now names Alternate Credentials as a way to change the account.
+- Fix the help of the start options: it now names Alternate Credentials.
+- Fix the help of the device list function: it now says that the read is a query.
+
 ## [2026.12.21.0032] - 2026-12-21
 
 ## 1 credential covers every device connection

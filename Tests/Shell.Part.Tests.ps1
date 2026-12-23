@@ -156,6 +156,15 @@ Describe 'Page list' {
     }
 }
 
+Describe 'Home text and Alternate Credentials' {
+    It 'names Alternate Credentials in the text of the Home view, which tells which account the tool uses' {
+        $text = [System.IO.File]::ReadAllText((Join-Path $script:AppRoot 'MainWindow.xaml'))
+        $match = [regex]::Match($text, 'Text="(Enter a device name, then select Connect or Inspect\.[^"]*)"')
+        $match.Success | Should -BeTrue
+        $match.Groups[1].Value | Should -Match 'Alternate Credentials'
+    }
+}
+
 Describe 'No credential in the window' {
     It 'has no password box and asks for no account in <Name>' -ForEach @(@{ Name = 'DeviceInspector.Shell.ps1' }, @{ Name = 'MainWindow.xaml' }) {
         $text = [System.IO.File]::ReadAllText((Join-Path $script:AppRoot $Name))
