@@ -11,14 +11,14 @@ BeforeAll {
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
     function Get-HandlerBlock {
-        param ([string]$Path, [string]$Control, [string]$Event, [string]$ModifierVariable = '')
+        param ([string]$Path, [string]$Control, [string]$EventName, [string]$ModifierVariable = '')
         $objAst = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$null, [ref]$null)
         $arrCall = @($objAst.FindAll({
                     param($objNode)
                     $objNode -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and
-                    $objNode.Expression.Extent.Text -eq $Control -and $objNode.Member.Value -eq $Event
+                    $objNode.Expression.Extent.Text -eq $Control -and $objNode.Member.Value -eq $EventName
                 }, $true))
-        if ($arrCall.Count -ne 1) { throw ('Expected one {0}.{1} call in {2} and found {3}' -f $Control, $Event, $Path, $arrCall.Count) }
+        if ($arrCall.Count -ne 1) { throw ('Expected one {0}.{1} call in {2} and found {3}' -f $Control, $EventName, $Path, $arrCall.Count) }
         $strText = $arrCall[0].Arguments[0].Extent.Text
         if ($ModifierVariable) {
             $strKeyboard = '[System.Windows.Input.Keyboard]::Modifiers'
@@ -28,8 +28,8 @@ BeforeAll {
         & ([scriptblock]::Create($strText))
     }
 
-    $script:Window = Get-HandlerBlock -Path (Join-Path $script:AppRoot 'DeviceInspector.Shell.ps1') -Control '$window' -Event 'Add_PreviewKeyDown' -ModifierVariable '$script:TestModifier'
-    $script:DeviceBox = Get-HandlerBlock -Path (Join-Path $script:AppRoot 'start-deviceinspector.ps1') -Control '$txtDevice' -Event 'Add_KeyDown'
+    $script:Window = Get-HandlerBlock -Path (Join-Path $script:AppRoot 'DeviceInspector.Shell.ps1') -Control '$window' -EventName 'Add_PreviewKeyDown' -ModifierVariable '$script:TestModifier'
+    $script:DeviceBox = Get-HandlerBlock -Path (Join-Path $script:AppRoot 'start-deviceinspector.ps1') -Control '$txtDevice' -EventName 'Add_KeyDown'
 
     # Functions that the handlers call. Each one records its call.
     function Switch-ShellSidebar { $script:Calls += 'Switch-ShellSidebar' }
