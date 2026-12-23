@@ -12,7 +12,7 @@ Set-StrictMode -Version Latest
 # Runs on the device. Reads the applications, the packages and the cache setting.
 $script:scriptBlockAppVRead = {
     $ErrorActionPreference = 'Stop'
-    $listItem = New-Object -TypeName 'System.Collections.Generic.List[object]'
+    $arrItem = @()
     $listProblem = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $strNamespace = 'root\microsoft\appvirt\client'
@@ -33,7 +33,7 @@ $script:scriptBlockAppVRead = {
             $objItem.LastLaunch = $objRow.LastLaunchOnSystem
             $objItem.CachedOsdPath = [string]$objRow.CachedOsdPath
             $objItem.OriginalOsdPath = [string]$objRow.OriginalOsdPath
-            $listItem.Add($objItem)
+            $arrItem += $objItem
         }
     } catch {
         $listProblem.Add('The App-V applications cannot be read. The log file has the reason.')
@@ -50,7 +50,7 @@ $script:scriptBlockAppVRead = {
             $objItem.CachedPercentage = $objRow.CachedPercentage
             $objItem.InUse = [bool]$objRow.InUse
             $objItem.Locked = [bool]$objRow.Locked
-            $listItem.Add($objItem)
+            $arrItem += $objItem
         }
     } catch {
         $listProblem.Add('The App-V packages cannot be read. The log file has the reason.')
@@ -62,12 +62,12 @@ $script:scriptBlockAppVRead = {
             foreach ($arrPair in @(@('Cache Size Value', 'FileSize'), @('Cache Drive', 'DriveLetter'))) {
                 $objItem = & $scriptBlockNewItem 'Cache' $arrPair[0]
                 $objItem.Value = [string]$objKey.GetValue($arrPair[1])
-                $listItem.Add($objItem)
+                $arrItem += $objItem
             }
             break
         }
     }
-    [pscustomobject]@{ Items = @($listItem); Problems = @($listProblem); ProblemDetail = @($listDetail) }
+    [pscustomobject]@{ Items = $arrItem; Problems = @($listProblem); ProblemDetail = @($listDetail) }
 }
 
 # Runs on the device. Changes one application or one package with sftmime.exe. The item must exist in
