@@ -305,6 +305,7 @@
         'Open-DeviceInspectorRuckZuckProductPage'
         'Get-DeviceInspectorUpdateState'
         'Install-DeviceInspectorUpdate'
+        'Invoke-DeviceInspectorAutomaticUpdateCheck'
         'Install-DeviceInspectorRuckZuckPackage'
         'Get-DeviceInspectorAppV'
         'Invoke-DeviceInspectorAppVAction'

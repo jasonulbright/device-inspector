@@ -1,5 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
 [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingComputerNameHardcoded', '', Justification = 'Test inputs are fake device names.')]
+[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'A mock body runs in the module scope and counts its calls in a global variable.')]
 [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'Mock bodies and test blocks read the variables through closures and parameters.')]
 param ()
 
@@ -241,6 +242,7 @@ Describe 'RuckZuck install' {
             Mock -ModuleName DeviceInspectorCommon Get-AuthenticodeSignature -MockWith ({ $objValid }.GetNewClosure())
             Mock -ModuleName DeviceInspectorCommon Get-Content { @('line one', 'line two') }
             Mock -ModuleName DeviceInspectorCommon Remove-Item { }
+            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { }
             $objDone = [pscustomobject]@{ Id = 5; Handle = 1; ExitCode = 0 }
             $objDone | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { param($Milliseconds) $true }
             $objDone | Add-Member -MemberType ScriptMethod -Name Kill -Value { }
@@ -286,6 +288,37 @@ Describe 'RuckZuck install' {
             $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '', 1)
             $objResult.Succeeded | Should -BeFalse
             $objSlow.Killed | Should -BeTrue
+        }
+
+        It 'reports the detection before and after the run and changes nothing for it' {
+            $global:RzDetectCalls = 0
+            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { $global:RzDetectCalls++; if ($global:RzDetectCalls -gt 2) { [pscustomobject]@{ DisplayName = '7-Zip 24.09 (x64)'; DisplayVersion = '24.09' } } }
+            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '')
+            Remove-Variable -Name RzDetectCalls -Scope Global
+            $objResult.Succeeded | Should -BeTrue
+            ($objResult.Steps -join ' ') | Should -BeLike '*Detection before: not found*'
+            ($objResult.Steps -join ' ') | Should -BeLike '*Detection after: found, version 24.09*'
+            $objResult.Summary | Should -BeLike '*is on the device*'
+        }
+
+        It 'says so when the product is not in the uninstall keys after the run' {
+            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '')
+            $objResult.Succeeded | Should -BeTrue
+            $objResult.Summary | Should -BeLike '*not in the uninstall keys*'
+        }
+
+        It 'starts nothing when the wanted version is on the device already' {
+            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = '7-Zip 24.09 (x64)'; DisplayVersion = '24.09' } }
+            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '24.09')
+            $objResult.Succeeded | Should -BeTrue
+            $objResult.Summary | Should -BeLike '*on the device already*'
+            Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
+        }
+
+        It 'lists the detection in a dry run' {
+            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = '7-Zip'; DisplayVersion = '23.01' } }
+            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', '', '24.09')
+            ($objResult.Steps -join ' ') | Should -BeLike '*Detection before: found on the device, version 23.01*'
         }
 
         It 'refuses a client without a valid signature' {

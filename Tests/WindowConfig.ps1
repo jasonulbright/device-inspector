@@ -47,7 +47,7 @@ $script:AppConfig = @{
         @{ Name = 'Program Update'; Container = 'viewProgramUpdate'; Button = 'btnViewProgramUpdate' }
     )
     # The panes of the Options dialog, in the order of its category buttons.
-    DialogPanes   = @('paneConnection', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneAbout')
+    DialogPanes   = @('paneConnection', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneUpdates', 'paneAbout')
 }
 
 # Rows of the shape that the panel functions of the module return, so the grids show real cell text.

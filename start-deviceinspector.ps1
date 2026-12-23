@@ -2501,6 +2501,52 @@ $window.Add_Loaded({
 
 # Suite update notice: one shared daily lookup across the suite tools; the launcher installs.
 $null = Start-SuiteUpdateNotice -Path $PSScriptRoot -OnResult { param($u) if ($u.Available) { Add-LogLine ('Suite update available: v{0}. Update from the AppPackager Suite Launcher.' -f $u.Latest) } }
+# Automatic update check for a copy outside a suite install: its own runspace, no overlay, no block of the window.
+function Start-DiAutomaticUpdateCheck {
+    try {
+        if (-not [bool]$global:Prefs['UpdateCheckEnabled']) { return $null }
+        $state = [hashtable]::Synchronized(@{ Done = $false; Result = $null })
+        $rs = [runspacefactory]::CreateRunspace()
+        $rs.ApartmentState = 'MTA'
+        $rs.Open()
+        $ps = [powershell]::Create()
+        $ps.Runspace = $rs
+        [void]$ps.AddScript({
+            param($State, $Root, $Hours, $Last)
+            try {
+                Import-Module -Name (Join-Path -Path $Root -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force -DisableNameChecking
+                $State.Result = Invoke-DeviceInspectorAutomaticUpdateCheck -Path $Root -Enabled $true -IntervalHours $Hours -LastCheckUtc $Last
+            }
+            catch { $State.Result = $null }
+            finally { $State.Done = $true }
+        }).AddArgument($state).AddArgument($PSScriptRoot).AddArgument([int]$global:Prefs['UpdateCheckIntervalHours']).AddArgument([string]$global:Prefs['UpdateLastCheckUtc'])
+        $handle = $ps.BeginInvoke()
+        $timer = New-Object System.Windows.Threading.DispatcherTimer
+        $timer.Interval = [TimeSpan]::FromMilliseconds(500)
+        $timer.Add_Tick({
+            if (-not $state.Done) { return }
+            $timer.Stop()
+            try {
+                $r = $state.Result
+                if ($r -and $r.Ran) {
+                    if ($r.LastCheckUtc) {
+                        $null = Set-DeviceInspectorSetting -Settings $global:Prefs -Name 'UpdateLastCheckUtc' -Value $r.LastCheckUtc
+                        Save-DiPreferences -Prefs $global:Prefs
+                    }
+                    if ($r.State.Available) { Add-LogLine ('Update available: v{0}. Open Program Update for the release page.' -f $r.State.Latest) }
+                    elseif ($r.State.Error) { Add-LogLine 'The automatic update check got no answer. It tries again at the next start.' }
+                }
+            } catch { $null = $_ }
+            try { $ps.EndInvoke($handle) } catch { $null = $_ }
+            try { $ps.Dispose() } catch { $null = $_ }
+            try { $rs.Close() } catch { $null = $_ }
+        }.GetNewClosure())
+        $timer.Start()
+        return $timer
+    }
+    catch { return $null }
+}
+$null = Start-DiAutomaticUpdateCheck
 $script:OwnsProcess = Test-DeviceInspectorProcessOwner -ScriptPath $PSCommandPath -CommandLineArgs @([Environment]::GetCommandLineArgs())
 [void]$window.ShowDialog()
 try { Stop-Transcript | Out-Null } catch { $null = $_ }

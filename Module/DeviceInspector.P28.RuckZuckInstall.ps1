@@ -6,7 +6,8 @@ Set-StrictMode -Version Latest
 # never reads a package script from the service and never runs service text. The device runs the client,
 # which talks to the service itself. The tool sends the application name, the vendor and the version
 # to the client and nothing else. No secret and no device data goes into the command line. A client
-# without a valid Authenticode signature is refused.
+# without a valid Authenticode signature is refused. Before and after the run, the device is read for the
+# product in its uninstall keys; this read changes nothing.
 
 #region Remote script blocks
 
@@ -24,6 +25,22 @@ $script:scriptBlockRuckZuckInstall = {
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $strTemp = ''
+    # A read-only look at the uninstall keys of the device for a product with this name. It starts no program.
+    $scriptBlockDetect = {
+        param([string]$Name)
+        $strPattern = '{0}*' -f [System.Management.Automation.WildcardPattern]::Escape($Name)
+        $arrVersion = New-Object -TypeName 'System.Collections.Generic.List[string]'
+        foreach ($strKey in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+            foreach ($objEntry in @(Get-ItemProperty -Path $strKey -ErrorAction SilentlyContinue)) {
+                $objName = $objEntry.PSObject.Properties['DisplayName']
+                if ($null -ne $objName -and [string]$objName.Value -like $strPattern) {
+                    $objVersion = $objEntry.PSObject.Properties['DisplayVersion']
+                    $arrVersion.Add($(if ($null -ne $objVersion) { [string]$objVersion.Value } else { '' }))
+                }
+            }
+        }
+        , @($arrVersion)
+    }
     try {
         # A value that ends in a backslash would turn the closing quote of the argument into a literal quote.
         $strPattern = '^[^"\x00-\x1F]{0,128}(?<!\\)\z'
@@ -53,9 +70,18 @@ $script:scriptBlockRuckZuckInstall = {
         $strArgument = 'install --name "{0}"' -f $ProductName
         if ($Manufacturer) { $strArgument = '{0} --vendor "{1}"' -f $strArgument, $Manufacturer }
         if ($ProductVersion) { $strArgument = '{0} --version "{1}"' -f $strArgument, $ProductVersion }
+        $arrBefore = @(& $scriptBlockDetect $ProductName)[0]
+        if (@($arrBefore).Count -gt 0) {
+            $listStep.Add(('Detection before: found on the device, version {0}.' -f ((@($arrBefore) | Select-Object -Unique) -join ', ')))
+        } else {
+            $listStep.Add('Detection before: not found in the uninstall keys of the device.')
+        }
         if ($DryRun) {
             $listStep.Add(('Dry run: would start "{0}" {1}.' -f $strProgram, $strArgument))
             return [pscustomobject]@{ Succeeded = $true; Summary = 'Dry run: the client is on the device and signed. Nothing was installed.'; Steps = @($listStep); Detail = @() }
+        }
+        if ($ProductVersion -and @($arrBefore) -contains $ProductVersion) {
+            return [pscustomobject]@{ Succeeded = $true; Summary = ('{0} {1} is on the device already. Nothing ran.' -f $ProductName, $ProductVersion); Steps = @($listStep); Detail = @() }
         }
         $strTemp = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('rzget-{0}.txt' -f [guid]::NewGuid().ToString('N'))
         $objProcess = Start-Process -FilePath $strProgram -ArgumentList $strArgument -WindowStyle Hidden -PassThru -RedirectStandardOutput $strTemp
@@ -75,7 +101,13 @@ $script:scriptBlockRuckZuckInstall = {
         if ($intExit -ne 0) {
             return [pscustomobject]@{ Succeeded = $false; Summary = ('The client failed with exit code {0}.' -f $intExit); Steps = @($listStep); Detail = @($listDetail) }
         }
-        [pscustomobject]@{ Succeeded = $true; Summary = ('The client ended with exit code 0 for {0}. Check the application on the device.' -f $ProductName); Steps = @($listStep); Detail = @($listDetail) }
+        $arrAfter = @(& $scriptBlockDetect $ProductName)[0]
+        if (@($arrAfter).Count -eq 0) {
+            $listStep.Add('Detection after: not found in the uninstall keys of the device.')
+            return [pscustomobject]@{ Succeeded = $true; Summary = ('The client ended with exit code 0, but {0} is not in the uninstall keys by this name. Check the device.' -f $ProductName); Steps = @($listStep); Detail = @($listDetail) }
+        }
+        $listStep.Add(('Detection after: found, version {0}.' -f ((@($arrAfter) | Select-Object -Unique) -join ', ')))
+        [pscustomobject]@{ Succeeded = $true; Summary = ('The client ended with exit code 0 and {0} is on the device.' -f $ProductName); Steps = @($listStep); Detail = @($listDetail) }
     } catch {
         $listDetail.Add([string]$_.Exception.Message)
         [pscustomobject]@{ Succeeded = $false; Summary = 'The install failed. The action log has the reason.'; Steps = @($listStep); Detail = @($listDetail) }

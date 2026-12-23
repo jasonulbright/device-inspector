@@ -17,6 +17,8 @@ All notable changes to Device Inspector are documented in this file.
 - Add the RuckZuck page to search the catalog and install a package with the RuckZuck client of the device.
 - Add the Program Update page to check for a new version and install it.
 - Add the Intel AMT KVM Viewer, Alarm Clock and Presence Server View tools to the Tools page.
+- Add the Updates page to Options: a copy outside a suite install checks for a new version at start.
+- Read the uninstall keys of the device before and after a RuckZuck install, and show the result.
 
 ## [2026.12.21.0032] - 2026-12-21
 

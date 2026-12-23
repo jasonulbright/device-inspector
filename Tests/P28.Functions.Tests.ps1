@@ -184,6 +184,49 @@ Describe 'Update functions' {
         Should -Invoke -ModuleName DeviceInspectorCommon Get-SuiteLatestRelease -Times 0 -Exactly
     }
 
+    It 'runs the automatic check for a copy outside the suite and gives the time to store' {
+        InModuleScope DeviceInspectorCommon -Parameters @{ Root = $script:strRoot } {
+            param($Root)
+            $objRun = Invoke-DeviceInspectorAutomaticUpdateCheck -Path $Root -Enabled $true -IntervalHours 24 -LastCheckUtc ''
+            $objRun.Ran | Should -BeTrue
+            $objRun.State.Available | Should -BeTrue
+            $objRun.LastCheckUtc | Should -Match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$'
+        }
+        Should -Invoke -ModuleName DeviceInspectorCommon Get-SuiteLatestRelease -Times 1 -Exactly
+    }
+
+    It 'runs no automatic check when it is off or the interval has not passed' {
+        InModuleScope DeviceInspectorCommon -Parameters @{ Root = $script:strRoot } {
+            param($Root)
+            $objOff = Invoke-DeviceInspectorAutomaticUpdateCheck -Path $Root -Enabled $false -IntervalHours 24 -LastCheckUtc ''
+            $objOff.Ran | Should -BeFalse
+            $objOff.LastCheckUtc | Should -Be ''
+            $strNow = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [cultureinfo]::InvariantCulture)
+            (Invoke-DeviceInspectorAutomaticUpdateCheck -Path $Root -Enabled $true -IntervalHours 24 -LastCheckUtc $strNow).Ran | Should -BeFalse
+        }
+        Should -Invoke -ModuleName DeviceInspectorCommon Get-SuiteLatestRelease -Times 0 -Exactly
+    }
+
+    It 'stores no time when the lookup failed, so the next start tries again' {
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteLatestRelease { throw 'offline' }
+        InModuleScope DeviceInspectorCommon -Parameters @{ Root = $script:strRoot } {
+            param($Root)
+            $objRun = Invoke-DeviceInspectorAutomaticUpdateCheck -Path $Root -Enabled $true -IntervalHours 24 -LastCheckUtc ''
+            $objRun.Ran | Should -BeTrue
+            $objRun.LastCheckUtc | Should -Be ''
+        }
+    }
+
+    It 'leaves the automatic check to the suite in a suite install' {
+        Mock -ModuleName DeviceInspectorCommon Get-SuiteInstallInfo { [pscustomobject]@{ Installed = $true; Version = '2026.01.01.0001' } }
+        InModuleScope DeviceInspectorCommon -Parameters @{ Root = $script:strRoot } {
+            param($Root)
+            (Invoke-DeviceInspectorAutomaticUpdateCheck -Path $Root -Enabled $true -IntervalHours 24 -LastCheckUtc '').Ran | Should -BeFalse
+        }
+        Should -Invoke -ModuleName DeviceInspectorCommon Get-SuiteLatestRelease -Times 0 -Exactly
+        Should -Invoke -ModuleName DeviceInspectorCommon Get-SuiteUpdateState -Times 0 -Exactly
+    }
+
     It 'downloads nothing in a dry run, and installs a suite update after the checks' {
         Mock -ModuleName DeviceInspectorCommon Get-SuiteInstallInfo { [pscustomobject]@{ Installed = $true; Version = '2026.01.01.0001' } }
         InModuleScope DeviceInspectorCommon -Parameters @{ Root = $script:strRoot } {

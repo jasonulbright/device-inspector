@@ -106,6 +106,16 @@ Describe 'Settings' {
         @($objRead['RecentDevices']) | Should -Be @('WS01')
         @($objRead['PinnedPages']) | Should -Contain 'Services'
     }
+    It 'gives the update check an on switch, a 24 hour interval and no last check' {
+        $hashtable = Get-TestSetting
+        $hashtable['UpdateCheckEnabled'] | Should -BeTrue
+        $hashtable['UpdateCheckIntervalHours'] | Should -Be 24
+        $hashtable['UpdateLastCheckUtc'] | Should -Be ''
+        (Set-DeviceInspectorSetting -Settings $hashtable -Name UpdateCheckIntervalHours -Value '720').Succeeded | Should -BeTrue
+        (Set-DeviceInspectorSetting -Settings $hashtable -Name UpdateLastCheckUtc -Value '2026-12-22T08:30:00Z').Succeeded | Should -BeTrue
+        (Set-DeviceInspectorSetting -Settings $hashtable -Name UpdateCheckEnabled -Value $false).Succeeded | Should -BeTrue
+        $hashtable['UpdateCheckIntervalHours'] | Should -Be 720
+    }
     It 'keeps no password setting' {
         @((Get-DeviceInspectorSettingDefault).Keys | Where-Object { $_ -match 'Password|Secret' }).Count | Should -Be 0
     }
@@ -116,6 +126,11 @@ Describe 'Settings' {
         @{ Name = 'Theme'; Value = 'Pink' }
         @{ Name = 'ScriptSignerThumbprint'; Value = '1234' }
         @{ Name = 'ClientInstallSiteCode'; Value = 'ABCD' }
+        @{ Name = 'UpdateCheckIntervalHours'; Value = 0 }
+        @{ Name = 'UpdateCheckIntervalHours'; Value = 721 }
+        @{ Name = 'UpdateCheckIntervalHours'; Value = 'daily' }
+        @{ Name = 'UpdateCheckEnabled'; Value = 'yes' }
+        @{ Name = 'UpdateLastCheckUtc'; Value = 'yesterday' }
         @{ Name = 'NoSuchSetting'; Value = 1 }
     ) {
         $hashtable = Get-TestSetting

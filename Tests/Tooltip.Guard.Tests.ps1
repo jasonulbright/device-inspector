@@ -18,7 +18,7 @@ BeforeAll {
     # The controls of the audit (Q-103): x:Name values of controls that had no tooltip.
     $script:TtAudited = @(
         'txtDevice', 'txtListName', 'txtListCollection', 'txtAppFilter', 'btnCancelWork',
-        'btnCatConnection', 'btnCatAbout', 'txtSmsProvider', 'txtSiteCode',
+        'btnCatConnection', 'btnCatAbout', 'btnCatUpdates', 'chkUpdateAuto', 'txtUpdateInterval', 'txtSmsProvider', 'txtSiteCode',
         'btnActionRun', 'btnActionDryRun', 'btnWait', 'btnCloseAnyway',
         'menuUninstallApp', 'menuRepairApp', 'menuInstallSelected', 'menuInstallAll', 'menuRemoveCollection', 'menuAddCollection',
         'btnViewLogs', 'btnLogsRefresh', 'cboLogLines', 'txtLogFilter', 'cboLogType', 'gridLogFiles', 'gridLogEntries', 'splitLogs', 'txtLogMessage',
