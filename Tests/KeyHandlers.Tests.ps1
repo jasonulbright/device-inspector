@@ -83,17 +83,18 @@ Describe 'Keys of the window' {
         $e.Handled | Should -BeTrue
     }
 
+    # Modifier is the number of the flags: Alt 1, Control 2, Shift 4.
     It 'does nothing for <Name>' -ForEach @(
-        @{ Name = 'F with no modifier'; Modifier = 'None'; Key = 'F'; SystemKey = 'None' }
-        @{ Name = 'B with no modifier'; Modifier = 'None'; Key = 'B'; SystemKey = 'None' }
-        @{ Name = 'Left with no modifier'; Modifier = 'None'; Key = 'Left'; SystemKey = 'None' }
-        @{ Name = 'Ctrl+Shift+F'; Modifier = 'Control, Shift'; Key = 'F'; SystemKey = 'None' }
-        @{ Name = 'Ctrl+Alt+B'; Modifier = 'Control, Alt'; Key = 'B'; SystemKey = 'None' }
-        @{ Name = 'Ctrl+Left'; Modifier = 'Control'; Key = 'Left'; SystemKey = 'None' }
-        @{ Name = 'Alt+F'; Modifier = 'Alt'; Key = 'System'; SystemKey = 'F' }
-        @{ Name = 'Alt+Shift+Left'; Modifier = 'Alt, Shift'; Key = 'System'; SystemKey = 'Left' }
+        @{ Name = 'F with no modifier'; Modifier = 0; Key = 'F'; SystemKey = 'None' }
+        @{ Name = 'B with no modifier'; Modifier = 0; Key = 'B'; SystemKey = 'None' }
+        @{ Name = 'Left with no modifier'; Modifier = 0; Key = 'Left'; SystemKey = 'None' }
+        @{ Name = 'Ctrl+Shift+F'; Modifier = 6; Key = 'F'; SystemKey = 'None' }
+        @{ Name = 'Ctrl+Alt+B'; Modifier = 3; Key = 'B'; SystemKey = 'None' }
+        @{ Name = 'Ctrl+Left'; Modifier = 2; Key = 'Left'; SystemKey = 'None' }
+        @{ Name = 'Alt+F'; Modifier = 1; Key = 'System'; SystemKey = 'F' }
+        @{ Name = 'Alt+Shift+Left'; Modifier = 5; Key = 'System'; SystemKey = 'Left' }
     ) {
-        $script:TestModifier = [System.Windows.Input.ModifierKeys]$Modifier
+        $script:TestModifier = [System.Windows.Input.ModifierKeys][int]$Modifier
         $e = New-KeyEvent -Key $Key -SystemKey $SystemKey
         & $script:Window $null $e
         $script:Calls | Should -BeNullOrEmpty
