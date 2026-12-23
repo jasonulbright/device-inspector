@@ -2473,7 +2473,7 @@
                         <RowDefinition Height="*" MinHeight="110"/>
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
-                        <Button x:Name="btnDefenderRead" Content="Read Status" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Read the Microsoft Defender Antivirus state of the inspected device."/>
+                        <Button x:Name="btnDefenderRead" Content="Read Status" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Show the Microsoft Defender Antivirus state of the inspected device."/>
                         <Button x:Name="btnDefenderQuick" Content="Quick Scan" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Start a quick Defender scan on the inspected device."/>
                         <Button x:Name="btnDefenderFull" Content="Full Scan" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Start a full Defender scan on the inspected device."/>
                         <Button x:Name="btnDefenderOn" Content="Turn On Real-Time Protection" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Turn Defender real-time protection on for the inspected device."/>
@@ -2503,7 +2503,7 @@
                         <RowDefinition Height="*" MinHeight="110"/>
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
-                        <Button x:Name="btnAppVRead" Content="Read App-V" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Read the App-V 4.6 applications, packages and cache setting of the inspected device."/>
+                        <Button x:Name="btnAppVRead" Content="Read App-V" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Show the App-V 4.6 applications, packages and cache setting of the inspected device."/>
                         <Button x:Name="btnAppVLoad" Content="Load" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Load the selected application or package into the App-V cache of the device."/>
                         <Button x:Name="btnAppVUnload" Content="Unload" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Unload the selected application or package from the App-V cache of the device."/>
                         <Button x:Name="btnAppVRepair" Content="Repair" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Repair the selected App-V application on the device."/>
@@ -2535,7 +2535,7 @@
                         <RowDefinition Height="*" MinHeight="110"/>
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="8,0,8,4">
-                        <Button x:Name="btnRzCatalog" Content="Load Catalog" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Read the RuckZuck catalog from the service. The request holds no device data."/>
+                        <Button x:Name="btnRzCatalog" Content="Load Catalog" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Load the RuckZuck catalog from the service. The request holds no device data."/>
                         <Button x:Name="btnRzInstall" Content="Install Package" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Install the selected package on the inspected device with the RuckZuck client."/>
                         <Button x:Name="btnRzPage" Content="Open Product Page" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Open the product page of the selected package in your browser."/>
                         <TextBox x:Name="txtRzFilter" Height="26" Width="280" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name, vendor or description" ToolTip="Show only the packages with this text in the name, the vendor or the description."/>

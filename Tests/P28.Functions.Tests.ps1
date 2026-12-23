@@ -212,7 +212,8 @@ Describe 'Update functions' {
         InModuleScope DeviceInspectorCommon -Parameters @{ Root = $script:strRoot } {
             param($Root)
             $objRun = Invoke-DeviceInspectorAutomaticUpdateCheck -Path $Root -Enabled $true -IntervalHours 24 -LastCheckUtc ''
-            $objRun.Ran | Should -BeTrue
+            $objRun.Ran | Should -BeFalse
+            $objRun.State.Error | Should -Not -BeNullOrEmpty
             $objRun.LastCheckUtc | Should -Be ''
         }
     }

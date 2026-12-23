@@ -21,12 +21,11 @@ $script:scriptBlockAppVRead = {
     } catch {
         return [pscustomobject]@{ Items = @(); Problems = @('The App-V 4.6 client is not installed on this device.'); ProblemDetail = @([string]$_.Exception.Message) }
     }
-    $objTemplate = [pscustomobject]@{ Version = ''; PackageGuid = ''; Loading = $null; RunningCount = $null; LastLaunch = $null; CachedOsdPath = ''; OriginalOsdPath = ''; SftPath = ''; TotalSize = $null; CachedSize = $null; CachedPercentage = $null; InUse = $null; Locked = $null; Value = '' }
+    # One new object per row. A copy of a shared object makes the final array of the block fail.
+    $scriptBlockNewItem = { param([string]$Kind, [string]$Name) [pscustomobject]@{ Kind = $Kind; Name = $Name; Version = ''; PackageGuid = ''; Loading = $null; RunningCount = $null; LastLaunch = $null; CachedOsdPath = ''; OriginalOsdPath = ''; SftPath = ''; TotalSize = $null; CachedSize = $null; CachedPercentage = $null; InUse = $null; Locked = $null; Value = '' } }
     try {
         foreach ($objRow in @(Get-CimInstance -Namespace $strNamespace -ClassName 'Application' -ErrorAction Stop)) {
-            $objItem = $objTemplate.PSObject.Copy()
-            $objItem | Add-Member -NotePropertyName 'Kind' -NotePropertyValue 'Application'
-            $objItem | Add-Member -NotePropertyName 'Name' -NotePropertyValue ([string]$objRow.Name)
+            $objItem = & $scriptBlockNewItem 'Application' ([string]$objRow.Name)
             $objItem.Version = [string]$objRow.Version
             $objItem.PackageGuid = [string]$objRow.PackageGUID
             $objItem.Loading = [bool]$objRow.Loading
@@ -42,9 +41,7 @@ $script:scriptBlockAppVRead = {
     }
     try {
         foreach ($objRow in @(Get-CimInstance -Namespace $strNamespace -ClassName 'Package' -ErrorAction Stop)) {
-            $objItem = $objTemplate.PSObject.Copy()
-            $objItem | Add-Member -NotePropertyName 'Kind' -NotePropertyValue 'Package'
-            $objItem | Add-Member -NotePropertyName 'Name' -NotePropertyValue ([string]$objRow.Name)
+            $objItem = & $scriptBlockNewItem 'Package' ([string]$objRow.Name)
             $objItem.Version = [string]$objRow.Version
             $objItem.PackageGuid = [string]$objRow.PackageGUID
             $objItem.SftPath = [string]$objRow.SftPath
@@ -63,9 +60,7 @@ $script:scriptBlockAppVRead = {
         if (Test-Path -LiteralPath $strKey) {
             $objKey = Get-Item -LiteralPath $strKey
             foreach ($arrPair in @(@('Cache Size Value', 'FileSize'), @('Cache Drive', 'DriveLetter'))) {
-                $objItem = $objTemplate.PSObject.Copy()
-                $objItem | Add-Member -NotePropertyName 'Kind' -NotePropertyValue 'Cache'
-                $objItem | Add-Member -NotePropertyName 'Name' -NotePropertyValue $arrPair[0]
+                $objItem = & $scriptBlockNewItem 'Cache' $arrPair[0]
                 $objItem.Value = [string]$objKey.GetValue($arrPair[1])
                 $listItem.Add($objItem)
             }
