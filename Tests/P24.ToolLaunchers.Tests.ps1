@@ -156,7 +156,7 @@ Describe 'Get-DeviceInspectorTool' {
     It 'lists each tool with a full path or a reason' {
         InModuleScope DeviceInspectorCommon {
             $arrTool = @(Get-DeviceInspectorTool)
-            $arrTool.Count | Should -Be 9
+            $arrTool.Count | Should -Be 12
             foreach ($objTool in $arrTool) {
                 if ($objTool.Available) { [System.IO.Path]::IsPathRooted($objTool.Path) | Should -BeTrue } else { $objTool.Message | Should -Not -BeNullOrEmpty }
             }

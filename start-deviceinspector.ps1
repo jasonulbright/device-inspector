@@ -181,6 +181,10 @@ $btnViewCatalog = $window.FindName('btnViewCatalog')
 $btnViewTools = $window.FindName('btnViewTools')
 $btnViewReport = $window.FindName('btnViewReport')
 $btnViewMonitor = $window.FindName('btnViewMonitor')
+$btnViewEndpoint = $window.FindName('btnViewEndpoint')
+$btnViewAppV = $window.FindName('btnViewAppV')
+$btnViewRuckZuck = $window.FindName('btnViewRuckZuck')
+$btnViewProgramUpdate = $window.FindName('btnViewProgramUpdate')
 # The group headers of the navigation pane (DeviceInspector.Shell.ps1 wires them).
 $btnGroupDevices = $window.FindName('btnGroupDevices')
 $btnGroupInventory = $window.FindName('btnGroupInventory')
@@ -364,6 +368,10 @@ $script:ViewButtons = @(
     @{ Name = 'Tools'; Button = $btnViewTools }
     @{ Name = 'Report'; Button = $btnViewReport }
     @{ Name = 'Event Monitoring'; Button = $btnViewMonitor }
+    @{ Name = 'Endpoint Protection'; Button = $btnViewEndpoint }
+    @{ Name = 'App-V 4.6'; Button = $btnViewAppV }
+    @{ Name = 'RuckZuck'; Button = $btnViewRuckZuck }
+    @{ Name = 'Program Update'; Button = $btnViewProgramUpdate }
     @{ Name = 'Group Devices'; Button = $btnGroupDevices; IsGroup = $true }
     @{ Name = 'Group Inventory'; Button = $btnGroupInventory; IsGroup = $true }
     @{ Name = 'Group Software Distribution'; Button = $btnGroupSoftwareDistribution; IsGroup = $true }
@@ -580,9 +588,13 @@ $script:ViewMeta = @{
     'Tools'            = @{ Title = 'Tools';            Subtitle = 'Remote and admin tools, and the folders of the device.' }
     'Report'           = @{ Title = 'Report';           Subtitle = 'The workstation report of the inspected device.' }
     'Event Monitoring' = @{ Title = 'Event Monitoring'; Subtitle = 'The client events of the inspected device while you watch.' }
+    'Endpoint Protection' = @{ Title = 'Endpoint Protection'; Subtitle = 'Microsoft Defender Antivirus of the inspected device: state, scans and real-time protection.' }
+    'App-V 4.6'        = @{ Title = 'App-V 4.6';        Subtitle = 'The App-V 4.6 applications and packages of the inspected device.' }
+    'RuckZuck'         = @{ Title = 'RuckZuck';         Subtitle = 'The RuckZuck catalog and the install of a package on the inspected device.' }
+    'Program Update'   = @{ Title = 'Program Update';    Subtitle = 'Look for a newer version of Device Inspector and install it.' }
 }
 function Set-ActiveView {
-    param([Parameter(Mandatory)][ValidateSet('Home', 'Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser', 'Maintenance', 'Device Lookup', 'Scripts', 'Action Catalog', 'Tools', 'Report', 'Event Monitoring')][string]$View)
+    param([Parameter(Mandatory)][ValidateSet('Home', 'Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser', 'Maintenance', 'Device Lookup', 'Scripts', 'Action Catalog', 'Tools', 'Report', 'Event Monitoring', 'Endpoint Protection', 'App-V 4.6', 'RuckZuck', 'Program Update')][string]$View)
     $script:ActiveView = $View
     $vis = [System.Windows.Visibility]::Visible
     $hid = [System.Windows.Visibility]::Collapsed
@@ -615,6 +627,10 @@ function Set-ActiveView {
     $viewTools.Visibility = if ($View -eq 'Tools') { $vis } else { $hid }
     $viewReport.Visibility = if ($View -eq 'Report') { $vis } else { $hid }
     $viewMonitor.Visibility = if ($View -eq 'Event Monitoring') { $vis } else { $hid }
+    $viewEndpoint.Visibility = if ($View -eq 'Endpoint Protection') { $vis } else { $hid }
+    $viewAppV.Visibility = if ($View -eq 'App-V 4.6') { $vis } else { $hid }
+    $viewRuckZuck.Visibility = if ($View -eq 'RuckZuck') { $vis } else { $hid }
+    $viewProgramUpdate.Visibility = if ($View -eq 'Program Update') { $vis } else { $hid }
     $meta = $script:ViewMeta[$View]
     if ($meta) {
         $txtModuleTitle.Text    = $meta.Title
@@ -2465,7 +2481,7 @@ $window.Add_Loaded({
     if (-not (Test-Path -LiteralPath $global:WindowStatePath)) { $window.WindowState = [System.Windows.WindowState]::Maximized }
     Restore-WindowState -Window $window -Path $global:WindowStatePath -OnStateLoaded {
         param($s)
-        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser', 'Maintenance', 'Device Lookup', 'Scripts', 'Action Catalog', 'Tools', 'Report', 'Event Monitoring')) { Set-ActiveView -View ([string]$s.ActiveView) }
+        if ($s.ActiveView -in @('Device list', 'Device', 'Applications', 'Updates', 'Collections', 'Logs', 'Cache', 'Problems', 'Services', 'Health', 'Client Actions', 'Processes', 'Baselines', 'Device Details', 'Deployments', 'Remote Access', 'User Applications', 'Execution History', 'Client Updates', 'Maintenance Windows', 'Status Messages', 'WMI Browser', 'Maintenance', 'Device Lookup', 'Scripts', 'Action Catalog', 'Tools', 'Report', 'Event Monitoring', 'Endpoint Protection', 'App-V 4.6', 'RuckZuck', 'Program Update')) { Set-ActiveView -View ([string]$s.ActiveView) }
     }
     $isDark = [bool]$global:Prefs['DarkMode']
     if (-not $isDark) { [void][ControlzEx.Theming.ThemeManager]::Current.ChangeTheme($window, 'Light.Blue') }

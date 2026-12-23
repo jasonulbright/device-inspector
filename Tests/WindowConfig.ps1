@@ -1,5 +1,5 @@
 # App-specific names for Window.Tests.ps1 and Show-ContrastViolations.ps1.
-# The main window has twenty-three view containers. The shell shows one container at a time
+# The main window has thirty-four view containers. The shell shows one container at a time
 # (Set-ActiveView). Each view lists the container, its sidebar button and the active
 # view name the theme uses.
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'The STA runspace hands state to WPF event handlers and theme getters through global variables.')]
@@ -41,6 +41,10 @@ $script:AppConfig = @{
         @{ Name = 'Tools'; Container = 'viewTools'; Button = 'btnViewTools' }
         @{ Name = 'Report'; Container = 'viewReport'; Button = 'btnViewReport' }
         @{ Name = 'Event Monitoring'; Container = 'viewMonitor'; Button = 'btnViewMonitor' }
+        @{ Name = 'Endpoint Protection'; Container = 'viewEndpoint'; Button = 'btnViewEndpoint' }
+        @{ Name = 'App-V 4.6'; Container = 'viewAppV'; Button = 'btnViewAppV' }
+        @{ Name = 'RuckZuck'; Container = 'viewRuckZuck'; Button = 'btnViewRuckZuck' }
+        @{ Name = 'Program Update'; Container = 'viewProgramUpdate'; Button = 'btnViewProgramUpdate' }
     )
     # The panes of the Options dialog, in the order of its category buttons.
     DialogPanes   = @('paneConnection', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneAbout')
@@ -175,6 +179,18 @@ $script:SampleRows = @{
     )
     gridWatch = @(
         [PSCustomObject]@{ TimeText = '2026-12-13 15:02:11'; ClassName = 'CCM_PolicyAgent_PolicyDownloadStarted'; DownloadSource = 'http://cm01.contoso.com/SMS_MP/.sms_pol' }
+    )
+    gridDefender = @(
+        [PSCustomObject]@{ Name = 'Real-Time Protection'; Value = 'On' }
+    )
+    gridAppV = @(
+        [PSCustomObject]@{ Kind = 'Application'; Name = 'Sample Viewer'; Version = '1.0'; DetailText = 'Cached, not running.' }
+    )
+    gridRz = @(
+        [PSCustomObject]@{ ProductName = '7-Zip'; Manufacturer = 'Igor Pavlov'; ProductVersion = '24.09'; Downloads = 1200; CategoryText = 'Compression' }
+    )
+    gridUpdate = @(
+        [PSCustomObject]@{ Name = 'Current Version'; Value = '2026.12.21.0032' }
     )
     gridLogFiles    = @(
         [PSCustomObject]@{ Name = 'AppEnforce.log'; Length = 1536; Size = '1.5 KB'; LastWritten = '2026-12-13 15:02:11' }

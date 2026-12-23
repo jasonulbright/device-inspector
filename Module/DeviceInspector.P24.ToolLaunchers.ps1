@@ -21,6 +21,9 @@ $script:hashtableToolDefinition = [ordered]@{
     Services            = @{ Title = 'Services'; Root = 'System'; Program = 'mmc.exe'; Snapin = 'services.msc' }
     ResourceExplorer    = @{ Title = 'Resource Explorer'; Root = 'Console'; Program = 'ResourceExplorer.exe'; Snapin = '' }
     StatusMessageViewer = @{ Title = 'Status Message Viewer'; Root = 'Console'; Program = 'i386\statview.exe'; Snapin = '' }
+    AmtKvm              = @{ Title = 'Intel AMT KVM Viewer'; Root = 'Amt'; Program = 'KVMView.exe'; Snapin = '' }
+    AmtAlarm            = @{ Title = 'Intel AMT Alarm Clock'; Root = 'Amt'; Program = 'AlarmExt.exe'; Snapin = '' }
+    AmtMpsView          = @{ Title = 'Intel AMT Management Presence Server View'; Root = 'Amt'; Program = 'MPSView.exe'; Snapin = '' }
 }
 
 # Folders below the administrative shares of a device.
@@ -304,6 +307,13 @@ function Get-DeviceToolProgramPath {
         switch ($hashtableTool.Root) {
             'System' { $strRoot = $strSystem }
             'Windows' { $strRoot = $env:SystemRoot }
+            'Amt' {
+                # The Intel vPro tools are not part of Windows or of this application. An administrator puts them in the vPro folder of the application.
+                $strRoot = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'vPro'
+                if (-not (Test-Path -LiteralPath (Join-Path -Path $strRoot -ChildPath $hashtableTool.Program) -PathType Leaf)) {
+                    return [pscustomobject]@{ Available = $false; Path = (Join-Path -Path $strRoot -ChildPath $hashtableTool.Program); SnapinPath = ''; Message = ('{0} is not on this computer. Put the Intel vPro tools in this folder: {1}' -f $hashtableTool.Title, $strRoot) }
+                }
+            }
             default {
                 $strModule = Resolve-ConfigurationManagerModulePath
                 if ([string]::IsNullOrEmpty($strModule)) {
@@ -472,7 +482,7 @@ function Start-DeviceInspectorTool {
     [OutputType([pscustomobject])]
     param (
         [Parameter(Mandatory = $true)]
-        [ValidateSet('RemoteDesktop', 'ComputerManagement', 'SystemInformation', 'RemoteAssistance', 'RemoteRegistry', 'EventViewer', 'Services', 'ResourceExplorer', 'StatusMessageViewer')]
+        [ValidateSet('RemoteDesktop', 'ComputerManagement', 'SystemInformation', 'RemoteAssistance', 'RemoteRegistry', 'EventViewer', 'Services', 'ResourceExplorer', 'StatusMessageViewer', 'AmtKvm', 'AmtAlarm', 'AmtMpsView')]
         [string]$Name,
 
         [Parameter(Mandatory = $true)]
@@ -519,6 +529,7 @@ function Start-DeviceInspectorTool {
             'SystemInformation' { $arrArgument = @('/computer', $ComputerName) }
             'RemoteAssistance' { $arrArgument = @('/offerra', $ComputerName) }
             'RemoteRegistry' { $arrArgument = @() }
+            { $_ -in 'AmtKvm', 'AmtAlarm', 'AmtMpsView' } { $arrArgument = @('-host', $ComputerName) }
             'StatusMessageViewer' {
                 if (-not $SiteServer) {
                     return & $scriptBlockEnd $false 'Status Message Viewer needs the SMS Provider. Connect to the site first.'

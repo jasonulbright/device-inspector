@@ -374,7 +374,7 @@
                         <StackPanel x:Name="navGroupSoftwareDistribution">
                             <Button x:Name="btnGroupSoftwareDistribution" Style="{StaticResource NavGroupButtonStyle}"
                                     AutomationProperties.Name="Software Distribution" AutomationProperties.ItemStatus="Expanded"
-                                    ToolTip="Show or hide the pages for deployments, user applications, the execution history and maintenance windows.">
+                                    ToolTip="Show or hide the pages for deployments, user applications, execution history, maintenance windows, App-V and RuckZuck.">
                                 <Grid>
                                     <TextBlock Text="Software Distribution" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
                                     <Path x:Name="pathGroupSoftwareDistribution" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
@@ -389,6 +389,10 @@
                                     ToolTip="The execution history of the client, with delete and restore."/>
                             <Button x:Name="btnViewWindows" Content="Maintenance Windows" Style="{StaticResource ViewButtonStyle}"
                                     ToolTip="The maintenance windows of the client, with a calendar."/>
+                            <Button x:Name="btnViewAppV" Content="App-V 4.6" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="The App-V 4.6 applications and packages of the device, with load, unload, repair and delete."/>
+                            <Button x:Name="btnViewRuckZuck" Content="RuckZuck" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Search the RuckZuck catalog and install a package on the device with the RuckZuck client."/>
                         </StackPanel>
                         <StackPanel x:Name="navGroupMonitoring">
                             <Button x:Name="btnGroupMonitoring" Style="{StaticResource NavGroupButtonStyle}"
@@ -414,7 +418,7 @@
                         <StackPanel x:Name="navGroupClientAgent">
                             <Button x:Name="btnGroupClientAgent" Style="{StaticResource NavGroupButtonStyle}"
                                     AutomationProperties.Name="Client Agent" AutomationProperties.ItemStatus="Expanded"
-                                    ToolTip="Show or hide the pages for client health, client actions, the client cache and client maintenance.">
+                                    ToolTip="Show or hide the pages for client health, client actions, the client cache, client maintenance and endpoint protection.">
                                 <Grid>
                                     <TextBlock Text="Client Agent" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
                                     <Path x:Name="pathGroupClientAgent" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
@@ -431,11 +435,13 @@
                                     ToolTip="The content in the client cache of the inspected device."/>
                             <Button x:Name="btnViewMaintenance" Content="Maintenance" Style="{StaticResource ViewButtonStyle}"
                                     ToolTip="Client maintenance actions, repairs, client setup and DCOM permissions."/>
+                            <Button x:Name="btnViewEndpoint" Content="Endpoint Protection" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Microsoft Defender Antivirus of the device: state, scans and real-time protection."/>
                         </StackPanel>
                         <StackPanel x:Name="navGroupTools">
                             <Button x:Name="btnGroupTools" Style="{StaticResource NavGroupButtonStyle}"
                                     AutomationProperties.Name="Tools" AutomationProperties.ItemStatus="Expanded"
-                                    ToolTip="Show or hide the pages for remote access, scripts, the action catalog and the remote and admin tools.">
+                                    ToolTip="Show or hide the pages for remote access, scripts, the action catalog, the remote and admin tools and the program update.">
                                 <Grid>
                                     <TextBlock Text="Tools" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
                                     <Path x:Name="pathGroupTools" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
@@ -450,6 +456,8 @@
                                     ToolTip="Built-in actions and the actions of trusted action packs."/>
                             <Button x:Name="btnViewTools" Content="Tools" Style="{StaticResource ViewButtonStyle}"
                                     ToolTip="Remote and admin tools, and the folders of the device."/>
+                            <Button x:Name="btnViewProgramUpdate" Content="Program Update" Style="{StaticResource ViewButtonStyle}"
+                                    ToolTip="Check for a new version of Device Inspector and install it."/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -2457,6 +2465,127 @@
                     <TextBox x:Name="txtWatchDetail" Grid.Row="4" Margin="8,4,8,4" FontSize="12" FontFamily="Cascadia Code, Consolas, Courier New" Padding="6,4,6,4" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" Controls:TextBoxHelper.Watermark="Select an event to see its properties." ToolTip="The properties of the selected event, or the policy text."/>
                 </Grid>
 
+
+                <Grid x:Name="viewEndpoint" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="110"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnDefenderRead" Content="Read Status" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Read the Microsoft Defender Antivirus state of the inspected device."/>
+                        <Button x:Name="btnDefenderQuick" Content="Quick Scan" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Start a quick Defender scan on the inspected device."/>
+                        <Button x:Name="btnDefenderFull" Content="Full Scan" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Start a full Defender scan on the inspected device."/>
+                        <Button x:Name="btnDefenderOn" Content="Turn On Real-Time Protection" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Turn Defender real-time protection on for the inspected device."/>
+                        <Button x:Name="btnDefenderOff" Content="Turn Off Real-Time Protection" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Turn Defender real-time protection off for the inspected device, after a confirmation."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtDefenderSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select Read Status. Scans and protection changes ask for a confirmation and offer a dry run."/>
+                    <DataGrid x:Name="gridDefender" ToolTip="The Defender state of the device." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuDefenderCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Setting" Width="Auto" MinWidth="220" MaxWidth="320" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Value" Width="*" MinWidth="300" Binding="{Binding Value}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <Grid x:Name="viewAppV" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="110"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnAppVRead" Content="Read App-V" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Read the App-V 4.6 applications, packages and cache setting of the inspected device."/>
+                        <Button x:Name="btnAppVLoad" Content="Load" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Load the selected application or package into the App-V cache of the device."/>
+                        <Button x:Name="btnAppVUnload" Content="Unload" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Unload the selected application or package from the App-V cache of the device."/>
+                        <Button x:Name="btnAppVRepair" Content="Repair" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Repair the selected App-V application on the device."/>
+                        <Button x:Name="btnAppVDelete" Content="Delete" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Delete the selected application or package from the App-V client of the device."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtAppVSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Inspect a device, then select Read App-V. The page reads the App-V 4.6 client of the device."/>
+                    <DataGrid x:Name="gridAppV" ToolTip="The App-V 4.6 applications, packages and cache setting of the device." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuAppVCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Kind" Width="Auto" MinWidth="90" MaxWidth="120" Binding="{Binding Kind}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="240" MaxWidth="420" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="90" MaxWidth="160" Binding="{Binding Version}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Details" Width="*" MinWidth="300" Binding="{Binding DetailText}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <Grid x:Name="viewRuckZuck" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="110"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnRzCatalog" Content="Load Catalog" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Read the RuckZuck catalog from the service. The request holds no device data."/>
+                        <Button x:Name="btnRzInstall" Content="Install Package" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Install the selected package on the inspected device with the RuckZuck client."/>
+                        <Button x:Name="btnRzPage" Content="Open Product Page" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Open the product page of the selected package in your browser."/>
+                        <TextBox x:Name="txtRzFilter" Height="26" Width="280" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name, vendor or description" ToolTip="Show only the packages with this text in the name, the vendor or the description."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtRzSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Select Load Catalog to read the RuckZuck catalog. An install sends the name, vendor and version of the product to the RuckZuck client of the device."/>
+                    <DataGrid x:Name="gridRz" ToolTip="The packages of the RuckZuck catalog." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuRzCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Product" Width="Auto" MinWidth="220" MaxWidth="340" Binding="{Binding ProductName}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Vendor" Width="Auto" MinWidth="140" MaxWidth="240" Binding="{Binding Manufacturer}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="90" MaxWidth="160" Binding="{Binding ProductVersion}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Downloads" Width="Auto" MinWidth="90" MaxWidth="120" Binding="{Binding Downloads}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Categories" Width="*" MinWidth="200" Binding="{Binding CategoryText}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <Grid x:Name="viewProgramUpdate" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="110"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
+                        <Button x:Name="btnUpdateCheck" Content="Check for Update" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Look for a newer version of Device Inspector. The request holds no device data."/>
+                        <Button x:Name="btnUpdateInstall" Content="Install Update" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Download the signed suite installer, check it and install it after this window closes."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="txtUpdateSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Select Check for Update. An update installs only from a suite install, with the signed installer."/>
+                    <DataGrid x:Name="gridUpdate" ToolTip="The update state of Device Inspector." Grid.Row="2" SelectionMode="Single"
+                              Style="{StaticResource ViewDataGrid}"
+                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
+                              CellStyle="{StaticResource GridCellStyle}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="menuUpdateCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Item" Width="Auto" MinWidth="200" MaxWidth="300" Binding="{Binding Name}"/>
+                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Value" Width="*" MinWidth="300" Binding="{Binding Value}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
 
                 <Border x:Name="progressOverlay"
                         Visibility="Collapsed"

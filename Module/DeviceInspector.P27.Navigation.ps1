@@ -24,8 +24,8 @@ $script:arrP27NavigationGroup = @(
     [pscustomobject]@{
         Name    = 'Software Distribution'
         Key     = 'SoftwareDistribution'
-        View    = [string[]]@('Deployments', 'User Applications', 'Execution History', 'Maintenance Windows')
-        Tooltip = 'Show or hide the pages for deployments, user applications, the execution history and maintenance windows.'
+        View    = [string[]]@('Deployments', 'User Applications', 'Execution History', 'Maintenance Windows', 'App-V 4.6', 'RuckZuck')
+        Tooltip = 'Show or hide the pages for deployments, user applications, execution history, maintenance windows, App-V and RuckZuck.'
     }
     [pscustomobject]@{
         Name    = 'Monitoring'
@@ -36,14 +36,14 @@ $script:arrP27NavigationGroup = @(
     [pscustomobject]@{
         Name    = 'Client Agent'
         Key     = 'ClientAgent'
-        View    = [string[]]@('Health', 'Problems', 'Client Actions', 'Cache', 'Maintenance')
-        Tooltip = 'Show or hide the pages for client health, client actions, the client cache and client maintenance.'
+        View    = [string[]]@('Health', 'Problems', 'Client Actions', 'Cache', 'Maintenance', 'Endpoint Protection')
+        Tooltip = 'Show or hide the pages for client health, client actions, the client cache, client maintenance and endpoint protection.'
     }
     [pscustomobject]@{
         Name    = 'Tools'
         Key     = 'Tools'
-        View    = [string[]]@('Remote Access', 'Scripts', 'Action Catalog', 'Tools')
-        Tooltip = 'Show or hide the pages for remote access, scripts, the action catalog and the remote and admin tools.'
+        View    = [string[]]@('Remote Access', 'Scripts', 'Action Catalog', 'Tools', 'Program Update')
+        Tooltip = 'Show or hide the pages for remote access, scripts, the action catalog, the remote and admin tools and the program update.'
     }
 )
 
