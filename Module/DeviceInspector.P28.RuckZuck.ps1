@@ -2,8 +2,9 @@ Set-StrictMode -Version Latest
 
 # The public RuckZuck catalog, read only. Dot-source this file in the module. The
 # catalog is third-party text from an online service: it is shown, never run. There
-# is no install: a RuckZuck package is a script from that service, and no publisher
-# of it can be verified.
+# is no install in this file: a RuckZuck package is a script from that service, and no
+# publisher of it can be verified. DeviceInspector.P28.RuckZuckInstall.ps1 runs the client
+# of the device and never runs service text.
 
 $script:strRuckZuckCatalogUri = 'https://ruckzuck.tools/rest/v2/getcatalog'
 

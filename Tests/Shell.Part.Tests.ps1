@@ -14,7 +14,7 @@ BeforeAll {
     $script:PartText = [System.IO.File]::ReadAllText($script:PartPath)
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($script:PartPath, [ref]$null, [ref]$null)
     foreach ($n in 'Get-ShellSessionText', 'Set-ShellWarning', 'Update-ShellRecentList', 'Sync-ShellSession', 'Reset-ShellSession',
-        'Get-ShellPageList', 'Save-ShellConnectionSetting', 'Save-ShellReinstallOption') {
+        'Get-ShellPageList', 'Save-ShellConnectionSetting', 'Save-ShellReinstallOption', 'Save-ShellUpdateOption', 'Get-ShellUpdateLastText') {
         $def = $ast.Find({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $n }, $true)
         if (-not $def) { throw "function $n not found" }
         . ([scriptblock]::Create($def.Extent.Text))
@@ -93,6 +93,36 @@ Describe 'Connection row state' {
         $script:IsBusy = $false
         Save-ShellConnectionSetting | Should -BeFalse
         $global:Prefs.WinRmPort | Should -Be 0
+    }
+}
+
+Describe 'Update values of the Options window' {
+    BeforeEach {
+        $global:Prefs = @{ UpdateCheckEnabled = $true; UpdateCheckIntervalHours = 24; UpdateLastCheckUtc = '' }
+        $script:Dialog = @{ Ui = @{
+                chkUpdateAuto     = [pscustomobject]@{ IsChecked = $false }
+                txtUpdateInterval = [pscustomobject]@{ Text = ' 48 ' }
+            }
+        }
+    }
+
+    It 'saves both values' {
+        Save-ShellUpdateOption | Should -BeNullOrEmpty
+        $global:Prefs['UpdateCheckEnabled'] | Should -BeFalse
+        $global:Prefs['UpdateCheckIntervalHours'] | Should -Be 48
+    }
+
+    It 'saves nothing when the interval is wrong' {
+        $script:Dialog.Ui.txtUpdateInterval.Text = '0'
+        Save-ShellUpdateOption | Should -Match '^Check Interval in Hours'
+        $global:Prefs['UpdateCheckEnabled'] | Should -BeTrue
+        $global:Prefs['UpdateCheckIntervalHours'] | Should -Be 24
+    }
+
+    It 'shows no check yet, and the stored time as local time' {
+        Get-ShellUpdateLastText -Prefs $global:Prefs | Should -Be 'No check yet.'
+        $global:Prefs['UpdateLastCheckUtc'] = '2026-12-22T08:30:00Z'
+        Get-ShellUpdateLastText -Prefs $global:Prefs | Should -Match '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$'
     }
 }
 

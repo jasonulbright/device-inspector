@@ -143,7 +143,7 @@ Describe 'Density <Theme> <Size>' -ForEach $script:Cases -Skip:(-not $script:Win
             }
         }
         $all = $m.Nav | Where-Object { $_.Label -eq 'all expanded' }
-        $all.Shown.Count | Should -Be 30
+        $all.Shown.Count | Should -Be 34
         if ($all.Needs -gt $all.Height) { $all.Scroll | Should -Be 'Visible' }
     }
 

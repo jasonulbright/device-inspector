@@ -18,7 +18,7 @@ BeforeAll {
     # The controls of the audit (Q-103): x:Name values of controls that had no tooltip.
     $script:TtAudited = @(
         'txtDevice', 'txtListName', 'txtListCollection', 'txtAppFilter', 'btnCancelWork',
-        'btnCatConnection', 'btnCatAbout', 'txtSmsProvider', 'txtSiteCode',
+        'btnCatConnection', 'btnCatAbout', 'btnCatUpdates', 'chkUpdateAuto', 'txtUpdateInterval', 'txtSmsProvider', 'txtSiteCode',
         'btnActionRun', 'btnActionDryRun', 'btnWait', 'btnCloseAnyway',
         'menuUninstallApp', 'menuRepairApp', 'menuInstallSelected', 'menuInstallAll', 'menuRemoveCollection', 'menuAddCollection',
         'btnViewLogs', 'btnLogsRefresh', 'cboLogLines', 'txtLogFilter', 'cboLogType', 'gridLogFiles', 'gridLogEntries', 'splitLogs', 'txtLogMessage',
@@ -75,7 +75,13 @@ BeforeAll {
         'txtCatalogOutput', 'btnToolsList', 'btnToolStart', 'btnFolderOpen', 'gridTools', 'menuToolStart', 'splitTools',
         'gridFolders', 'menuFolderOpen', 'menuFolderCopy', 'btnReportRead', 'btnReportExport', 'btnReportCopy', 'gridReport',
         'menuReportCopy', 'btnWatchStart', 'btnWatchStop', 'btnWatchClear', 'btnPolicyBody', 'gridWatch', 'menuWatchCopy',
-        'splitWatch', 'txtWatchDetail'
+        'splitWatch', 'txtWatchDetail',
+        # The pages of Defender, App-V 4.6, RuckZuck and the program update (Q-264).
+        'btnViewEndpoint', 'btnViewAppV', 'btnViewRuckZuck', 'btnViewProgramUpdate',
+        'btnDefenderRead', 'btnDefenderQuick', 'btnDefenderFull', 'btnDefenderOn', 'btnDefenderOff', 'gridDefender', 'menuDefenderCopy',
+        'btnAppVRead', 'btnAppVLoad', 'btnAppVUnload', 'btnAppVRepair', 'btnAppVDelete', 'gridAppV', 'menuAppVCopy',
+        'btnRzCatalog', 'btnRzInstall', 'btnRzPage', 'txtRzFilter', 'gridRz', 'menuRzCopy',
+        'btnUpdateCheck', 'btnUpdateInstall', 'gridUpdate', 'menuUpdateCopy'
     )
 
     # Every XAML document of the app: MainWindow.xaml and the XAML here-strings of the start script.

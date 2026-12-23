@@ -27,6 +27,9 @@ $script:hashtableSettingRule = [ordered]@{
     ReinstallSiteCode                 = @{ Default = ''; Pattern = '^([A-Za-z0-9]{3})?\z' }
     ReinstallArgument                 = @{ Default = ''; Pattern = '^(?![\s\S]*(?i:regtoken|password|passwd|pwd=|secret|apikey))[^\x00-\x1F]{0,2000}\z' }
     SetupComplete                     = @{ Default = $false; Flag = $true }
+    UpdateCheckEnabled                = @{ Default = $true; Flag = $true }
+    UpdateCheckIntervalHours          = @{ Default = 24; Low = 1; High = 720 }
+    UpdateLastCheckUtc                = @{ Default = ''; Pattern = '^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)?\z' }
 }
 
 function Get-DeviceInspectorSettingDefault {

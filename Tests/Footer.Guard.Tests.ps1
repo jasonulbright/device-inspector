@@ -50,7 +50,7 @@ BeforeAll {
             @{ Label = 'after the Options dialog closes'; Kind = 'Handler'; Member = 'Add_Click'; Target = '$btnOptions'; After = 'Show-OptionsDialog' }
             @{ Label = 'after an inspection (the connect)'; Kind = 'Function'; Name = 'Invoke-Inspect'; After = '' }
         )
-        OptionsFunction = @('Show-OptionsDialog', 'Initialize-ShellDialog', 'Save-ShellOption', 'Save-ShellReinstallOption', 'Set-ShellSetupStep', 'Complete-ShellSetup')
+        OptionsFunction = @('Show-OptionsDialog', 'Initialize-ShellDialog', 'Save-ShellOption', 'Save-ShellReinstallOption', 'Save-ShellUpdateOption', 'Set-ShellSetupStep', 'Complete-ShellSetup')
         SiteNamePattern = '(?i)^(txt|cbo|cmb|tb)\w*(SiteCode|SiteServer|SiteSrv|SmsProvider|Provider|Site)\d*$'
         ReadOnlyName    = @('txtSiteServer')
     }

@@ -209,6 +209,10 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $viewTools = [pscustomobject]@{ Visibility = $null }
         $viewReport = [pscustomobject]@{ Visibility = $null }
         $viewMonitor = [pscustomobject]@{ Visibility = $null }
+        $viewEndpoint = [pscustomobject]@{ Visibility = $null }
+        $viewAppV = [pscustomobject]@{ Visibility = $null }
+        $viewRuckZuck = [pscustomobject]@{ Visibility = $null }
+        $viewProgramUpdate = [pscustomobject]@{ Visibility = $null }
         $viewActions = [pscustomobject]@{ Visibility = $null }
         $viewProcesses = [pscustomobject]@{ Visibility = $null }
         $viewBaselines = [pscustomobject]@{ Visibility = $null }
@@ -230,8 +234,8 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         $script:RunList = New-Object -TypeName 'System.Collections.ObjectModel.ObservableCollection[object]'
     }
 
-    It 'has a title and a subtitle for each of the thirty views' {
-        @($script:ViewMeta.Keys).Count | Should -Be 30
+    It 'has a title and a subtitle for each of the thirty-four views' {
+        @($script:ViewMeta.Keys).Count | Should -Be 34
         foreach ($k in $script:ViewMeta.Keys) {
             $script:ViewMeta[$k].Title | Should -Not -BeNullOrEmpty
             $script:ViewMeta[$k].Subtitle | Should -Not -BeNullOrEmpty
@@ -268,10 +272,14 @@ Describe 'Set-ActiveView and Update-StatusBarSummary' {
         @{ View = 'Tools'; Name = 'viewTools' }
         @{ View = 'Report'; Name = 'viewReport' }
         @{ View = 'Event Monitoring'; Name = 'viewMonitor' }
+        @{ View = 'Endpoint Protection'; Name = 'viewEndpoint' }
+        @{ View = 'App-V 4.6'; Name = 'viewAppV' }
+        @{ View = 'RuckZuck'; Name = 'viewRuckZuck' }
+        @{ View = 'Program Update'; Name = 'viewProgramUpdate' }
     ) {
         Set-ActiveView -View $View
         $script:ActiveView | Should -Be $View
-        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewCache', 'viewProblems', 'viewServices', 'viewHealth', 'viewActions', 'viewProcesses', 'viewBaselines', 'viewFacts', 'viewDeployments', 'viewRemote', 'viewUserApps', 'viewHistory', 'viewClientUpdates', 'viewWindows', 'viewMessages', 'viewWmi', 'viewMaintenance', 'viewLookup', 'viewScripts', 'viewCatalog', 'viewTools', 'viewReport', 'viewMonitor') {
+        foreach ($n in 'viewDeviceList', 'viewDevice', 'viewApps', 'viewUpdates', 'viewCollections', 'viewLogs', 'viewCache', 'viewProblems', 'viewServices', 'viewHealth', 'viewActions', 'viewProcesses', 'viewBaselines', 'viewFacts', 'viewDeployments', 'viewRemote', 'viewUserApps', 'viewHistory', 'viewClientUpdates', 'viewWindows', 'viewMessages', 'viewWmi', 'viewMaintenance', 'viewLookup', 'viewScripts', 'viewCatalog', 'viewTools', 'viewReport', 'viewMonitor', 'viewEndpoint', 'viewAppV', 'viewRuckZuck', 'viewProgramUpdate') {
             $v = Get-Variable -Name $n -ValueOnly
             [string]$v.Visibility | Should -Be $(if ($n -eq $Name) { 'Visible' } else { 'Collapsed' })
         }

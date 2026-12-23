@@ -1197,7 +1197,7 @@ Describe 'Module surface' {
                 'Get-DeviceInspectorPolicyBody',
                 'Get-DeviceInspectorDefenderStatus', 'Start-DeviceInspectorDefenderScan', 'Set-DeviceInspectorDefenderRealTimeProtection', 'Get-DeviceInspectorRuckZuckCatalog',
                 'Select-DeviceInspectorRuckZuckPackage', 'Get-DeviceInspectorRuckZuckCategory', 'Open-DeviceInspectorRuckZuckProductPage', 'Get-DeviceInspectorUpdateState',
-                'Install-DeviceInspectorUpdate',
+                'Install-DeviceInspectorUpdate', 'Invoke-DeviceInspectorAutomaticUpdateCheck', 'Install-DeviceInspectorRuckZuckPackage', 'Get-DeviceInspectorAppV', 'Invoke-DeviceInspectorAppVAction',
                 'ConvertTo-DeviceInspectorStartOption', 'Get-DeviceInspectorUsageText', 'Resolve-DeviceInspectorUserName', 'Get-DeviceInspectorConnectionWarning',
                 'Get-DeviceInspectorWindowTitle', 'Test-DeviceInspectorPing', 'Get-DeviceInspectorSettingDefault', 'Set-DeviceInspectorSetting', 'Test-DeviceInspectorClientSetupText', 'Get-DeviceInspectorClientInstallCommand', 'Get-DeviceInspectorClientReinstallParameter', 'Get-DeviceInspectorNavigationGroup', 'Get-DeviceInspectorNavigationCollapsed', 'Set-DeviceInspectorNavigationCollapsed', 'Get-DeviceInspectorNavigationLayout',
                 'Add-DeviceInspectorRecentDevice', 'Set-DeviceInspectorPinnedPage', 'Select-DeviceInspectorPage', 'Resolve-DeviceInspectorTheme',

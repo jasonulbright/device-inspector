@@ -22,9 +22,17 @@ foreach ($name in @(
         'btnCatalogList', 'txtActionFilter', 'btnCatalogRun', 'btnPackCheck', 'btnPackInstall', 'txtCatalogSummary', 'gridCatalogActions', 'panelParameters', 'txtCatalogOutput',
         'btnToolsList', 'btnToolStart', 'btnFolderOpen', 'txtToolsSummary', 'gridTools', 'gridFolders',
         'btnReportRead', 'btnReportExport', 'btnReportCopy', 'panelSections', 'txtReportSummary', 'gridReport',
+        'viewEndpoint', 'viewAppV', 'viewRuckZuck', 'viewProgramUpdate', 'btnViewEndpoint', 'btnViewAppV', 'btnViewRuckZuck', 'btnViewProgramUpdate',
+        'btnDefenderRead', 'btnDefenderQuick', 'btnDefenderFull', 'btnDefenderOn', 'btnDefenderOff', 'txtDefenderSummary', 'gridDefender',
+        'btnAppVRead', 'btnAppVLoad', 'btnAppVUnload', 'btnAppVRepair', 'btnAppVDelete', 'txtAppVSummary', 'gridAppV',
+        'btnRzCatalog', 'btnRzInstall', 'btnRzPage', 'txtRzFilter', 'txtRzSummary', 'gridRz', 'btnUpdateCheck', 'btnUpdateInstall', 'txtUpdateSummary', 'gridUpdate',
         'btnWatchStart', 'btnWatchStop', 'btnWatchClear', 'btnPolicyBody', 'txtWatchSummary', 'gridWatch', 'txtWatchDetail')) {
     Set-Variable -Name $name -Value $window.FindName($name)
 }
+
+# The catalog of RuckZuck and the result of the update check belong to no device.
+$script:RzCatalog = @()
+$script:UpdateState = $null
 
 # === Shared ===
 function ConvertTo-AdminTitle {
@@ -1280,6 +1288,7 @@ function Clear-AdminPageView {
     $txtCatalogSummary.Text = 'Select List Actions.'
     Clear-ToolsView
     Clear-ReportView
+    Clear-PackPageView
 }
 
 function Update-AdminControlState {
@@ -1342,6 +1351,7 @@ function Update-AdminControlState {
     foreach ($button in $btnMaintRun, $btnDcomReset, $btnSetupInstall, $btnSetupRemove, $btnSetupRunScript, $btnScriptRun, $btnCatalogRun) { Set-RunTooltip -Button $button -Reason $reason }
     if ($scriptReason) { foreach ($button in $btnScriptRun, $btnScriptRunList) { Set-RunTooltip -Button $button -Reason $scriptReason } }
     else { Set-RunTooltip -Button $btnScriptRunList -Reason '' }
+    Update-PackPageControlState
 }
 
 $btnViewMaintenance.Add_Click({ Set-ActiveView -View 'Maintenance' })
@@ -1352,6 +1362,284 @@ $btnViewTools.Add_Click({ Set-ActiveView -View 'Tools' })
 $btnViewReport.Add_Click({ Set-ActiveView -View 'Report' })
 $btnViewMonitor.Add_Click({ Set-ActiveView -View 'Event Monitoring' })
 
+
+# === Endpoint protection, App-V 4.6, RuckZuck and the program update (Q-264) ===
+# Every change goes through Invoke-DeviceAction. The RuckZuck catalog and the update check belong to no device.
+function ConvertTo-PackText {
+    param($Value)
+    if ($null -eq $Value) { return '' }
+    if ($Value -is [bool]) { return (ConvertTo-AdminYesNo $Value) }
+    if ($Value -is [datetime]) { return $Value.ToString('yyyy-MM-dd HH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture) }
+    return [string]$Value
+}
+
+function Clear-PackPageView {
+    Clear-EndpointView
+    Clear-AppVView
+}
+
+function Update-PackPageControlState {
+    $idle = -not $script:IsBusy
+    $has = [bool]$script:Inspection
+    $ready = Test-DeviceActionReady
+    $reason = Get-DeviceInspectorRunBlock -Run @($script:RunList) -ComputerName (Get-ActionTargetName) -ResourceId (Get-ActionTargetResourceId)
+
+    $btnDefenderRead.IsEnabled = $idle -and $has
+    foreach ($button in $btnDefenderQuick, $btnDefenderFull, $btnDefenderOn, $btnDefenderOff) { $button.IsEnabled = $ready }
+
+    $btnAppVRead.IsEnabled = $idle -and $has
+    $appV = $gridAppV.SelectedItem
+    $appVItem = [bool]($appV -and $appV.Kind -in 'Application', 'Package')
+    foreach ($button in $btnAppVLoad, $btnAppVUnload, $btnAppVDelete) { $button.IsEnabled = $ready -and $appVItem }
+    $btnAppVRepair.IsEnabled = $ready -and [bool]($appV -and $appV.Kind -eq 'Application')
+
+    $btnRzCatalog.IsEnabled = $idle
+    $txtRzFilter.IsEnabled = $idle
+    $rz = $gridRz.SelectedItem
+    $btnRzInstall.IsEnabled = $ready -and [bool]$rz
+    $btnRzPage.IsEnabled = $idle -and [bool]($rz -and $rz.ProductUrl)
+
+    $btnUpdateCheck.IsEnabled = $idle
+    $btnUpdateInstall.IsEnabled = [string]::IsNullOrEmpty((Get-TargetBlockText -TargetName @([Environment]::MachineName))) -and [bool]($script:UpdateState -and $script:UpdateState.CanInstall)
+
+    foreach ($button in $btnDefenderQuick, $btnDefenderFull, $btnDefenderOn, $btnDefenderOff, $btnAppVLoad, $btnAppVUnload, $btnAppVRepair, $btnAppVDelete, $btnRzInstall) { Set-RunTooltip -Button $button -Reason $reason }
+}
+
+# --- Endpoint protection ---
+function Clear-EndpointView {
+    param([string]$Message = 'Inspect a device, then select Read Status. Scans and protection changes ask for a confirmation and offer a dry run.')
+    $script:PageData.Remove('Defender')
+    $gridDefender.ItemsSource = @()
+    $txtDefenderSummary.Text = $Message
+}
+
+function Show-EndpointState {
+    $state = Get-PageData -Key 'Defender'
+    if (-not $state) { return }
+    $rows = @(
+        foreach ($pair in @(
+                @('Running Mode', 'AMRunningMode'), @('Antivirus Enabled', 'AntivirusEnabled'), @('Real-Time Protection', 'RealTimeProtectionEnabled'),
+                @('Tamper Protection', 'IsTamperProtected'), @('Signature Version', 'SignatureVersion'), @('Signatures Updated', 'SignatureLastUpdated'),
+                @('Quick Scan Started', 'QuickScanStartTime'), @('Quick Scan Ended', 'QuickScanEndTime'),
+                @('Full Scan Started', 'FullScanStartTime'), @('Full Scan Ended', 'FullScanEndTime'))) {
+            [pscustomobject]@{ Name = $pair[0]; Value = ConvertTo-PackText $state.($pair[1]) }
+        })
+    $gridDefender.ItemsSource = $rows
+    $txtDefenderSummary.Text = 'Defender state of {0}.' -f (Get-ActionTargetName)
+}
+
+function Invoke-EndpointRead {
+    Start-AdminRead -Label 'Endpoint Protection' -Title 'Reading Defender' -Function 'Get-DeviceInspectorDefenderStatus' -OnResult {
+        param($r)
+        Set-PageData -Key 'Defender' -Data @($r)[0]
+        Show-EndpointState
+        Add-LogLine ('Endpoint Protection: read the Defender state of {0}.' -f (Get-ActionTargetName))
+    } -OnFail { Clear-EndpointView -Message 'The Defender state was not read. Check that the device is on, that WinRM is on and that Defender is installed. The log file has the reason.' }
+}
+
+function Invoke-EndpointScan {
+    param([Parameter(Mandatory)][ValidateSet('Quick', 'Full')][string]$ScanType)
+    $message = 'The tool starts a {0} Defender scan on the device. The scan continues on the device after this tool stops waiting. A full scan can use much CPU and disk time.' -f $ScanType.ToLowerInvariant()
+    Invoke-DeviceAction -Name ('Defender {0} Scan' -f $ScanType) -Function 'Start-DeviceInspectorDefenderScan' -Parameters @{ ScanType = $ScanType } -Message $message `
+        -Detail @('Scan type: {0}.' -f $ScanType) -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Endpoint Protection') { Invoke-EndpointRead } }
+}
+
+function Invoke-EndpointRealTime {
+    param([Parameter(Mandatory)][ValidateSet('On', 'Off')][string]$State)
+    $computer = Get-ActionTargetName
+    $parameters = @{ State = $State }
+    if ($State -eq 'On') {
+        $message = 'The tool turns Defender real-time protection on for {0}.' -f $computer
+    } else {
+        # The confirmation names the device. It is the confirmation that the module function needs for Off.
+        $message = 'The tool turns Defender real-time protection OFF for {0}. The device has no real-time protection until you turn it on again or a policy restores it. Tamper protection refuses this change.' -f $computer
+        $parameters['AcknowledgeProtectionOff'] = $true
+    }
+    Invoke-DeviceAction -Name ('Turn {0} Real-Time Protection' -f $State) -Function 'Set-DeviceInspectorDefenderRealTimeProtection' -Parameters $parameters -Message $message `
+        -Detail @('Real-time protection: {0}.' -f $State) -Context @{ AlwaysRefresh = $true } -AfterRun { param($r, $ctx) if (Test-PageShown -View 'Endpoint Protection') { Invoke-EndpointRead } }
+}
+
+# --- App-V 4.6 ---
+function Clear-AppVView {
+    param([string]$Message = 'Inspect a device, then select Read App-V. The page reads the App-V 4.6 client of the device.')
+    $script:PageData.Remove('AppV')
+    $gridAppV.ItemsSource = @()
+    $txtAppVSummary.Text = $Message
+}
+
+function Get-AppVDetailText {
+    param([Parameter(Mandatory)]$Item)
+    switch ($Item.Kind) {
+        'Application' { return ('Running: {0}. Last launch: {1}. Cached OSD: {2}' -f $Item.RunningCount, (ConvertTo-PackText $Item.LastLaunch), $Item.CachedOsdPath) }
+        'Package' { return ('Cached: {0} percent. In use: {1}. Locked: {2}. Source: {3}' -f (ConvertTo-PackText $Item.CachedPercentage), (ConvertTo-PackText $Item.InUse), (ConvertTo-PackText $Item.Locked), $Item.SftPath) }
+        default { return [string]$Item.Value }
+    }
+}
+
+function Show-AppVList {
+    $data = Get-PageData -Key 'AppV'
+    if (-not $data) { return }
+    $rows = @($data.Items)
+    foreach ($row in $rows) { Add-AdminProperty -Row $row -Name 'DetailText' -Value (Get-AppVDetailText -Item $row) }
+    $gridAppV.ItemsSource = $rows
+    $summary = '{0} applications and {1} packages on {2}, read {3}.' -f @($rows | Where-Object Kind -EQ 'Application').Count, @($rows | Where-Object Kind -EQ 'Package').Count, $data.ComputerName, $data.ReadAt
+    $txtAppVSummary.Text = $summary + (Write-PageProblem -Label 'App-V 4.6' -Result $data)
+}
+
+function Invoke-AppVRead {
+    Start-AdminRead -Label 'App-V 4.6' -Title 'Reading App-V' -Function 'Get-DeviceInspectorAppV' -OnResult {
+        param($r)
+        Set-PageData -Key 'AppV' -Data @($r)[0]
+        Show-AppVList
+    } -OnFail { Clear-AppVView -Message 'The App-V client was not read. Check that the device is on and that WinRM is on. The log file has the reason.' }
+}
+
+function Invoke-AppVAction {
+    param([Parameter(Mandatory)][ValidateSet('Load', 'Unload', 'Repair', 'Delete')][string]$Operation)
+    $row = $gridAppV.SelectedItem
+    if (-not $row -or -not (Get-PageData -Key 'AppV') -or $row.Kind -notin 'Application', 'Package') { Add-LogLine 'App-V 4.6: select an application or a package.'; return }
+    if ($Operation -eq 'Repair' -and $row.Kind -ne 'Application') { Add-LogLine 'App-V 4.6: a package has no repair.'; return }
+    $nl = [Environment]::NewLine
+    $what = $(if ($row.Kind -eq 'Application') { '{0} {1}' -f $row.Name, $row.Version } else { [string]$row.Name })
+    $message = 'The tool runs sftmime.exe of the App-V client on the device: {0} the App-V {1}.{2}{2}{3}' -f $Operation.ToLowerInvariant(), $row.Kind.ToLowerInvariant(), $nl, $what
+    if ($Operation -eq 'Delete') { $message += $nl + $nl + 'Delete removes the item from the client cache. A user cannot start it until it is added again.' }
+    Invoke-DeviceAction -Name ('App-V {0}' -f $Operation) -Function 'Invoke-DeviceInspectorAppVAction' `
+        -Parameters @{ Target = [string]$row.Kind; Operation = $Operation; Name = [string]$row.Name; Version = [string]$row.Version } `
+        -Message $message -Detail @('{0}: {1}.' -f $row.Kind, $what) -Context @{ AlwaysRefresh = $true } `
+        -AfterRun { param($r, $ctx) if (Test-PageShown -View 'App-V 4.6') { Invoke-AppVRead } }
+}
+
+# --- RuckZuck ---
+function Show-RzList {
+    $rows = @(Select-DeviceInspectorRuckZuckPackage -Catalog @($script:RzCatalog) -Text ([string]$txtRzFilter.Text))
+    foreach ($row in $rows) { Add-AdminProperty -Row $row -Name 'CategoryText' -Value (@($row.Categories) -join ', ') }
+    $gridRz.ItemsSource = $rows
+    if (@($script:RzCatalog).Count -gt 0) { $txtRzSummary.Text = '{0} of {1} packages. An install sends the name, vendor and version of the product to the RuckZuck client of the device.' -f $rows.Count, @($script:RzCatalog).Count }
+}
+
+function Invoke-RzCatalog {
+    Start-AdminRead -Label 'RuckZuck' -Title 'Reading the RuckZuck catalog' -NoDevice -Function 'Get-DeviceInspectorRuckZuckCatalog' -OnResult {
+        param($r)
+        $script:RzCatalog = @($r | Where-Object { $_ })
+        Show-RzList
+        Add-LogLine ('RuckZuck: read {0} packages from the catalog.' -f @($script:RzCatalog).Count)
+    } -OnFail { $txtRzSummary.Text = 'The catalog was not read. Check the connection to ruckzuck.tools. The log file has the reason.' }
+}
+
+function Invoke-RzInstall {
+    $row = $gridRz.SelectedItem
+    if (-not $row) { Add-LogLine 'RuckZuck: select a package.'; return }
+    $nl = [Environment]::NewLine
+    $message = 'The tool starts the RuckZuck client (RZGet.exe) on the device. The client installs this package from the RuckZuck catalog.{0}{0}{1} {2}, {3}{0}{0}The tool sends the name, the vendor and the version to the client and nothing else. The client must be on the device with a valid signature. The catalog is a third-party service: the tool cannot verify the package.' -f $nl, $row.ProductName, $row.ProductVersion, $row.Manufacturer
+    Invoke-DeviceAction -Name 'Install RuckZuck Package' -Function 'Install-DeviceInspectorRuckZuckPackage' `
+        -Parameters @{ ProductName = [string]$row.ProductName; Manufacturer = [string]$row.Manufacturer; ProductVersion = [string]$row.ProductVersion } `
+        -Message $message -Detail @('Package: {0} {1}.' -f $row.ProductName, $row.ProductVersion) -Context @{ AlwaysRefresh = $true }
+}
+
+function Invoke-RzProductPage {
+    $row = $gridRz.SelectedItem
+    if (-not $row) { Add-LogLine 'RuckZuck: select a package.'; return }
+    try {
+        $url = Open-DeviceInspectorRuckZuckProductPage -Package $row
+        if ($url) { Add-LogLine ('RuckZuck: opened the product page of {0}.' -f $row.ProductName) } else { Add-LogLine ('RuckZuck: {0} has no product page.' -f $row.ProductName) }
+    } catch {
+        Write-ErrorLog ('RuckZuck: the browser did not start: {0}' -f $_.Exception.Message)
+        Add-LogLine 'RuckZuck: the browser did not start. The log file has the reason.'
+    }
+}
+
+# --- Program update ---
+function Clear-UpdateView {
+    $script:UpdateState = $null
+    $gridUpdate.ItemsSource = @()
+    $txtUpdateSummary.Text = 'Select Check for Update. An update installs only from a suite install, with the signed installer.'
+}
+
+function Invoke-UpdateCheck {
+    Start-AdminRead -Label 'Program Update' -Title 'Checking for an update' -NoDevice -Function 'Get-DeviceInspectorUpdateState' -Parameters @{ Path = $PSScriptRoot } -OnResult {
+        param($r)
+        $state = @($r)[0]
+        $script:UpdateState = $state
+        $gridUpdate.ItemsSource = @(
+            [pscustomobject]@{ Name = 'Source'; Value = [string]$state.Source }
+            [pscustomobject]@{ Name = 'Current Version'; Value = [string]$state.Current }
+            [pscustomobject]@{ Name = 'Latest Version'; Value = [string]$state.Latest }
+            [pscustomobject]@{ Name = 'Update Available'; Value = ConvertTo-AdminYesNo $state.Available }
+            [pscustomobject]@{ Name = 'Release Page'; Value = [string]$state.ReleaseUrl }
+        )
+        if ($state.Error) { Write-ErrorLog ('Program Update: {0}' -f $state.Error) }
+        $txtUpdateSummary.Text = [string]$state.Summary
+        Add-LogLine ('Program Update: {0}' -f $state.Summary)
+    } -OnFail { Clear-UpdateView; $txtUpdateSummary.Text = 'The update check failed. Check the connection. The log file has the reason.' }
+}
+
+function Invoke-UpdateInstall {
+    $why = Get-TargetBlockText -TargetName @([Environment]::MachineName)
+    if ($why) { Add-LogLine ('Install Update: {0}' -f $why); return }
+    if (-not ($script:UpdateState -and $script:UpdateState.CanInstall)) { Add-LogLine 'Install Update: select Check for Update first. No suite update is ready.'; return }
+    $nl = [Environment]::NewLine
+    $message = 'The tool downloads the suite installer of version {0}, checks its SHA-256 and its signature, and starts it after this window closes. The installer replaces every suite tool.{1}{1}Save your work in the other suite tools first.' -f $script:UpdateState.Latest, $nl
+    $choice = Show-ActionConfirmDialog -Title 'Install Update' -Message $message -Devices @([Environment]::MachineName)
+    if ($choice -eq 'Cancel') { Add-LogLine 'Install Update: cancelled.'; return }
+    $dry = ($choice -eq 'DryRun')
+    Add-LogLine ('Install Update: STARTED{0}.' -f $(if ($dry) { ' (dry run)' } else { '' }))
+    Start-BackgroundWork -Title 'Installing the update' -Step 'Checking the release...' -Arguments @{ Path = $PSScriptRoot; DryRun = $dry } -Work {
+        param($A, $State)
+        try {
+            $p = @{ Path = $A.Path }
+            if ($A.DryRun) { $p['DryRun'] = $true }
+            $State.Result = Install-DeviceInspectorUpdate @p
+        }
+        catch { $State.ErrorMsg = [string]$_.Exception.Message }
+        finally { $State.Done = $true }
+    } -OnDone {
+        param($State)
+        Update-StatusBarSummary
+        $result = $State.Result
+        if ($State.ErrorMsg -or -not $result) {
+            Write-ErrorLog ('Install Update: {0}' -f $State.ErrorMsg)
+            Add-LogLine 'Install Update: the update did not start. The log file has the reason.'
+            return
+        }
+        foreach ($line in @($result.Detail)) { if ($line) { Write-ErrorLog ('Install Update: {0}' -f $line) } }
+        $record = New-DeviceInspectorActionRecord -Action 'Install update' -ComputerName ([Environment]::MachineName) -DryRun ([bool]$result.DryRun) -Succeeded ([bool]$result.Succeeded) -Summary ([string]$result.Summary) -Steps @() -Detail @($result.Detail | ForEach-Object { [string]$_ })
+        Write-ActionResult -Result $record
+        if ($result.Succeeded -and $result.MustClose -and -not $result.DryRun) { $window.Close() }
+    }
+}
+
+$btnViewEndpoint.Add_Click({ Set-ActiveView -View 'Endpoint Protection' })
+$btnViewAppV.Add_Click({ Set-ActiveView -View 'App-V 4.6' })
+$btnViewRuckZuck.Add_Click({ Set-ActiveView -View 'RuckZuck' })
+$btnViewProgramUpdate.Add_Click({ Set-ActiveView -View 'Program Update' })
+
+$btnDefenderRead.Add_Click({ Invoke-EndpointRead })
+$btnDefenderQuick.Add_Click({ Invoke-EndpointScan -ScanType 'Quick' })
+$btnDefenderFull.Add_Click({ Invoke-EndpointScan -ScanType 'Full' })
+$btnDefenderOn.Add_Click({ Invoke-EndpointRealTime -State 'On' })
+$btnDefenderOff.Add_Click({ Invoke-EndpointRealTime -State 'Off' })
+Register-AdminCopy -Grid $gridDefender -ItemName 'menuDefenderCopy' -Label 'Endpoint Protection'
+
+$btnAppVRead.Add_Click({ Invoke-AppVRead })
+$btnAppVLoad.Add_Click({ Invoke-AppVAction -Operation 'Load' })
+$btnAppVUnload.Add_Click({ Invoke-AppVAction -Operation 'Unload' })
+$btnAppVRepair.Add_Click({ Invoke-AppVAction -Operation 'Repair' })
+$btnAppVDelete.Add_Click({ Invoke-AppVAction -Operation 'Delete' })
+$gridAppV.Add_SelectionChanged({ Update-ControlState })
+Register-AdminCopy -Grid $gridAppV -ItemName 'menuAppVCopy' -Label 'App-V 4.6'
+
+$btnRzCatalog.Add_Click({ Invoke-RzCatalog })
+$btnRzInstall.Add_Click({ Invoke-RzInstall })
+$btnRzPage.Add_Click({ Invoke-RzProductPage })
+$txtRzFilter.Add_TextChanged({ Show-RzList })
+$gridRz.Add_SelectionChanged({ Update-ControlState })
+Register-AdminCopy -Grid $gridRz -ItemName 'menuRzCopy' -Label 'RuckZuck'
+
+$btnUpdateCheck.Add_Click({ Invoke-UpdateCheck })
+$btnUpdateInstall.Add_Click({ Invoke-UpdateInstall })
+Register-AdminCopy -Grid $gridUpdate -ItemName 'menuUpdateCopy' -Label 'Program Update'
+
+# The first fill of the pages runs last, after every function above exists.
 Initialize-MaintList
 Initialize-ReportSection
 Show-MaintPart

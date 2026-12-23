@@ -305,6 +305,10 @@
         'Open-DeviceInspectorRuckZuckProductPage'
         'Get-DeviceInspectorUpdateState'
         'Install-DeviceInspectorUpdate'
+        'Invoke-DeviceInspectorAutomaticUpdateCheck'
+        'Install-DeviceInspectorRuckZuckPackage'
+        'Get-DeviceInspectorAppV'
+        'Invoke-DeviceInspectorAppVAction'
 
         # Application shell, connection, settings and first run
         'ConvertTo-DeviceInspectorStartOption'

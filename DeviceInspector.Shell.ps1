@@ -694,6 +694,7 @@ function Show-OptionsDialog {
                 <Button x:Name="btnCatAppearance" Content="Appearance" Style="{StaticResource CategoryRowStyle}" ToolTip="Show the theme settings."/>
                 <Button x:Name="btnCatScripts"    Content="Scripts"    Style="{StaticResource CategoryRowStyle}" ToolTip="Show which scripts can run."/>
                 <Button x:Name="btnCatReinstall"  Content="Client Reinstall" Style="{StaticResource CategoryRowStyle}" ToolTip="Show the switches and properties of a client reinstall."/>
+                <Button x:Name="btnCatUpdates"    Content="Updates"    Style="{StaticResource CategoryRowStyle}" ToolTip="Show the settings of the automatic update check."/>
                 <Button x:Name="btnCatAbout"      Content="About"      Style="{StaticResource CategoryRowStyle}" ToolTip="Show the version, the license and the requirements of Device Inspector."/>
             </StackPanel>
         </Border>
@@ -765,6 +766,16 @@ function Show-OptionsDialog {
                     <TextBlock Text="Further Switches and Properties" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
                     <TextBox x:Name="txtReinstallArgument" FontSize="12" Padding="6,4,6,4" AutomationProperties.Name="Further Switches and Properties"
                              Controls:TextBoxHelper.Watermark="For example FSP=fsp01.example.com" ToolTip="ccmsetup switches start with /. client.msi properties are NAME=value. The tool puts the switches first."/>
+                </StackPanel>
+                <StackPanel x:Name="paneUpdates" Visibility="Collapsed">
+                    <TextBlock Text="Updates" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" Text="These settings apply to a copy that is not part of a suite install. A suite install checks for updates through the suite. The check sends no device data."/>
+                    <CheckBox x:Name="chkUpdateAuto" Content="Check for Updates at Start" FontSize="12" ToolTip="Look for a newer version of Device Inspector each time the tool starts and the interval passed."/>
+                    <TextBlock Text="Check Interval in Hours" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
+                    <TextBox x:Name="txtUpdateInterval" FontSize="12" Padding="6,4,6,4" Width="120" HorizontalAlignment="Left" AutomationProperties.Name="Check Interval in Hours"
+                             ToolTip="The hours between two automatic checks. Enter a whole number from 1 to 720."/>
+                    <TextBlock Text="Last Check" Style="{StaticResource OptLabel}" FontSize="14" FontWeight="Bold" Margin="0,12,0,2"/>
+                    <TextBlock x:Name="txtUpdateLast" FontSize="12" TextWrapping="Wrap"/>
                 </StackPanel>
                 <StackPanel x:Name="paneAbout" Visibility="Collapsed">
                     <TextBlock Text="About" Style="{StaticResource OptLabel}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
@@ -854,7 +865,11 @@ function Initialize-ShellDialog {
     $Ui.btnCatAppearance.Add_Click({ Show-ShellPane -Name 'paneAppearance' })
     $Ui.btnCatScripts.Add_Click({ Show-ShellPane -Name 'paneScripts' })
     $Ui.btnCatReinstall.Add_Click({ Show-ShellPane -Name 'paneReinstall' })
+    $Ui.btnCatUpdates.Add_Click({ Show-ShellPane -Name 'paneUpdates' })
     $Ui.btnCatAbout.Add_Click({ Show-ShellPane -Name 'paneAbout' })
+    $Ui.chkUpdateAuto.IsChecked = [bool]$global:Prefs['UpdateCheckEnabled']
+    $Ui.txtUpdateInterval.Text = [string]$global:Prefs['UpdateCheckIntervalHours']
+    $Ui.txtUpdateLast.Text = Get-ShellUpdateLastText -Prefs $global:Prefs
     $Ui.chkReinstallPki.IsChecked = [bool]$global:Prefs['ReinstallUsePkiCert']
     $Ui.chkReinstallNoCrl.IsChecked = [bool]$global:Prefs['ReinstallNoCrlCheck']
     $Ui.txtReinstallMp.Text = [string]$global:Prefs['ReinstallManagementPoint']
@@ -906,7 +921,7 @@ function Initialize-ShellDialog {
 
 function Show-ShellPane {
     param([Parameter(Mandatory)][string]$Name)
-    foreach ($pane in 'paneWelcome', 'paneConnection', 'paneReview', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneAbout') {
+    foreach ($pane in 'paneWelcome', 'paneConnection', 'paneReview', 'paneAppearance', 'paneScripts', 'paneReinstall', 'paneUpdates', 'paneAbout') {
         $script:Dialog.Ui[$pane].Visibility = if ($pane -eq $Name) { 'Visible' } else { 'Collapsed' }
     }
 }
@@ -948,6 +963,27 @@ function Save-ShellReinstallOption {
     return ''
 }
 
+# The text of the last automatic update check, in local time.
+function Get-ShellUpdateLastText {
+    param([Parameter(Mandatory)][hashtable]$Prefs)
+    $text = [string]$Prefs['UpdateLastCheckUtc']
+    $when = [datetime]::MinValue
+    if (-not $text -or -not [datetime]::TryParse($text, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind, [ref]$when)) { return 'No check yet.' }
+    return $when.ToLocalTime().ToString('yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture)
+}
+
+# Checks the two update boxes before one setting changes. An empty string means that they are saved.
+function Save-ShellUpdateOption {
+    $ui = $script:Dialog.Ui
+    $copy = $global:Prefs.Clone()
+    $interval = Set-DeviceInspectorSetting -Settings $copy -Name 'UpdateCheckIntervalHours' -Value ([string]$ui.txtUpdateInterval.Text).Trim()
+    if (-not $interval.Succeeded) { return 'Check Interval in Hours: enter a whole number from 1 to 720.' }
+    $null = Set-DeviceInspectorSetting -Settings $copy -Name 'UpdateCheckEnabled' -Value ([bool]$ui.chkUpdateAuto.IsChecked)
+    $global:Prefs['UpdateCheckIntervalHours'] = $copy['UpdateCheckIntervalHours']
+    $global:Prefs['UpdateCheckEnabled'] = $copy['UpdateCheckEnabled']
+    return ''
+}
+
 function Save-ShellOption {
     $ui = $script:Dialog.Ui
     $neutralName = 'name'
@@ -956,6 +992,8 @@ function Save-ShellOption {
     if (-not $check.IsValid) { Show-ShellDialogProblem -Message ($check.Errors -join [Environment]::NewLine); return }
     $reinstall = Save-ShellReinstallOption
     if ($reinstall) { Show-ShellDialogProblem -Message $reinstall; return }
+    $update = Save-ShellUpdateOption
+    if ($update) { Show-ShellDialogProblem -Message $update; return }
     $thumbprint = Set-DeviceInspectorSetting -Settings $global:Prefs -Name 'ScriptSignerThumbprint' -Value ([string]$ui.txtThumbprint.Text)
     if (-not $thumbprint.Succeeded) { Show-ShellDialogProblem -Message 'The signer thumbprint must be 40 hexadecimal characters.'; return }
     if (-not $script:Dialog.ReadOnlySite) {

@@ -171,4 +171,63 @@ function Install-DeviceInspectorUpdate {
     }
 }
 
+function Invoke-DeviceInspectorAutomaticUpdateCheck {
+    # .SYNOPSIS
+    # Runs the automatic update check at start for a copy that is not in a suite install.
+    #
+    # .DESCRIPTION
+    # A suite install checks through the suite, so this function does nothing for it. Any
+    # other copy asks for the latest release only when the setting is on and the interval
+    # passed. The lookup calls api.github.com and sends nothing about devices. The caller
+    # stores LastCheckUtc in the setting UpdateLastCheckUtc.
+    #
+    # .PARAMETER Path
+    # The folder of Device Inspector.
+    #
+    # .PARAMETER Enabled
+    # The setting UpdateCheckEnabled.
+    #
+    # .PARAMETER IntervalHours
+    # The setting UpdateCheckIntervalHours.
+    #
+    # .PARAMETER LastCheckUtc
+    # The setting UpdateLastCheckUtc. An empty text means no lookup yet.
+    #
+    # .EXAMPLE
+    # Invoke-DeviceInspectorAutomaticUpdateCheck -Path $PSScriptRoot -Enabled $true -IntervalHours 24 -LastCheckUtc ''
+    #
+    # .OUTPUTS
+    # [pscustomobject] Ran, State, LastCheckUtc, Summary. LastCheckUtc is empty when the
+    # lookup did not run or did not get an answer, so the next start tries again.
+    #
+    # .NOTES
+    # Positional parameters: none.
+    #
+    # Version: 1.0.20261222.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([pscustomobject])]
+    param (
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $false)][bool]$Enabled = $true,
+        [Parameter(Mandatory = $false)][ValidateRange(1, 720)][int]$IntervalHours = 24,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$LastCheckUtc = ''
+    )
+
+    process {
+        $objResult = [pscustomobject]@{ Ran = $false; State = $null; LastCheckUtc = ''; Summary = '' }
+        if ((Get-SuiteInstallInfo -Path $Path).Installed) {
+            $objResult.Summary = 'A suite install checks for updates through the suite.'
+            return $objResult
+        }
+        $objState = Get-DeviceInspectorUpdateState -Path $Path -Automatic -Enabled $Enabled -IntervalHours $IntervalHours -LastCheckUtc $LastCheckUtc
+        $objResult.State = $objState
+        $objResult.Summary = [string]$objState.Summary
+        if ($objState.Checked) {
+            $objResult.Ran = $true
+            if (-not $objState.Error) { $objResult.LastCheckUtc = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [cultureinfo]::InvariantCulture) }
+        }
+        $objResult
+    }
+}
+
 #endregion Public functions

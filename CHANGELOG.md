@@ -10,6 +10,16 @@ All notable changes to Device Inspector are documented in this file.
 - Fix the help of the start options: it now names Alternate Credentials.
 - Fix the help of the device list function: it now says that the read is a query.
 
+### Added
+
+- Add the Endpoint Protection page with Defender state, quick scan, full scan and real-time protection.
+- Add the App-V 4.6 page to read, load, unload, repair and delete applications and packages.
+- Add the RuckZuck page to search the catalog and install a package with the RuckZuck client of the device.
+- Add the Program Update page to check for a new version and install it.
+- Add the Intel AMT KVM Viewer, Alarm Clock and Presence Server View tools to the Tools page.
+- Add the Updates page to Options: a copy outside a suite install checks for a new version at start.
+- Check the uninstall keys of the device before and after a RuckZuck install, and show the result.
+
 ## [2026.12.21.0032] - 2026-12-21
 
 ## 1 credential covers every device connection
