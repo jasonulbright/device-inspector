@@ -3605,9 +3605,11 @@ function Get-DeviceInspectorDeviceList {
     # Lists the devices of the site by name pattern, by collection, or both.
     #
     # .DESCRIPTION
-    # Read only. Opens the site drive, reads the devices with Get-CMDevice (name
-    # pattern, * and ? as wildcards) or with Get-CMCollectionMember (members of one
-    # collection, optionally filtered by the name pattern), and closes the drive.
+    # Read only. Opens the site drive, reads the devices with queries on the members
+    # of All Systems (name pattern, * and ? as wildcards, with a LIKE filter) or on the
+    # members of one collection (optionally filtered by the name pattern), and closes
+    # the drive. One query counts the systems. One query returns only the first Maximum
+    # rows, sorted by name.
     # Collection members that are not systems (ResourceType 5) are left out. At most
     # Maximum devices are returned; Truncated says when the site had more.
     #

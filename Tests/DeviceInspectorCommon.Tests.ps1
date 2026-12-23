@@ -1218,6 +1218,12 @@ Describe 'Module surface' {
         }
     }
 
+    It 'describes the device list read as a query, not as the cmdlets that it does not call' {
+        $strDescription = (Get-Help -Name 'Get-DeviceInspectorDeviceList' -Full).description | Out-String
+        $strDescription | Should -Not -Match 'Get-CMDevice|Get-CMCollectionMember'
+        $strDescription | Should -Match 'query'
+    }
+
     It 'has a valid manifest' {
         $strManifest = Join-Path -Path (Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'Module') -ChildPath 'DeviceInspectorCommon.psd1'
         { Test-ModuleManifest -Path $strManifest } | Should -Not -Throw

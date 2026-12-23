@@ -54,6 +54,11 @@ Describe 'Command line' {
         $obj.UnregisterConsole | Should -BeFalse
         @($obj.Problems).Count | Should -Be 1
     }
+    It 'tells in its help that Alternate Credentials can change the account' {
+        $strHelp = (Get-Help -Name 'ConvertTo-DeviceInspectorStartOption' -Full).description | Out-String
+        $strHelp | Should -Match 'Alternate Credentials'
+        $strHelp | Should -Not -Match 'permissions\s+of the signed-in user'
+    }
     It 'names every switch in the usage text' {
         $str = Get-DeviceInspectorUsageText
         foreach ($s in '/RegisterConsole', '/UnRegisterConsole', '-debug', '/?') { $str.Contains($s) | Should -BeTrue -Because $s }

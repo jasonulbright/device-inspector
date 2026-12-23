@@ -10,6 +10,9 @@ BeforeAll {
     Import-Module -Name $script:strManifestPath -Force
     . (Join-Path -Path $strTestsFolder -ChildPath 'CMStubs.ps1')
 
+    # Every script that the start script loads with a dot. Each one is parsed by the read-only guard below.
+    $script:arrGuardedScript = @('DeviceInspector.Pages.ps1', 'DeviceInspector.ToolPages.ps1', 'DeviceInspector.AdminPages.ps1', 'DeviceInspector.Shell.ps1', 'Module\DeviceInspectorPageRows.ps1')
+
     function New-WindowTestInspection {
         [pscustomobject]@{
             ComputerName = 'WS01'
@@ -320,12 +323,22 @@ Describe 'Window files' {
                 ForEach-Object { $_.GetCommandName() } | Where-Object { $null -ne $_ } | Sort-Object -Unique)
         $arrCommand.Count | Should -BeGreaterThan 0
         @($arrCommand | Where-Object { $arrForbidden -contains $_ }) | Should -BeNullOrEmpty
-        foreach ($strFile in 'DeviceInspector.Pages.ps1', 'DeviceInspector.ToolPages.ps1', 'DeviceInspector.AdminPages.ps1', 'Module\DeviceInspectorPageRows.ps1') {
+        foreach ($strFile in $script:arrGuardedScript) {
             $objPages = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path -Path $script:strRepositoryRoot -ChildPath $strFile), [ref]$null, [ref]$null)
             $arrUsed = @($objPages.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.CommandAst] }, $true) |
                     ForEach-Object { $_.GetCommandName() } | Where-Object { $null -ne $_ } | Sort-Object -Unique)
             @($arrUsed | Where-Object { $arrForbidden -contains $_ }) | Should -BeNullOrEmpty -Because $strFile
         }
+    }
+
+    It 'guards every script that the start script loads with a dot' {
+        $objAst = [System.Management.Automation.Language.Parser]::ParseFile($script:strStartPath, [ref]$null, [ref]$null)
+        $arrLoaded = @($objAst.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.CommandAst] -and $objNode.InvocationOperator -eq [System.Management.Automation.Language.TokenKind]::Dot }, $true) |
+                ForEach-Object { [regex]::Matches($_.Extent.Text, "ChildPath '([^']+\.ps1)'") } | ForEach-Object { $_.Groups[1].Value })
+        $arrLoaded.Count | Should -BeGreaterThan 0
+        $arrDot = @($objAst.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.CommandAst] -and $objNode.InvocationOperator -eq [System.Management.Automation.Language.TokenKind]::Dot }, $true))
+        $arrLoaded.Count | Should -Be $arrDot.Count -Because 'each dot-sourced script must name its file as ChildPath ''<name>.ps1'''
+        @($arrLoaded | Where-Object { $script:arrGuardedScript -notcontains $_ }) | Should -BeNullOrEmpty -Because 'the read-only guard must parse each of these scripts'
     }
 
     It 'checks for the console module before it builds the window, and stops with a message' {

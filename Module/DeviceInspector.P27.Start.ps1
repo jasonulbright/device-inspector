@@ -8,9 +8,10 @@ function ConvertTo-DeviceInspectorStartOption {
     # .DESCRIPTION
     # Takes a device name (first plain argument or -ComputerName), /?, /RegisterConsole,
     # /UnRegisterConsole, -debug (the device 127.0.0.1) and --no-elevate (accepted, no
-    # effect). There is no argument for an account: the application uses the permissions
-    # of the signed-in user. When a problem exists, ComputerName is empty, because a wrong
-    # argument can put a secret in its place. The text of an argument is never repeated.
+    # effect). There is no argument for an account: the application uses the signed-in
+    # user, or the account that Alternate Credentials sets in the window. When a problem
+    # exists, ComputerName is empty, because a wrong argument can put a secret in its
+    # place. The text of an argument is never repeated.
     #
     # .PARAMETER Argument
     # The arguments as the script received them.
