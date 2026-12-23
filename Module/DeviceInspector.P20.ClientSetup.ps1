@@ -88,6 +88,22 @@ $script:scriptBlockP20Setup = {
     $strEnd = 'CcmSetup is exiting with return code (\d+)|CcmSetup failed with error code (0x[0-9A-Fa-f]+)'
     $strDownloadFolder = ''
     $ProgressPreference = 'SilentlyContinue'
+    # An empty text when the file passes, else the reason. The signature must be valid and from Microsoft Corporation,
+    # and the file name, product and version must be those of ccmsetup.exe of Configuration Manager (5.x).
+    $scriptBlockFileProblem = {
+        param([string]$Path)
+        if ([System.IO.Path]::GetFileName($Path) -ne 'ccmsetup.exe') { return 'The file name is not ccmsetup.exe.' }
+        $objSignature = Get-AuthenticodeSignature -LiteralPath $Path
+        if ([string]$objSignature.Status -ne 'Valid') { return ('The signature is {0}.' -f [string]$objSignature.Status) }
+        $strSubject = ''
+        if ($null -ne $objSignature.SignerCertificate) { $strSubject = [string]$objSignature.SignerCertificate.Subject }
+        if ($strSubject -notmatch '(^|,\s*)CN="?Microsoft Corporation"?(,|$)') { return 'The signer is not Microsoft Corporation.' }
+        $objInfo = (Get-Item -LiteralPath $Path).VersionInfo
+        if ([string]$objInfo.OriginalFilename -ne 'ccmsetup.exe') { return 'The original file name is not ccmsetup.exe.' }
+        if ([string]$objInfo.ProductName -notlike '*Configuration Manager*') { return 'The product is not Configuration Manager.' }
+        if ([string]$objInfo.FileVersion -notmatch '^5\.\d+\.\d+\.\d+') { return ('The version {0} is not a Configuration Manager 5 version.' -f [string]$objInfo.FileVersion) }
+        ''
+    }
 
     try {
         $strBusy = [string](& ([scriptblock]::Create($BusyText)))
@@ -132,19 +148,34 @@ $script:scriptBlockP20Setup = {
             $strDownloadFolder = Join-Path -Path $env:windir -ChildPath ('Temp\DeviceInspector-ccmsetup-{0}' -f [guid]::NewGuid().ToString('N'))
             $null = New-Item -Path $strDownloadFolder -ItemType Directory
             $strDownload = Join-Path -Path $strDownloadFolder -ChildPath 'ccmsetup.exe'
+            # HTTPS first, where the management point offers it. HTTP only when HTTPS fails. Either way the file
+            # must pass the check below before it runs. The download has a time limit and follows no redirect.
             try {
-                Invoke-WebRequest -Uri ('http://{0}/CCM_Client/ccmsetup.exe' -f $strPoint) -OutFile $strDownload -UseBasicParsing
-                $strFile = $strDownload
-                $listStep.Add(('Downloaded ccmsetup.exe from {0}.' -f $strPoint))
+                [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
             } catch {
-                $listDetail.Add(('Download from {0}: {1}' -f $strPoint, $_.Exception.Message))
+                Write-Debug -Message $_.Exception.Message
+            }
+            foreach ($strScheme in 'https', 'http') {
+                try {
+                    Invoke-WebRequest -Uri ('{0}://{1}/CCM_Client/ccmsetup.exe' -f $strScheme, $strPoint) -OutFile $strDownload -UseBasicParsing -TimeoutSec 120 -MaximumRedirection 0
+                    $strFile = $strDownload
+                    $listStep.Add(('Downloaded ccmsetup.exe from {0} over {1}.' -f $strPoint, $strScheme))
+                    break
+                } catch {
+                    $listDetail.Add(('Download from {0} over {1}: {2}' -f $strPoint, $strScheme, $_.Exception.Message))
+                    if (Test-Path -LiteralPath $strDownload) { Remove-Item -LiteralPath $strDownload -Force -ErrorAction SilentlyContinue }
+                }
+            }
+            if ($strFile -ne $strDownload) {
                 $listStep.Add('The download of ccmsetup.exe from the management point failed. The copy on the device is used.')
             }
         }
         if (-not (Test-Path -LiteralPath $strFile -PathType Leaf)) { return (& $scriptBlockResult $false 'No ccmsetup.exe is available. Nothing changed.') }
-        $objSignature = Get-AuthenticodeSignature -LiteralPath $strFile
-        if ([string]$objSignature.Status -ne 'Valid' -or $objSignature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
-            return (& $scriptBlockResult $false 'ccmsetup.exe has no valid Microsoft signature. Nothing ran.')
+        # The file runs as SYSTEM. It must be ccmsetup.exe of Configuration Manager with a valid signature of Microsoft Corporation.
+        $strProblem = [string](& $scriptBlockFileProblem $strFile)
+        if ($strProblem) {
+            $listDetail.Add($strProblem)
+            return (& $scriptBlockResult $false ('ccmsetup.exe is not the Configuration Manager setup of Microsoft. Nothing ran. {0}' -f $strProblem))
         }
 
         if ($ClearCache) {
@@ -575,9 +606,23 @@ function Get-DeviceInspectorClientInstallScript {
             '$strFolder = Join-Path $env:windir (''Temp\DeviceInspector-ccmsetup-{0}'' -f [guid]::NewGuid().ToString(''N''))'
             '$null = New-Item -Path $strFolder -ItemType Directory'
             '$strFile = Join-Path $strFolder ''ccmsetup.exe'''
-            'Invoke-WebRequest -Uri "http://$strPoint/CCM_Client/ccmsetup.exe" -OutFile $strFile -UseBasicParsing'
+            '[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12'
+            '$boolLoaded = $false'
+            'foreach ($strScheme in ''https'', ''http'') {'
+            '    try {'
+            '        Invoke-WebRequest -Uri (''{0}://{1}/CCM_Client/ccmsetup.exe'' -f $strScheme, $strPoint) -OutFile $strFile -UseBasicParsing -TimeoutSec 120 -MaximumRedirection 0'
+            '        $boolLoaded = $true'
+            '        break'
+            '    } catch {'
+            '        Write-Warning (''Download over {0}: {1}'' -f $strScheme, $_.Exception.Message)'
+            '    }'
+            '}'
+            'if (-not $boolLoaded) { throw ''ccmsetup.exe was not downloaded.'' }'
             '$objSignature = Get-AuthenticodeSignature -LiteralPath $strFile'
-            'if ($objSignature.Status -ne ''Valid'' -or $objSignature.SignerCertificate.Subject -notmatch ''O=Microsoft Corporation'') { throw ''No valid Microsoft signature.'' }'
+            '$objInfo = (Get-Item -LiteralPath $strFile).VersionInfo'
+            '$strSubject = ''''; if ($null -ne $objSignature.SignerCertificate) { $strSubject = [string]$objSignature.SignerCertificate.Subject }'
+            'if ($objSignature.Status -ne ''Valid'' -or $strSubject -notmatch ''(^|,\s*)CN="?Microsoft Corporation"?(,|$)'') { throw ''No valid signature of Microsoft Corporation.'' }'
+            'if ($objInfo.OriginalFilename -ne ''ccmsetup.exe'' -or $objInfo.ProductName -notlike ''*Configuration Manager*'' -or $objInfo.FileVersion -notmatch ''^5\.\d+\.\d+\.\d+'') { throw ''The file is not ccmsetup.exe of Configuration Manager.'' }'
             $strStart
             'Remove-Item -LiteralPath $strFolder -Recurse -Force -ErrorAction SilentlyContinue'
         ) -join [System.Environment]::NewLine

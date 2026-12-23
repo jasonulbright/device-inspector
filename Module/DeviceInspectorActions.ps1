@@ -1880,7 +1880,43 @@ function Write-DeviceInspectorActionLog {
         [void][System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($strFullPath))
         $strText = (@(ConvertTo-DeviceInspectorActionText -Result $Result -IncludeDetail) -join "`r`n") + "`r`n"
         $objEncoding = New-Object -TypeName 'System.Text.UTF8Encoding' -ArgumentList $false
-        [System.IO.File]::AppendAllText($strFullPath, $strText, $objEncoding)
+        # Two windows can write the log at once. A named mutex orders the writes. Inside it, the stream is opened
+        # so that other readers and writers get in, and the write goes to the end of the file as it is at that time.
+        # A write that meets a short lock is tried again, up to three times.
+        $arrByte = $objEncoding.GetBytes($strText)
+        $objSha = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $strMutexName = 'DeviceInspectorActionLog-' + ([System.BitConverter]::ToString($objSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($strFullPath.ToLowerInvariant()))) -replace '-', '').Substring(0, 32)
+        } finally {
+            $objSha.Dispose()
+        }
+        $objMutex = New-Object -TypeName 'System.Threading.Mutex' -ArgumentList $false, $strMutexName
+        $boolOwned = $false
+        try {
+            try {
+                $boolOwned = $objMutex.WaitOne(5000)
+            } catch [System.Threading.AbandonedMutexException] {
+                $boolOwned = $true
+            }
+            for ($intTry = 1; $intTry -le 3; $intTry++) {
+                try {
+                    $objStream = New-Object -TypeName 'System.IO.FileStream' -ArgumentList $strFullPath, ([System.IO.FileMode]::Append), ([System.IO.FileAccess]::Write), ([System.IO.FileShare]::ReadWrite)
+                    try {
+                        [void]$objStream.Seek(0, [System.IO.SeekOrigin]::End)
+                        $objStream.Write($arrByte, 0, $arrByte.Length)
+                    } finally {
+                        $objStream.Dispose()
+                    }
+                    break
+                } catch [System.IO.IOException] {
+                    if ($intTry -eq 3) { throw }
+                    Start-Sleep -Milliseconds (50 * $intTry)
+                }
+            }
+        } finally {
+            if ($boolOwned) { $objMutex.ReleaseMutex() }
+            $objMutex.Dispose()
+        }
         $strFullPath
     }
 }

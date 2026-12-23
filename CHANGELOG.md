@@ -4,6 +4,17 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Download ccmsetup.exe over HTTPS first. Run it only when signer, name and version match.
+- Check signer, file name, product and version in the install script text.
+- Delete temporary files through one handle, and keep an item whose final path changed.
+- Accept only HTTPS product addresses in the RuckZuck catalog. Read at most 20 MB.
+- Stop the installers that RZGet.exe or sftmime.exe started when a run times out.
+- Add an optional signer text check for RZGet.exe.
+- Refuse a script file larger than 4 MB in the script library.
+- Let two windows write the action log at the same time.
+
 ## [2026.12.23.0033] - 2026-12-23
 
 ## 4 new device pages and 3 Intel AMT tools

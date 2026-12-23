@@ -93,6 +93,8 @@ function Get-DeviceInspectorSignatureInfo {
     [pscustomobject]@{ Status = [string]$objSignature.Status; Signer = $strSigner; SignerThumbprint = $strThumbprint }
 }
 
+$script:intP22MaxScriptBytes = 4MB
+
 function Read-DeviceInspectorScriptFile {
     # .SYNOPSIS
     # Reads a script file once: text, hash and signature of the same content.
@@ -103,6 +105,8 @@ function Read-DeviceInspectorScriptFile {
     # The open handle refuses writes and deletes, so the signature check sees the bytes that were read.
     $objStream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
     try {
+        # A library folder can be a network share. The size is read from the open handle, which no one can write to.
+        if ($objStream.Length -gt $script:intP22MaxScriptBytes) { throw ('The file is larger than {0} MB.' -f ($script:intP22MaxScriptBytes / 1MB)) }
         $objMemory = New-Object -TypeName 'System.IO.MemoryStream'
         $objStream.CopyTo($objMemory)
         $arrByte = $objMemory.ToArray()

@@ -85,6 +85,17 @@ $script:scriptBlockAppVAction = {
     $ErrorActionPreference = 'Stop'
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
+    # Stops the processes that a process started after this run began, children first. The time test skips a
+    # process that has the id of a parent only by reuse.
+    $scriptBlockStopChild = {
+        param([int]$ParentId, [datetime]$Since)
+        foreach ($objChild in @(Get-CimInstance -ClassName 'Win32_Process' -Filter ('ParentProcessId = {0}' -f $ParentId) -ErrorAction SilentlyContinue)) {
+            if ($objChild.CreationDate -ge $Since) {
+                & $scriptBlockStopChild $objChild.ProcessId $Since
+                Stop-Process -Id $objChild.ProcessId -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
     try {
         # A value that ends in a backslash would turn the closing quote of the argument into a literal quote.
         if ($Name -notmatch '^[^"\x00-\x1F]{1,256}(?<!\\)\z' -or $Version -notmatch '^[^"\x00-\x1F]{0,64}(?<!\\)\z') {
@@ -126,11 +137,13 @@ $script:scriptBlockAppVAction = {
         $objInfo = New-Object -TypeName 'System.Diagnostics.ProcessStartInfo' -ArgumentList $strProgram, $strArgument
         $objInfo.UseShellExecute = $false
         $objInfo.CreateNoWindow = $true
+        $dtmStart = (Get-Date).AddSeconds(-1)
         $objProcess = [System.Diagnostics.Process]::Start($objInfo)
         $listStep.Add(('Started sftmime.exe {0}, process {1}.' -f $strArgument, $objProcess.Id))
         if (-not $objProcess.WaitForExit($TimeoutSecond * 1000)) {
+            & $scriptBlockStopChild $objProcess.Id $dtmStart
             $objProcess.Kill()
-            return [pscustomobject]@{ Succeeded = $false; Summary = ('sftmime.exe did not end within {0} seconds. The process was stopped.' -f $TimeoutSecond); Steps = @($listStep); Detail = @() }
+            return [pscustomobject]@{ Succeeded = $false; Summary = ('sftmime.exe did not end within {0} seconds. The process and the processes that it started were stopped.' -f $TimeoutSecond); Steps = @($listStep); Detail = @() }
         }
         $intExit = $objProcess.ExitCode
         $listStep.Add(('sftmime.exe ended with exit code {0}.' -f $intExit))

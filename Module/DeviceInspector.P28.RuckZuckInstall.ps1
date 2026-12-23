@@ -18,13 +18,25 @@ $script:scriptBlockRuckZuckInstall = {
         [Parameter(Mandatory = $true)][string]$ProductName,
         [Parameter(Mandatory = $false)][string]$Manufacturer = '',
         [Parameter(Mandatory = $false)][string]$ProductVersion = '',
-        [Parameter(Mandatory = $false)][int]$TimeoutSecond = 1800
+        [Parameter(Mandatory = $false)][int]$TimeoutSecond = 1800,
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$SignerSubject = ''
     )
 
     $ErrorActionPreference = 'Stop'
     $listStep = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
     $strTemp = ''
+    # Stops the processes that a process started after this run began, children first. The time test skips a
+    # process that has the id of a parent only by reuse.
+    $scriptBlockStopChild = {
+        param([int]$ParentId, [datetime]$Since)
+        foreach ($objChild in @(Get-CimInstance -ClassName 'Win32_Process' -Filter ('ParentProcessId = {0}' -f $ParentId) -ErrorAction SilentlyContinue)) {
+            if ($objChild.CreationDate -ge $Since) {
+                & $scriptBlockStopChild $objChild.ProcessId $Since
+                Stop-Process -Id $objChild.ProcessId -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
     # A read-only look at the uninstall keys of the device for a product with this name. It starts no program.
     $scriptBlockDetect = {
         param([string]$Name)
@@ -69,6 +81,11 @@ $script:scriptBlockRuckZuckInstall = {
             $listDetail.Add(('Signature of {0}: {1}' -f $strProgram, $objSignature.Status))
             return [pscustomobject]@{ Succeeded = $false; Summary = 'RZGet.exe on the device has no valid signature. Nothing ran.'; Steps = @($listStep); Detail = @($listDetail) }
         }
+        # A signer text, when the caller gives one, must be part of the signer subject. Without it any valid signer is accepted.
+        if ($SignerSubject -and $objSignature.SignerCertificate.Subject.IndexOf($SignerSubject, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) {
+            $listDetail.Add(('Signer of {0}: {1}' -f $strProgram, $objSignature.SignerCertificate.Subject))
+            return [pscustomobject]@{ Succeeded = $false; Summary = 'RZGet.exe on the device is not signed by the wanted signer. Nothing ran.'; Steps = @($listStep); Detail = @($listDetail) }
+        }
         $listStep.Add(('Found {0}, signed by {1}.' -f $strProgram, $objSignature.SignerCertificate.Subject))
         $strArgument = 'install --name "{0}"' -f $ProductName
         if ($Manufacturer) { $strArgument = '{0} --vendor "{1}"' -f $strArgument, $Manufacturer }
@@ -89,12 +106,14 @@ $script:scriptBlockRuckZuckInstall = {
             return [pscustomobject]@{ Succeeded = $true; Summary = ('{0} {1} is on the device already. Nothing ran.' -f $ProductName, $ProductVersion); Steps = @($listStep); Detail = @() }
         }
         $strTemp = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('rzget-{0}.txt' -f [guid]::NewGuid().ToString('N'))
+        $dtmStart = (Get-Date).AddSeconds(-1)
         $objProcess = Start-Process -FilePath $strProgram -ArgumentList $strArgument -WindowStyle Hidden -PassThru -RedirectStandardOutput $strTemp
         $null = $objProcess.Handle
         $listStep.Add(('Started the client, process {0}.' -f $objProcess.Id))
         if (-not $objProcess.WaitForExit($TimeoutSecond * 1000)) {
+            & $scriptBlockStopChild $objProcess.Id $dtmStart
             $objProcess.Kill()
-            return [pscustomobject]@{ Succeeded = $false; Summary = ('The client did not end within {0} seconds. The process was stopped.' -f $TimeoutSecond); Steps = @($listStep); Detail = @() }
+            return [pscustomobject]@{ Succeeded = $false; Summary = ('The client did not end within {0} seconds. The process and the installers that it started were stopped.' -f $TimeoutSecond); Steps = @($listStep); Detail = @() }
         }
         $intExit = $objProcess.ExitCode
         if (Test-Path -LiteralPath $strTemp -PathType Leaf) {
@@ -149,6 +168,9 @@ function Install-DeviceInspectorRuckZuckPackage {
     # .PARAMETER ProductVersion
     # The version of the catalog entry. Empty means the version that the client picks.
     #
+    # .PARAMETER SignerSubject
+    # Optional. Text that the signer subject of RZGet.exe must contain. Empty accepts any valid signer.
+    #
     # .PARAMETER DryRun
     # Check the client and its signature and list the command only.
     #
@@ -175,6 +197,7 @@ function Install-DeviceInspectorRuckZuckPackage {
         [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$ProductName,
         [Parameter(Mandatory = $false)][AllowEmptyString()][string]$Manufacturer = '',
         [Parameter(Mandatory = $false)][AllowEmptyString()][string]$ProductVersion = '',
+        [Parameter(Mandatory = $false)][ValidatePattern('^[^\x00-\x1F]{0,256}\z')][string]$SignerSubject = '',
         [Parameter(Mandatory = $false)][switch]$DryRun,
         [Parameter(Mandatory = $false)][System.Management.Automation.PSCredential]$Credential
     )
@@ -186,6 +209,10 @@ function Install-DeviceInspectorRuckZuckPackage {
             ScriptBlock  = $script:scriptBlockRuckZuckInstall
             ArgumentList = @($ProductName, $Manufacturer, $ProductVersion)
             DryRun       = $DryRun
+        }
+        if ($SignerSubject) {
+            # The fourth block parameter is the time limit in seconds, the fifth is the wanted signer text.
+            $hashtableAction['ArgumentList'] = @($ProductName, $Manufacturer, $ProductVersion, 1800, $SignerSubject)
         }
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableAction['Credential'] = $Credential
