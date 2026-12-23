@@ -7,6 +7,7 @@ Set-StrictMode -Version Latest
 # of the device and never runs service text.
 
 $script:strRuckZuckCatalogUri = 'https://ruckzuck.tools/rest/v2/getcatalog'
+$script:intRuckZuckMaxCatalogBytes = 20MB
 
 #region Private helpers
 
@@ -21,9 +22,53 @@ function Invoke-RuckZuckCatalogRequest {
 
     process {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        $objResponse = Invoke-WebRequest -Uri $script:strRuckZuckCatalogUri -UseBasicParsing -TimeoutSec 60 -UserAgent 'DeviceInspector' -ErrorAction Stop
-        # The service sends text/plain; the bytes are read as UTF-8.
-        [System.Text.Encoding]::UTF8.GetString($objResponse.RawContentStream.ToArray()).TrimStart([char]0xFEFF)
+        $objRequest = [System.Net.HttpWebRequest][System.Net.WebRequest]::Create($script:strRuckZuckCatalogUri)
+        $objRequest.Timeout = 60000
+        $objRequest.ReadWriteTimeout = 60000
+        $objRequest.UserAgent = 'DeviceInspector'
+        $objRequest.MaximumAutomaticRedirections = 3
+        $objRequest.AutomaticDecompression = [System.Net.DecompressionMethods]::GZip -bor [System.Net.DecompressionMethods]::Deflate
+        $objResponse = $objRequest.GetResponse()
+        try {
+            if ($objResponse.ResponseUri.Scheme -ne 'https') { throw 'The catalog answer did not come over https.' }
+            if ($objResponse.ContentLength -gt $script:intRuckZuckMaxCatalogBytes) { throw 'The catalog answer is larger than the limit.' }
+            $objStream = $objResponse.GetResponseStream()
+            try {
+                Read-RuckZuckBoundedText -Stream $objStream -MaxBytes $script:intRuckZuckMaxCatalogBytes
+            } finally {
+                $objStream.Dispose()
+            }
+        } finally {
+            $objResponse.Dispose()
+        }
+    }
+}
+
+function Read-RuckZuckBoundedText {
+    # .SYNOPSIS
+    # Reads a stream as UTF-8 text and stops with an error when it holds more bytes than the limit.
+    # .NOTES
+    # PRIVATE/INTERNAL HELPER.
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $true)][System.IO.Stream]$Stream,
+        [Parameter(Mandatory = $true)][ValidateRange(1, 2147483647)][int]$MaxBytes
+    )
+
+    process {
+        $objMemory = New-Object -TypeName 'System.IO.MemoryStream'
+        try {
+            $arrBuffer = New-Object -TypeName 'byte[]' -ArgumentList 65536
+            while (($intRead = $Stream.Read($arrBuffer, 0, $arrBuffer.Length)) -gt 0) {
+                if ($objMemory.Length + $intRead -gt $MaxBytes) { throw 'The catalog answer is larger than the limit.' }
+                $objMemory.Write($arrBuffer, 0, $intRead)
+            }
+            # The service sends text/plain; the bytes are read as UTF-8.
+            [System.Text.Encoding]::UTF8.GetString($objMemory.ToArray()).TrimStart([char]0xFEFF)
+        } finally {
+            $objMemory.Dispose()
+        }
     }
 }
 
@@ -50,7 +95,7 @@ function ConvertTo-RuckZuckText {
 
 function Test-RuckZuckWebAddress {
     # .SYNOPSIS
-    # Tells whether a text is an absolute http or https address without a user name.
+    # Tells whether a text is an absolute https address without a user name.
     # .NOTES
     # PRIVATE/INTERNAL HELPER.
     [CmdletBinding(PositionalBinding = $false)]
@@ -62,7 +107,7 @@ function Test-RuckZuckWebAddress {
         if ($Value -match '[\s"]' -or -not [uri]::TryCreate($Value, [System.UriKind]::Absolute, [ref]$objUri)) {
             return $false
         }
-        ($objUri.Scheme -in 'http', 'https') -and [string]::IsNullOrEmpty($objUri.UserInfo)
+        ($objUri.Scheme -eq 'https') -and [string]::IsNullOrEmpty($objUri.UserInfo)
     }
 }
 
@@ -101,7 +146,7 @@ function Get-DeviceInspectorRuckZuckCatalog {
     #
     # .NOTES
     # Throws when the service does not answer or the answer is not a catalog.
-    # ProductUrl is empty when the service gives no http or https address.
+    # ProductUrl is empty when the service gives no https address. The answer is read up to 20 MB.
     #
     # Version: 1.0.20261215.0
     [CmdletBinding(PositionalBinding = $false)]

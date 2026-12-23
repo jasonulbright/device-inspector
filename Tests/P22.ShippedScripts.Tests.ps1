@@ -23,6 +23,8 @@ BeforeAll {
         $strName = $Command.GetCommandName()
         if ($null -eq $strName) { return $true }
         if ($strName -in 'New-Object', 'New-TimeSpan', 'Start-Sleep', 'New-ScheduledTaskAction', 'New-ScheduledTaskTrigger', 'New-ScheduledTaskPrincipal') { return $false }
+        # A type that is compiled in memory from source text changes nothing on the device.
+        if ($strName -eq 'Add-Type' -and $Command.Extent.Text -match '-(MemberDefinition|TypeDefinition)\b') { return $false }
         if ($strName -match '^(Set|New|Remove|Restart|Stop|Start|Register|Unregister|Enable|Disable|Rename|Clear|Reset|Add|Out-File|Copy|Move)(-|$)') { return $true }
         $strName -match '^(gpupdate|shutdown|logoff|msg|ccmrepair|ccmsetup|schtasks|netsh|regsvr32|sc|certutil)\.exe$'
     }

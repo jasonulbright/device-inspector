@@ -18,6 +18,102 @@ $logs = 'Windows\Debug\*.log', 'Windows\security\logs\*.log', 'Windows\Logs\CBS\
 $base = (Get-Item -LiteralPath $Root -Force).FullName.TrimEnd('\')
 $cutoff = (Get-Date).AddDays(-$OlderThanDays)
 
+# A delete goes through one open handle. The handle is opened without following a link, its final path
+# is compared with the path that the scan listed, and only then the item is marked for deletion. A folder
+# that was replaced by a link after the scan gives another final path, so the item stays.
+$safeDelete = $false
+try {
+    if (-not ('DeviceInspectorNative.SafeDelete' -as [type])) {
+        Add-Type -Namespace 'DeviceInspectorNative' -Name 'SafeDelete' -UsingNamespace 'System.Text' -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)]
+private struct FILE_BASIC_INFO { public long CreationTime; public long LastAccessTime; public long LastWriteTime; public long ChangeTime; public uint FileAttributes; public uint Pad; }
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+private static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+private static extern uint GetFinalPathNameByHandleW(IntPtr handle, StringBuilder path, uint length, uint flags);
+[DllImport("kernel32.dll", SetLastError = true)]
+private static extern bool SetFileInformationByHandle(IntPtr handle, int infoClass, ref uint info, uint size);
+[DllImport("kernel32.dll", SetLastError = true)]
+private static extern bool SetFileInformationByHandle(IntPtr handle, int infoClass, ref FILE_BASIC_INFO info, uint size);
+[DllImport("kernel32.dll", SetLastError = true)]
+private static extern bool GetFileInformationByHandleEx(IntPtr handle, int infoClass, out FILE_BASIC_INFO info, uint size);
+[DllImport("kernel32.dll", SetLastError = true)]
+private static extern bool CloseHandle(IntPtr handle);
+// True forces the delete of Windows before the Ex class (tests only).
+public static bool UseClassicOnly = false;
+private static string Prefix(string path)
+{
+    if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) { return path; }
+    if (path.StartsWith(@"\\", StringComparison.Ordinal)) { return @"\\?\UNC\" + path.Substring(2); }
+    return @"\\?\" + path;
+}
+private static string Normalize(string path)
+{
+    if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) { return @"\\" + path.Substring(8); }
+    if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) { return path.Substring(4); }
+    return path;
+}
+private static string FinalPathOfHandle(IntPtr handle)
+{
+    StringBuilder text = new StringBuilder(1024);
+    uint length = GetFinalPathNameByHandleW(handle, text, 1024, 0);
+    if (length == 0 || length >= 1024) { return null; }
+    return Normalize(text.ToString());
+}
+// The final path of a folder with its links followed. Used for the root of the scan.
+public static string FinalPath(string path)
+{
+    IntPtr handle = CreateFileW(Prefix(path), 0x80, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero);
+    if (handle == (IntPtr)(-1)) { return null; }
+    try { return FinalPathOfHandle(handle); } finally { CloseHandle(handle); }
+}
+// 0: deleted. 1: the final path is not the expected one. 2: not opened or not deleted (in use, protected, folder not empty).
+public static int DeleteIfPath(string path, string expected)
+{
+    IntPtr handle = CreateFileW(Prefix(path), 0x00010000 | 0x100 | 0x80, 7, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
+    if (handle == (IntPtr)(-1)) { return 2; }
+    try
+    {
+        string actual = FinalPathOfHandle(handle);
+        if (actual == null || !string.Equals(actual, Normalize(expected), StringComparison.OrdinalIgnoreCase)) { return 1; }
+        if (!UseClassicOnly)
+        {
+            uint exFlags = 0x11;
+            if (SetFileInformationByHandle(handle, 21, ref exFlags, 4)) { return 0; }
+            int error = Marshal.GetLastWin32Error();
+            // 1, 50 and 87: this Windows has no Ex class, or not the flag for a read-only file. Any other error is final.
+            if (error != 1 && error != 50 && error != 87) { return 2; }
+        }
+        uint classic = 1;
+        if (SetFileInformationByHandle(handle, 4, ref classic, 4)) { return 0; }
+        if (Marshal.GetLastWin32Error() != 5) { return 2; }
+        // Access denied: a read-only file. Clear only that attribute, then ask again.
+        FILE_BASIC_INFO basic;
+        if (!GetFileInformationByHandleEx(handle, 0, out basic, 40) || (basic.FileAttributes & 1) == 0) { return 2; }
+        FILE_BASIC_INFO change = new FILE_BASIC_INFO();
+        change.FileAttributes = basic.FileAttributes & ~1u;
+        if (change.FileAttributes == 0) { change.FileAttributes = 0x80; }
+        if (!SetFileInformationByHandle(handle, 0, ref change, 40)) { return 2; }
+        if (SetFileInformationByHandle(handle, 4, ref classic, 4)) { return 0; }
+        return 2;
+    }
+    finally { CloseHandle(handle); }
+}
+'@
+    }
+    $safeDelete = $true
+} catch {
+    Write-Warning -Message 'The protected delete is not available on this device. Nothing is deleted.'
+}
+$baseFinal = ''
+if ($safeDelete) {
+    $baseFinal = [DeviceInspectorNative.SafeDelete]::FinalPath($base + '\')
+    if ($baseFinal) { $baseFinal = $baseFinal.TrimEnd('\') } else {
+        $safeDelete = $false
+        Write-Warning -Message 'The final path of the root is not known. Nothing is deleted.'
+    }
+}
+
 # True when the item or a folder above it, up to the root, is a junction or a symbolic link.
 function Test-Link([string]$Path) {
     $current = $Path
@@ -78,10 +174,9 @@ if ($items.Count -gt 0 -and $PSCmdlet.ShouldProcess("$($items.Count) items under
     # No delete is recursive, so a folder with newer content stays.
     foreach ($item in $items) {
         try {
-            if (Test-Link (Split-Path -Path $item.FullName -Parent)) { $kept++; continue }
-            $now = Get-Item -LiteralPath $item.FullName -Force
-            if ($now.Attributes -band [System.IO.FileAttributes]::ReadOnly) { $now.Attributes = $now.Attributes -band (-bnot [System.IO.FileAttributes]::ReadOnly) }
-            $now.Delete()
+            if (-not $safeDelete -or (Test-Link (Split-Path -Path $item.FullName -Parent))) { $kept++; continue }
+            $expected = $baseFinal + $item.FullName.Substring($base.Length)
+            if ([DeviceInspectorNative.SafeDelete]::DeleteIfPath($item.FullName, $expected) -ne 0) { $kept++ }
         } catch { $kept++ }
     }
     "Deleted $($items.Count - $kept) items. In use, protected or not empty: $kept."

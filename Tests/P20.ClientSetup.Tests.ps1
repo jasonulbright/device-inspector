@@ -48,6 +48,7 @@ Describe 'P20 client setup' {
         Mock -ModuleName DeviceInspectorCommon Invoke-WebRequest { }
         Mock -ModuleName DeviceInspectorCommon Test-Path { $true }
         Mock -ModuleName DeviceInspectorCommon Get-AuthenticodeSignature { [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=Microsoft Corporation, O=Microsoft Corporation' } } }
+        Mock -ModuleName DeviceInspectorCommon Get-Item { [pscustomobject]@{ VersionInfo = [pscustomobject]@{ OriginalFilename = 'ccmsetup.exe'; ProductName = 'Microsoft Configuration Manager'; FileVersion = '5.00.9146.1012' } } }
         Mock -ModuleName DeviceInspectorCommon Get-Service { [pscustomobject]@{ Status = 'Running' } }
         Mock -ModuleName DeviceInspectorCommon Get-CimInstance { [pscustomobject]@{ ClientVersion = '5.00' } }
     }
