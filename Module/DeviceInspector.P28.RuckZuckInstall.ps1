@@ -28,14 +28,17 @@ $script:scriptBlockRuckZuckInstall = {
     # A read-only look at the uninstall keys of the device for a product with this name. It starts no program.
     $scriptBlockDetect = {
         param([string]$Name)
-        $strPattern = '{0}*' -f [System.Management.Automation.WildcardPattern]::Escape($Name)
+        # The name alone or the name and a space: Git matches Git and Git for Windows, not GitHub Desktop.
+        $strEscaped = [System.Management.Automation.WildcardPattern]::Escape($Name)
+        $strPatternSpace = '{0} *' -f $strEscaped
         $arrVersion = New-Object -TypeName 'System.Collections.Generic.List[string]'
         foreach ($strKey in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
             foreach ($objEntry in @(Get-ItemProperty -Path $strKey -ErrorAction SilentlyContinue)) {
                 $objName = $objEntry.PSObject.Properties['DisplayName']
-                if ($null -ne $objName -and [string]$objName.Value -like $strPattern) {
+                if ($null -ne $objName -and ([string]$objName.Value -like $strEscaped -or [string]$objName.Value -like $strPatternSpace)) {
                     $objVersion = $objEntry.PSObject.Properties['DisplayVersion']
-                    $arrVersion.Add($(if ($null -ne $objVersion) { [string]$objVersion.Value } else { '' }))
+                    $strVersion = if ($null -ne $objVersion) { [string]$objVersion.Value } else { '' }
+                    $arrVersion.Add($(if ($strVersion) { $strVersion } else { 'not recorded' }))
                 }
             }
         }
@@ -76,11 +79,13 @@ $script:scriptBlockRuckZuckInstall = {
         } else {
             $listStep.Add('Detection before: not found in the uninstall keys of the device.')
         }
+        $boolPresent = [bool]($ProductVersion -and @($arrBefore) -contains $ProductVersion)
         if ($DryRun) {
+            if ($boolPresent) { $listStep.Add('The wanted version is on the device already. A real run starts nothing.') }
             $listStep.Add(('Dry run: would start "{0}" {1}.' -f $strProgram, $strArgument))
             return [pscustomobject]@{ Succeeded = $true; Summary = 'Dry run: the client is on the device and signed. Nothing was installed.'; Steps = @($listStep); Detail = @() }
         }
-        if ($ProductVersion -and @($arrBefore) -contains $ProductVersion) {
+        if ($boolPresent) {
             return [pscustomobject]@{ Succeeded = $true; Summary = ('{0} {1} is on the device already. Nothing ran.' -f $ProductName, $ProductVersion); Steps = @($listStep); Detail = @() }
         }
         $strTemp = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('rzget-{0}.txt' -f [guid]::NewGuid().ToString('N'))

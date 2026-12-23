@@ -2519,7 +2519,7 @@ function Start-DiAutomaticUpdateCheck {
             }
             catch { $State.Result = $null }
             finally { $State.Done = $true }
-        }).AddArgument($state).AddArgument($PSScriptRoot).AddArgument([int]$global:Prefs['UpdateCheckIntervalHours']).AddArgument([string]$global:Prefs['UpdateLastCheckUtc'])
+        }).AddArgument($state).AddArgument($PSScriptRoot).AddArgument([Math]::Max(1, [Math]::Min(720, [int]$global:Prefs['UpdateCheckIntervalHours']))).AddArgument([string]$global:Prefs['UpdateLastCheckUtc'])
         $handle = $ps.BeginInvoke()
         $timer = New-Object System.Windows.Threading.DispatcherTimer
         $timer.Interval = [TimeSpan]::FromMilliseconds(500)

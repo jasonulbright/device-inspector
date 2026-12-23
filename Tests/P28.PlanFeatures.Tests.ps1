@@ -315,6 +315,18 @@ Describe 'RuckZuck install' {
             Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
         }
 
+        It 'does not count a longer product name as the product' {
+            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = 'GitHub Desktop'; DisplayVersion = '24.09' } }
+            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, 'Git', '', '24.09')
+            ($objResult.Steps -join ' ') | Should -BeLike '*Detection before: not found*'
+        }
+
+        It 'says in a dry run that the wanted version is on the device already' {
+            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = '7-Zip 24.09 (x64)'; DisplayVersion = '24.09' } }
+            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', '', '24.09')
+            ($objResult.Steps -join ' ') | Should -BeLike '*A real run starts nothing*'
+        }
+
         It 'lists the detection in a dry run' {
             Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = '7-Zip'; DisplayVersion = '23.01' } }
             $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', '', '24.09')
