@@ -3,8 +3,8 @@
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'Pester shares variables between blocks.')]
 param ()
 
-# Q-273: checks of the ccmsetup file before it runs, a delete that compares the final path, a lower trust in web
-# addresses and answers, a size limit for a script file, the stop of child processes, and a log that two windows can write.
+# Q-273: checks of the ccmsetup file before it runs, a delete that compares the final path, a size limit for a
+# script file, the stop of child processes, and a log that two windows can write.
 # No test reaches a device or an internet service.
 
 BeforeAll {
@@ -233,31 +233,6 @@ Describe 'Delete temporary files of all users: the final path' {
     }
 }
 
-Describe 'RuckZuck web address and answer' {
-    It 'accepts an https address only' {
-        InModuleScope DeviceInspectorCommon {
-            Test-RuckZuckWebAddress -Value 'https://www.7-zip.org/' | Should -BeTrue
-            Test-RuckZuckWebAddress -Value 'http://www.7-zip.org/' | Should -BeFalse
-            Test-RuckZuckWebAddress -Value 'https://user@www.7-zip.org/' | Should -BeFalse
-            Test-RuckZuckWebAddress -Value 'file://c/x' | Should -BeFalse
-        }
-    }
-
-    It 'reads an answer up to the limit' {
-        InModuleScope DeviceInspectorCommon {
-            $objStream = New-Object -TypeName 'System.IO.MemoryStream' -ArgumentList (, [System.Text.Encoding]::UTF8.GetBytes('[{"a":1}]'))
-            Read-RuckZuckBoundedText -Stream $objStream -MaxBytes 100 | Should -Be '[{"a":1}]'
-        }
-    }
-
-    It 'stops an answer that is larger than the limit' {
-        InModuleScope DeviceInspectorCommon {
-            $objStream = New-Object -TypeName 'System.IO.MemoryStream' -ArgumentList (, (New-Object -TypeName 'byte[]' -ArgumentList 70000))
-            { Read-RuckZuckBoundedText -Stream $objStream -MaxBytes 65536 } | Should -Throw '*larger than the limit*'
-        }
-    }
-}
-
 Describe 'Script file size' {
     It 'reads a small file and refuses a file over the limit' {
         $strSmall = Join-Path -Path $TestDrive -ChildPath 'small.ps1'
@@ -274,47 +249,6 @@ Describe 'Script file size' {
 }
 
 Describe 'Child processes of a timed-out run' {
-    BeforeEach {
-        $objValid = [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=RuckZuck Test' } }
-        Mock -ModuleName DeviceInspectorCommon Test-Path { $true }
-        Mock -ModuleName DeviceInspectorCommon Get-AuthenticodeSignature -MockWith ({ $objValid }.GetNewClosure())
-        Mock -ModuleName DeviceInspectorCommon Get-Content { @('line') }
-        Mock -ModuleName DeviceInspectorCommon Remove-Item { }
-        Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { }
-        Mock -ModuleName DeviceInspectorCommon Stop-Process { }
-        $objSlow = [pscustomobject]@{ Id = 7; Handle = 1; ExitCode = 0; Killed = $false }
-        $objSlow | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { param($Milliseconds) $false }
-        $objSlow | Add-Member -MemberType ScriptMethod -Name Kill -Value { $this.Killed = $true }
-        Mock -ModuleName DeviceInspectorCommon Start-Process -MockWith ({ $objSlow }.GetNewClosure())
-    }
-
-    It 'stops the installers that the client started, and then the client' {
-        Mock -ModuleName DeviceInspectorCommon Get-CimInstance {
-            if ($Filter -like '*= 7') { [pscustomobject]@{ ProcessId = 70; CreationDate = (Get-Date).AddMinutes(1) } }
-            elseif ($Filter -like '*= 70') { [pscustomobject]@{ ProcessId = 700; CreationDate = (Get-Date).AddMinutes(1) } }
-            elseif ($Filter -like '*= 8') { [pscustomobject]@{ ProcessId = 800; CreationDate = (Get-Date).AddDays(-1) } }
-        }
-        $objResult = Invoke-TestBlock -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '', 1)
-        $objResult.Succeeded | Should -BeFalse
-        $objSlow.Killed | Should -BeTrue
-        Should -Invoke -ModuleName DeviceInspectorCommon Stop-Process -Times 1 -Exactly -ParameterFilter { $Id -eq 70 }
-        Should -Invoke -ModuleName DeviceInspectorCommon Stop-Process -Times 1 -Exactly -ParameterFilter { $Id -eq 700 }
-    }
-
-    It 'leaves a process alone that started before the run' {
-        Mock -ModuleName DeviceInspectorCommon Get-CimInstance { if ($Filter -like '*= 7') { [pscustomobject]@{ ProcessId = 71; CreationDate = (Get-Date).AddDays(-1) } } }
-        $null = Invoke-TestBlock -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '', 1)
-        Should -Invoke -ModuleName DeviceInspectorCommon Stop-Process -Times 0 -Exactly
-        $objSlow.Killed | Should -BeTrue
-    }
-
-    It 'runs the client only when its signer subject has the wanted text' {
-        Mock -ModuleName DeviceInspectorCommon Get-CimInstance { }
-        (Invoke-TestBlock -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', '', '', 1, 'Other Signer')).Succeeded | Should -BeFalse
-        (Invoke-TestBlock -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', '', '', 1, 'ruckzuck test')).Succeeded | Should -BeTrue
-        Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
-    }
-
     It 'stops the children of sftmime.exe in the App-V block' {
         $strText = Get-Content -LiteralPath (Join-Path -Path $script:strRepository -ChildPath 'Module\DeviceInspector.P28.AppV.ps1') -Raw
         $strText.IndexOf('& $scriptBlockStopChild $objProcess.Id') | Should -BeGreaterThan 0

@@ -374,7 +374,7 @@
                         <StackPanel x:Name="navGroupSoftwareDistribution">
                             <Button x:Name="btnGroupSoftwareDistribution" Style="{StaticResource NavGroupButtonStyle}"
                                     AutomationProperties.Name="Software Distribution" AutomationProperties.ItemStatus="Expanded"
-                                    ToolTip="Show or hide the pages for deployments, user applications, execution history, maintenance windows, App-V and RuckZuck.">
+                                    ToolTip="Show or hide the pages for deployments, user applications, execution history, maintenance windows and App-V.">
                                 <Grid>
                                     <TextBlock Text="Software Distribution" VerticalAlignment="Center" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
                                     <Path x:Name="pathGroupSoftwareDistribution" Data="M 0,0 L 4,4 L 8,0" Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
@@ -391,8 +391,6 @@
                                     ToolTip="The maintenance windows of the client, with a calendar."/>
                             <Button x:Name="btnViewAppV" Content="App-V 4.6" Style="{StaticResource ViewButtonStyle}"
                                     ToolTip="The App-V 4.6 applications and packages of the device, with load, unload, repair and delete."/>
-                            <Button x:Name="btnViewRuckZuck" Content="RuckZuck" Style="{StaticResource ViewButtonStyle}"
-                                    ToolTip="Search the RuckZuck catalog and install a package on the device with the RuckZuck client."/>
                         </StackPanel>
                         <StackPanel x:Name="navGroupMonitoring">
                             <Button x:Name="btnGroupMonitoring" Style="{StaticResource NavGroupButtonStyle}"
@@ -2524,38 +2522,6 @@
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Name" Width="Auto" MinWidth="240" MaxWidth="420" Binding="{Binding Name}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="90" MaxWidth="160" Binding="{Binding Version}"/>
                             <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Details" Width="*" MinWidth="300" Binding="{Binding DetailText}"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-
-                <Grid x:Name="viewRuckZuck" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*" MinHeight="110"/>
-                    </Grid.RowDefinitions>
-                    <WrapPanel Grid.Row="0" Margin="8,0,8,4">
-                        <Button x:Name="btnRzCatalog" Content="Load Catalog" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Load the RuckZuck catalog from the service. The request holds no device data."/>
-                        <Button x:Name="btnRzInstall" Content="Install Package" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Install the selected package on the inspected device with the RuckZuck client."/>
-                        <Button x:Name="btnRzPage" Content="Open Product Page" Margin="0,0,8,4" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Open the product page of the selected package in your browser."/>
-                        <TextBox x:Name="txtRzFilter" Height="26" Width="280" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,4" Controls:TextBoxHelper.Watermark="Filter by name, vendor or description" ToolTip="Show only the packages with this text in the name, the vendor or the description."/>
-                    </WrapPanel>
-                    <TextBlock x:Name="txtRzSummary" Grid.Row="1" FontSize="12" TextWrapping="Wrap" Margin="8,0,8,8" Text="Select Load Catalog to read the RuckZuck catalog. An install sends the name, vendor and version of the product to the RuckZuck client of the device."/>
-                    <DataGrid x:Name="gridRz" ToolTip="The packages of the RuckZuck catalog." Grid.Row="2" SelectionMode="Single"
-                              Style="{StaticResource ViewDataGrid}"
-                              ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                              CellStyle="{StaticResource GridCellStyle}">
-                        <DataGrid.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem x:Name="menuRzCopy" Header="Copy Row as JSON" ToolTip="Copy the selected rows as JSON text." IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
-                            </ContextMenu>
-                        </DataGrid.ContextMenu>
-                        <DataGrid.Columns>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Product" Width="Auto" MinWidth="220" MaxWidth="340" Binding="{Binding ProductName}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Vendor" Width="Auto" MinWidth="140" MaxWidth="240" Binding="{Binding Manufacturer}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Version" Width="Auto" MinWidth="90" MaxWidth="160" Binding="{Binding ProductVersion}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Downloads" Width="Auto" MinWidth="90" MaxWidth="120" Binding="{Binding Downloads}"/>
-                            <DataGridTextColumn ElementStyle="{StaticResource GridCellTextStyle}" Header="Categories" Width="*" MinWidth="200" Binding="{Binding CategoryText}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>

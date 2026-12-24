@@ -295,18 +295,13 @@
         'ConvertTo-DeviceInspectorClientEventText'
         'Get-DeviceInspectorPolicyBody'
 
-        # Defender, RuckZuck and updates
+        # Defender and updates
         'Get-DeviceInspectorDefenderStatus'
         'Start-DeviceInspectorDefenderScan'
         'Set-DeviceInspectorDefenderRealTimeProtection'
-        'Get-DeviceInspectorRuckZuckCatalog'
-        'Select-DeviceInspectorRuckZuckPackage'
-        'Get-DeviceInspectorRuckZuckCategory'
-        'Open-DeviceInspectorRuckZuckProductPage'
         'Get-DeviceInspectorUpdateState'
         'Install-DeviceInspectorUpdate'
         'Invoke-DeviceInspectorAutomaticUpdateCheck'
-        'Install-DeviceInspectorRuckZuckPackage'
         'Get-DeviceInspectorAppV'
         'Invoke-DeviceInspectorAppVAction'
 

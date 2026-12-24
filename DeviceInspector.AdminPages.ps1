@@ -22,16 +22,15 @@ foreach ($name in @(
         'btnCatalogList', 'txtActionFilter', 'btnCatalogRun', 'btnPackCheck', 'btnPackInstall', 'txtCatalogSummary', 'gridCatalogActions', 'panelParameters', 'txtCatalogOutput',
         'btnToolsList', 'btnToolStart', 'btnFolderOpen', 'txtToolsSummary', 'gridTools', 'gridFolders',
         'btnReportRead', 'btnReportExport', 'btnReportCopy', 'panelSections', 'txtReportSummary', 'gridReport',
-        'viewEndpoint', 'viewAppV', 'viewRuckZuck', 'viewProgramUpdate', 'btnViewEndpoint', 'btnViewAppV', 'btnViewRuckZuck', 'btnViewProgramUpdate',
+        'viewEndpoint', 'viewAppV', 'viewProgramUpdate', 'btnViewEndpoint', 'btnViewAppV', 'btnViewProgramUpdate',
         'btnDefenderRead', 'btnDefenderQuick', 'btnDefenderFull', 'btnDefenderOn', 'btnDefenderOff', 'txtDefenderSummary', 'gridDefender',
         'btnAppVRead', 'btnAppVLoad', 'btnAppVUnload', 'btnAppVRepair', 'btnAppVDelete', 'txtAppVSummary', 'gridAppV',
-        'btnRzCatalog', 'btnRzInstall', 'btnRzPage', 'txtRzFilter', 'txtRzSummary', 'gridRz', 'btnUpdateCheck', 'btnUpdateInstall', 'txtUpdateSummary', 'gridUpdate',
+        'btnUpdateCheck', 'btnUpdateInstall', 'txtUpdateSummary', 'gridUpdate',
         'btnWatchStart', 'btnWatchStop', 'btnWatchClear', 'btnPolicyBody', 'txtWatchSummary', 'gridWatch', 'txtWatchDetail')) {
     Set-Variable -Name $name -Value $window.FindName($name)
 }
 
-# The catalog of RuckZuck and the result of the update check belong to no device.
-$script:RzCatalog = @()
+# The result of the update check belongs to no device.
 $script:UpdateState = $null
 
 # === Shared ===
@@ -1363,8 +1362,8 @@ $btnViewReport.Add_Click({ Set-ActiveView -View 'Report' })
 $btnViewMonitor.Add_Click({ Set-ActiveView -View 'Event Monitoring' })
 
 
-# === Endpoint protection, App-V 4.6, RuckZuck and the program update (Q-264) ===
-# Every change goes through Invoke-DeviceAction. The RuckZuck catalog and the update check belong to no device.
+# === Endpoint protection, App-V 4.6 and the program update (Q-264) ===
+# Every change goes through Invoke-DeviceAction. The update check belongs to no device.
 function ConvertTo-PackText {
     param($Value)
     if ($null -eq $Value) { return '' }
@@ -1393,16 +1392,10 @@ function Update-PackPageControlState {
     foreach ($button in $btnAppVLoad, $btnAppVUnload, $btnAppVDelete) { $button.IsEnabled = $ready -and $appVItem }
     $btnAppVRepair.IsEnabled = $ready -and [bool]($appV -and $appV.Kind -eq 'Application')
 
-    $btnRzCatalog.IsEnabled = $idle
-    $txtRzFilter.IsEnabled = $idle
-    $rz = $gridRz.SelectedItem
-    $btnRzInstall.IsEnabled = $ready -and [bool]$rz
-    $btnRzPage.IsEnabled = $idle -and [bool]($rz -and $rz.ProductUrl)
-
     $btnUpdateCheck.IsEnabled = $idle
     $btnUpdateInstall.IsEnabled = [string]::IsNullOrEmpty((Get-TargetBlockText -TargetName @([Environment]::MachineName))) -and [bool]($script:UpdateState -and $script:UpdateState.CanInstall)
 
-    foreach ($button in $btnDefenderQuick, $btnDefenderFull, $btnDefenderOn, $btnDefenderOff, $btnAppVLoad, $btnAppVUnload, $btnAppVRepair, $btnAppVDelete, $btnRzInstall) { Set-RunTooltip -Button $button -Reason $reason }
+    foreach ($button in $btnDefenderQuick, $btnDefenderFull, $btnDefenderOn, $btnDefenderOff, $btnAppVLoad, $btnAppVUnload, $btnAppVRepair, $btnAppVDelete) { Set-RunTooltip -Button $button -Reason $reason }
 }
 
 # --- Endpoint protection ---
@@ -1509,45 +1502,6 @@ function Invoke-AppVAction {
         -AfterRun { param($r, $ctx) if (Test-PageShown -View 'App-V 4.6') { Invoke-AppVRead } }
 }
 
-# --- RuckZuck ---
-function Show-RzList {
-    $rows = @(Select-DeviceInspectorRuckZuckPackage -Catalog @($script:RzCatalog) -Text ([string]$txtRzFilter.Text))
-    foreach ($row in $rows) { Add-AdminProperty -Row $row -Name 'CategoryText' -Value (@($row.Categories) -join ', ') }
-    $gridRz.ItemsSource = $rows
-    if (@($script:RzCatalog).Count -gt 0) { $txtRzSummary.Text = '{0} of {1} packages. An install sends the name, vendor and version of the product to the RuckZuck client of the device.' -f $rows.Count, @($script:RzCatalog).Count }
-}
-
-function Invoke-RzCatalog {
-    Start-AdminRead -Label 'RuckZuck' -Title 'Reading the RuckZuck catalog' -NoDevice -Function 'Get-DeviceInspectorRuckZuckCatalog' -OnResult {
-        param($r)
-        $script:RzCatalog = @($r | Where-Object { $_ })
-        Show-RzList
-        Add-LogLine ('RuckZuck: read {0} packages from the catalog.' -f @($script:RzCatalog).Count)
-    } -OnFail { $txtRzSummary.Text = 'The catalog was not read. Check the connection to ruckzuck.tools. The log file has the reason.' }
-}
-
-function Invoke-RzInstall {
-    $row = $gridRz.SelectedItem
-    if (-not $row) { Add-LogLine 'RuckZuck: select a package.'; return }
-    $nl = [Environment]::NewLine
-    $message = 'The tool starts the RuckZuck client (RZGet.exe) on the device. The client installs this package from the RuckZuck catalog.{0}{0}{1} {2}, {3}{0}{0}The tool sends the name, the vendor and the version to the client and nothing else. The client must be on the device with a valid signature. The catalog is a third-party service: the tool cannot verify the package.' -f $nl, $row.ProductName, $row.ProductVersion, $row.Manufacturer
-    Invoke-DeviceAction -Name 'Install RuckZuck Package' -Function 'Install-DeviceInspectorRuckZuckPackage' `
-        -Parameters @{ ProductName = [string]$row.ProductName; Manufacturer = [string]$row.Manufacturer; ProductVersion = [string]$row.ProductVersion } `
-        -Message $message -Detail @('Package: {0} {1}.' -f $row.ProductName, $row.ProductVersion) -Context @{ AlwaysRefresh = $true }
-}
-
-function Invoke-RzProductPage {
-    $row = $gridRz.SelectedItem
-    if (-not $row) { Add-LogLine 'RuckZuck: select a package.'; return }
-    try {
-        $url = Open-DeviceInspectorRuckZuckProductPage -Package $row
-        if ($url) { Add-LogLine ('RuckZuck: opened the product page of {0}.' -f $row.ProductName) } else { Add-LogLine ('RuckZuck: {0} has no product page.' -f $row.ProductName) }
-    } catch {
-        Write-ErrorLog ('RuckZuck: the browser did not start: {0}' -f $_.Exception.Message)
-        Add-LogLine 'RuckZuck: the browser did not start. The log file has the reason.'
-    }
-}
-
 # --- Program update ---
 function Clear-UpdateView {
     $script:UpdateState = $null
@@ -1610,7 +1564,6 @@ function Invoke-UpdateInstall {
 
 $btnViewEndpoint.Add_Click({ Set-ActiveView -View 'Endpoint Protection' })
 $btnViewAppV.Add_Click({ Set-ActiveView -View 'App-V 4.6' })
-$btnViewRuckZuck.Add_Click({ Set-ActiveView -View 'RuckZuck' })
 $btnViewProgramUpdate.Add_Click({ Set-ActiveView -View 'Program Update' })
 
 $btnDefenderRead.Add_Click({ Invoke-EndpointRead })
@@ -1627,13 +1580,6 @@ $btnAppVRepair.Add_Click({ Invoke-AppVAction -Operation 'Repair' })
 $btnAppVDelete.Add_Click({ Invoke-AppVAction -Operation 'Delete' })
 $gridAppV.Add_SelectionChanged({ Update-ControlState })
 Register-AdminCopy -Grid $gridAppV -ItemName 'menuAppVCopy' -Label 'App-V 4.6'
-
-$btnRzCatalog.Add_Click({ Invoke-RzCatalog })
-$btnRzInstall.Add_Click({ Invoke-RzInstall })
-$btnRzPage.Add_Click({ Invoke-RzProductPage })
-$txtRzFilter.Add_TextChanged({ Show-RzList })
-$gridRz.Add_SelectionChanged({ Update-ControlState })
-Register-AdminCopy -Grid $gridRz -ItemName 'menuRzCopy' -Label 'RuckZuck'
 
 $btnUpdateCheck.Add_Click({ Invoke-UpdateCheck })
 $btnUpdateInstall.Add_Click({ Invoke-UpdateInstall })

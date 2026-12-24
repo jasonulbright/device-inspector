@@ -102,54 +102,6 @@ Describe 'Defender functions' {
     }
 }
 
-Describe 'RuckZuck catalog' {
-    BeforeAll {
-        $script:strCatalog = '[{"ProductName":"7-Zip","ShortName":"7-Zip","Manufacturer":"Igor Pavlov","ProductVersion":"1.0","Description":"Archiver\u202e [x]","Downloads":5,"Categories":["Compression"],"ProductURL":"https://www.7-zip.org/","IconHash":"1"},{"ProductName":"Bad","ShortName":"bad","ProductURL":"file://c/x","Categories":[]},{"ProductName":""}]'
-    }
-
-    BeforeEach {
-        Mock -ModuleName DeviceInspectorCommon Invoke-RuckZuckCatalogRequest { $script:strCatalog }
-        Mock -ModuleName DeviceInspectorCommon Start-RuckZuckBrowser { }
-    }
-
-    It 'reads entries as plain text and drops an address that is not a web address' {
-        $arrEntry = @(InModuleScope DeviceInspectorCommon { Get-DeviceInspectorRuckZuckCatalog })
-        $arrEntry.Count | Should -Be 2
-        $arrEntry[0].Description | Should -Be 'Archiver  [x]'
-        $arrEntry[0].Downloads | Should -Be 5
-        $arrEntry[1].ProductUrl | Should -Be ''
-    }
-
-    It 'refuses an answer that is not a catalog' {
-        Mock -ModuleName DeviceInspectorCommon Invoke-RuckZuckCatalogRequest { '<html>' }
-        { InModuleScope DeviceInspectorCommon { Get-DeviceInspectorRuckZuckCatalog } } | Should -Throw '*not a catalog*'
-    }
-
-    It 'searches literally, groups and opens only a web address' {
-        InModuleScope DeviceInspectorCommon {
-            $arrEntry = @(Get-DeviceInspectorRuckZuckCatalog)
-            @(Select-DeviceInspectorRuckZuckPackage -Catalog $arrEntry -Text 'pavlov').Count | Should -Be 1
-            @(Select-DeviceInspectorRuckZuckPackage -Catalog $arrEntry -Text '[x]').Count | Should -Be 1
-            @(Select-DeviceInspectorRuckZuckPackage -Catalog $arrEntry -Text '*').Count | Should -Be 0
-            @(Select-DeviceInspectorRuckZuckPackage -Catalog $arrEntry -Category 'Compression').Count | Should -Be 1
-            @(Get-DeviceInspectorRuckZuckCategory -Catalog $arrEntry).Category | Should -Be @('', 'Compression')
-            Open-DeviceInspectorRuckZuckProductPage -Package $arrEntry[1] | Should -Be ''
-            Open-DeviceInspectorRuckZuckProductPage -Package $arrEntry[0] -DryRun | Should -Be 'https://www.7-zip.org/'
-            $null = Open-DeviceInspectorRuckZuckProductPage -Package $arrEntry[0]
-        }
-        Should -Invoke -ModuleName DeviceInspectorCommon Start-RuckZuckBrowser -Times 1 -Exactly
-    }
-
-    It 'has no command that installs or runs catalog content' {
-        $strFile = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'Module\DeviceInspector.P28.RuckZuck.ps1'
-        $objAst = [System.Management.Automation.Language.Parser]::ParseFile($strFile, [ref]$null, [ref]$null)
-        $arrCommand = @($objAst.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() })
-        foreach ($strCommand in 'Invoke-Expression', 'Invoke-Command', 'msiexec.exe') {
-            $arrCommand | Should -Not -Contain $strCommand
-        }
-    }
-}
-
 Describe 'Update functions' {
     BeforeEach {
         $script:strRoot = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))

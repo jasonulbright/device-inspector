@@ -24,8 +24,8 @@ $script:arrP27NavigationGroup = @(
     [pscustomobject]@{
         Name    = 'Software Distribution'
         Key     = 'SoftwareDistribution'
-        View    = [string[]]@('Deployments', 'User Applications', 'Execution History', 'Maintenance Windows', 'App-V 4.6', 'RuckZuck')
-        Tooltip = 'Show or hide the pages for deployments, user applications, execution history, maintenance windows, App-V and RuckZuck.'
+        View    = [string[]]@('Deployments', 'User Applications', 'Execution History', 'Maintenance Windows', 'App-V 4.6')
+        Tooltip = 'Show or hide the pages for deployments, user applications, execution history, maintenance windows and App-V.'
     }
     [pscustomobject]@{
         Name    = 'Monitoring'

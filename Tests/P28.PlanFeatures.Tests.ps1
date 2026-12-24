@@ -1,10 +1,9 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
 [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingComputerNameHardcoded', '', Justification = 'Test inputs are fake device names.')]
-[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'A mock body runs in the module scope and counts its calls in a global variable.')]
 [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'Mock bodies and test blocks read the variables through closures and parameters.')]
 param ()
 
-# The Intel AMT tool launchers, the App-V 4.6 functions, the RuckZuck install and the code of the pages that use them.
+# The Intel AMT tool launchers, the App-V 4.6 functions and the code of the pages that use them.
 # No test reaches a device, an internet service or a program. Every command of a device script block that changes
 # state is mocked, and the program start of the launchers is mocked.
 
@@ -214,158 +213,10 @@ Describe 'App-V 4.6 action' {
     }
 }
 
-Describe 'RuckZuck install' {
-    It 'sends the dry run flag first and the product values after it' {
-        Mock -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript { [pscustomobject]@{ Succeeded = $true; Summary = 'ok'; Steps = @() } }
-        $objResult = InModuleScope DeviceInspectorCommon { Install-DeviceInspectorRuckZuckPackage -ComputerName 'WS01' -ProductName '7-Zip' -Manufacturer 'Igor Pavlov' -ProductVersion '24.09' -DryRun }
-        $objResult.Action | Should -Be 'Install RuckZuck package'
-        Should -Invoke -ModuleName DeviceInspectorCommon Invoke-ActionDeviceScript -Times 1 -Exactly -ParameterFilter { $ArgumentList.Count -eq 4 -and $ArgumentList[0] -eq $true -and $ArgumentList[1] -eq '7-Zip' -and $ArgumentList[2] -eq 'Igor Pavlov' -and $ArgumentList[3] -eq '24.09' }
-    }
-
-    It 'takes no program path, no command line and no script text' {
-        $objAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path -Path $script:strRepository -ChildPath 'Module\DeviceInspector.P28.RuckZuckInstall.ps1'), [ref]$null, [ref]$null)
-        $arrParameter = @($objAst.FindAll({ param($objNode) $objNode -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) |
-                ForEach-Object { $_.Body.ParamBlock.Parameters } | ForEach-Object { $_.Name.VariablePath.UserPath })
-        foreach ($strName in 'FilePath', 'Path', 'ArgumentList', 'Command', 'CommandLine', 'Arguments', 'Program', 'Script', 'Url', 'Uri') { $arrParameter | Should -Not -Contain $strName }
-    }
-
-    It 'never downloads or runs service text' {
-        $arrCommand = Get-CommandName -RelativePath 'Module\DeviceInspector.P28.RuckZuckInstall.ps1'
-        foreach ($strCommand in 'Invoke-Expression', 'Invoke-WebRequest', 'Invoke-RestMethod', 'Start-BitsTransfer', 'Invoke-Command', 'msiexec.exe', 'iex') { $arrCommand | Should -Not -Contain $strCommand }
-        (Get-Content -LiteralPath (Join-Path -Path $script:strRepository -ChildPath 'Module\DeviceInspector.P28.RuckZuckInstall.ps1') -Raw) | Should -Not -Match 'DownloadString|DownloadFile|WebClient'
-    }
-
-    Context 'The block that runs on the device' {
-        BeforeEach {
-            $objValid = [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=RuckZuck Test' } }
-            Mock -ModuleName DeviceInspectorCommon Test-Path { $true }
-            Mock -ModuleName DeviceInspectorCommon Get-AuthenticodeSignature -MockWith ({ $objValid }.GetNewClosure())
-            Mock -ModuleName DeviceInspectorCommon Get-Content { @('line one', 'line two') }
-            Mock -ModuleName DeviceInspectorCommon Remove-Item { }
-            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { }
-            $objDone = [pscustomobject]@{ Id = 5; Handle = 1; ExitCode = 0 }
-            $objDone | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { param($Milliseconds) $true }
-            $objDone | Add-Member -MemberType ScriptMethod -Name Kill -Value { }
-            Mock -ModuleName DeviceInspectorCommon Start-Process -MockWith ({ $objDone }.GetNewClosure())
-        }
-
-        It 'lists the command in a dry run, names the signer and starts nothing' {
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', 'Igor Pavlov', '24.09')
-            $objResult.Succeeded | Should -BeTrue
-            ($objResult.Steps -join ' ') | Should -BeLike '*CN=RuckZuck Test*'
-            ($objResult.Steps -join ' ') | Should -BeLike '*install --name "7-Zip" --vendor "Igor Pavlov" --version "24.09"*'
-            Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
-        }
-
-        It 'leaves out the vendor and the version when they are empty' {
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', '', '')
-            ($objResult.Steps -join ' ') | Should -BeLike '*install --name "7-Zip".*'
-        }
-
-        It 'starts the client with the product values only and reports exit code 0' {
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', 'Igor Pavlov', '24.09')
-            $objResult.Succeeded | Should -BeTrue
-            Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 1 -Exactly -ParameterFilter { $ArgumentList -eq 'install --name "7-Zip" --vendor "Igor Pavlov" --version "24.09"' -and $RedirectStandardOutput }
-            Should -Invoke -ModuleName DeviceInspectorCommon Remove-Item -Times 1 -Exactly
-        }
-
-        It 'fails on an exit code that is not 0 and keeps the output tail in the detail' {
-            $objFail = [pscustomobject]@{ Id = 6; Handle = 1; ExitCode = 1603 }
-            $objFail | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { param($Milliseconds) $true }
-            $objFail | Add-Member -MemberType ScriptMethod -Name Kill -Value { }
-            Mock -ModuleName DeviceInspectorCommon Start-Process -MockWith ({ $objFail }.GetNewClosure())
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '')
-            $objResult.Succeeded | Should -BeFalse
-            $objResult.Summary | Should -BeLike '*1603*'
-            ($objResult.Detail -join ' ') | Should -BeLike '*line two*'
-        }
-
-        It 'stops a client that does not end in time' {
-            $objSlow = [pscustomobject]@{ Id = 7; Handle = 1; ExitCode = 0; Killed = $false }
-            $objSlow | Add-Member -MemberType ScriptMethod -Name WaitForExit -Value { param($Milliseconds) $false }
-            $objSlow | Add-Member -MemberType ScriptMethod -Name Kill -Value { $this.Killed = $true }
-            Mock -ModuleName DeviceInspectorCommon Start-Process -MockWith ({ $objSlow }.GetNewClosure())
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '', 1)
-            $objResult.Succeeded | Should -BeFalse
-            $objSlow.Killed | Should -BeTrue
-        }
-
-        It 'reports the detection before and after the run and changes nothing for it' {
-            $global:RzDetectCalls = 0
-            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { $global:RzDetectCalls++; if ($global:RzDetectCalls -gt 2) { [pscustomobject]@{ DisplayName = '7-Zip 24.09 (x64)'; DisplayVersion = '24.09' } } }
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '')
-            Remove-Variable -Name RzDetectCalls -Scope Global
-            $objResult.Succeeded | Should -BeTrue
-            ($objResult.Steps -join ' ') | Should -BeLike '*Detection before: not found*'
-            ($objResult.Steps -join ' ') | Should -BeLike '*Detection after: found, version 24.09*'
-            $objResult.Summary | Should -BeLike '*is on the device*'
-        }
-
-        It 'says so when the product is not in the uninstall keys after the run' {
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '')
-            $objResult.Succeeded | Should -BeTrue
-            $objResult.Summary | Should -BeLike '*not in the uninstall keys*'
-        }
-
-        It 'starts nothing when the wanted version is on the device already' {
-            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = '7-Zip 24.09 (x64)'; DisplayVersion = '24.09' } }
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '24.09')
-            $objResult.Succeeded | Should -BeTrue
-            $objResult.Summary | Should -BeLike '*on the device already*'
-            Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
-        }
-
-        It 'does not count a longer product name as the product' {
-            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = 'GitHub Desktop'; DisplayVersion = '24.09' } }
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, 'Git', '', '24.09')
-            ($objResult.Steps -join ' ') | Should -BeLike '*Detection before: not found*'
-        }
-
-        It 'says in a dry run that the wanted version is on the device already' {
-            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = '7-Zip 24.09 (x64)'; DisplayVersion = '24.09' } }
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', '', '24.09')
-            ($objResult.Steps -join ' ') | Should -BeLike '*A real run starts nothing*'
-        }
-
-        It 'lists the detection in a dry run' {
-            Mock -ModuleName DeviceInspectorCommon Get-ItemProperty { [pscustomobject]@{ DisplayName = '7-Zip'; DisplayVersion = '23.01' } }
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($true, '7-Zip', '', '24.09')
-            ($objResult.Steps -join ' ') | Should -BeLike '*Detection before: found on the device, version 23.01*'
-        }
-
-        It 'refuses a client without a valid signature' {
-            $objValid.Status = 'NotSigned'
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '')
-            $objResult.Succeeded | Should -BeFalse
-            $objResult.Summary | Should -BeLike '*no valid signature*'
-            Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
-        }
-
-        It 'refuses when the client is not on the device' {
-            Mock -ModuleName DeviceInspectorCommon Test-Path { $false }
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, '7-Zip', '', '')
-            $objResult.Succeeded | Should -BeFalse
-            $objResult.Summary | Should -BeLike '*RZGet.exe*not on the device*'
-        }
-
-        It 'refuses a value with a quote or a control character' -ForEach @(
-            @{ Product = 'Bad"Name'; Vendor = ''; Version = '' }
-            @{ Product = '7-Zip'; Vendor = "Ven`tdor"; Version = '' }
-            @{ Product = '7-Zip'; Vendor = ''; Version = 'a"b' }
-            @{ Product = 'Name\'; Vendor = ''; Version = '' }
-            @{ Product = '7-Zip'; Vendor = 'Vendor\'; Version = '' }
-        ) {
-            $objResult = Invoke-Block -BlockName 'scriptBlockRuckZuckInstall' -ArgumentList @($false, $Product, $Vendor, $Version)
-            $objResult.Succeeded | Should -BeFalse
-            Should -Invoke -ModuleName DeviceInspectorCommon Start-Process -Times 0 -Exactly
-        }
-    }
-}
-
-Describe 'Pages of Defender, App-V 4.6, RuckZuck and the program update' {
+Describe 'Pages of Defender, App-V 4.6 and the program update' {
     BeforeAll {
         $objAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path -Path $script:strRepository -ChildPath 'DeviceInspector.AdminPages.ps1'), [ref]$null, [ref]$null)
-        foreach ($strFunction in 'ConvertTo-AdminYesNo', 'Add-AdminProperty', 'ConvertTo-PackText', 'Get-AppVDetailText', 'Show-RzList', 'Invoke-EndpointScan', 'Invoke-EndpointRealTime', 'Invoke-AppVAction', 'Invoke-RzInstall', 'Invoke-RzProductPage') {
+        foreach ($strFunction in 'ConvertTo-AdminYesNo', 'Add-AdminProperty', 'ConvertTo-PackText', 'Get-AppVDetailText', 'Invoke-EndpointScan', 'Invoke-EndpointRealTime', 'Invoke-AppVAction') {
             $strName = $strFunction
             $objDef = $objAst.Find({ param($objNode) $objNode -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $objNode.Name -eq $strName }, $true)
             $objDef | Should -Not -BeNullOrEmpty -Because $strName
@@ -382,7 +233,6 @@ Describe 'Pages of Defender, App-V 4.6, RuckZuck and the program update' {
         function Add-LogLine { param($Message) [void]$script:Log.Add([string]$Message) }
         function Write-ErrorLog { param($Message) $null = $Message }
         function Get-PageData { param($Key) if ($Key -eq 'AppV') { [pscustomobject]@{ ComputerName = 'WS01' } } }
-        function Open-DeviceInspectorRuckZuckProductPage { param($Package) [string]$Package.ProductUrl }
     }
 
     It 'asks for the confirmation that names the device before it turns real-time protection off' {
@@ -428,32 +278,6 @@ Describe 'Pages of Defender, App-V 4.6, RuckZuck and the program update' {
         $script:Calls[0].Message | Should -BeLike '*Delete removes*'
     }
 
-    It 'sends only the name, the vendor and the version of a package to the install' {
-        $gridRz = [pscustomobject]@{ SelectedItem = [pscustomobject]@{ ProductName = '7-Zip'; Manufacturer = 'Igor Pavlov'; ProductVersion = '24.09'; ProductUrl = 'https://x.test/'; Description = 'secret text'; ShortName = 's' } }
-        Invoke-RzInstall
-        $script:Calls[0].Function | Should -Be 'Install-DeviceInspectorRuckZuckPackage'
-        @($script:Calls[0].Parameters.Keys | Sort-Object) | Should -Be @('Manufacturer', 'ProductName', 'ProductVersion')
-    }
-
-    It 'installs nothing without a selected package' {
-        $gridRz = [pscustomobject]@{ SelectedItem = $null }
-        Invoke-RzInstall
-        $script:Calls.Count | Should -Be 0
-    }
-
-    It 'shows the filtered catalog with the categories as text' {
-        $script:RzCatalog = @(
-            [pscustomobject]@{ ProductName = '7-Zip'; ShortName = '7zip'; Manufacturer = 'Igor Pavlov'; Description = ''; Categories = @('Compression', 'Tools') }
-            [pscustomobject]@{ ProductName = 'Other'; ShortName = 'other'; Manufacturer = 'V'; Description = ''; Categories = @() })
-        $txtRzFilter = [pscustomobject]@{ Text = 'zip' }
-        $gridRz = [pscustomobject]@{ ItemsSource = $null }
-        $txtRzSummary = [pscustomobject]@{ Text = '' }
-        Show-RzList
-        @($gridRz.ItemsSource).Count | Should -Be 1
-        $gridRz.ItemsSource[0].CategoryText | Should -Be 'Compression, Tools'
-        $txtRzSummary.Text | Should -BeLike '1 of 2 packages*'
-    }
-
     It 'writes a detail text for each App-V kind' {
         Get-AppVDetailText -Item ([pscustomobject]@{ Kind = 'Application'; RunningCount = 2; LastLaunch = $null; CachedOsdPath = 'c.osd' }) | Should -BeLike 'Running: 2*c.osd'
         Get-AppVDetailText -Item ([pscustomobject]@{ Kind = 'Package'; CachedPercentage = 50; InUse = $true; Locked = $false; SftPath = 'x.sft' }) | Should -BeLike 'Cached: 50 percent. In use: Yes. Locked: No*'
@@ -461,7 +285,7 @@ Describe 'Pages of Defender, App-V 4.6, RuckZuck and the program update' {
     }
 
     It 'uses the change flow for every change and runs no program of its own' {
-        foreach ($strFunction in 'Invoke-EndpointScan', 'Invoke-EndpointRealTime', 'Invoke-AppVAction', 'Invoke-RzInstall') {
+        foreach ($strFunction in 'Invoke-EndpointScan', 'Invoke-EndpointRealTime', 'Invoke-AppVAction') {
             $strText = [regex]::Match($script:strPageText, ('(?s)function ' + [regex]::Escape($strFunction) + ' \{.*?\r?\n\}')).Value
             $strText | Should -Match 'Invoke-DeviceAction' -Because $strFunction
             $strText | Should -Not -Match 'Invoke-Expression|Start-Process|Invoke-Command|Invoke-CimMethod' -Because $strFunction
@@ -470,7 +294,7 @@ Describe 'Pages of Defender, App-V 4.6, RuckZuck and the program update' {
 
     It 'has a control for each new view in the window file and in the shell' {
         $strShell = [System.IO.File]::ReadAllText((Join-Path -Path $script:strRepository -ChildPath 'start-deviceinspector.ps1'))
-        foreach ($strView in 'Endpoint Protection', 'App-V 4.6', 'RuckZuck', 'Program Update') {
+        foreach ($strView in 'Endpoint Protection', 'App-V 4.6', 'Program Update') {
             $strShell | Should -BeLike ("*'" + $strView + "'*") -Because $strView
         }
     }
