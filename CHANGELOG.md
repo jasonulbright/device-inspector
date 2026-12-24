@@ -14,6 +14,7 @@ All notable changes to Device Inspector are documented in this file.
 - Add an optional signer text check for RZGet.exe.
 - Refuse a script file larger than 4 MB in the script library.
 - Let two windows write the action log at the same time.
+- Update the shared library SuiteCommon to 2026.12.23.0150.
 
 ## [2026.12.23.0033] - 2026-12-23
 
