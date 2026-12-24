@@ -184,7 +184,10 @@ public static extern System.IntPtr LocalFree(System.IntPtr hMem);
             $process.WaitForExit(120000) | Should -BeTrue
             $process.ExitCode | Should -Be 0
         }
-        finally { $process.Dispose() }
+        finally {
+            if (-not $process.HasExited) { $process.Kill() }
+            $process.Dispose()
+        }
         Test-Path -LiteralPath $out | Should -BeTrue
         $received = @([System.IO.File]::ReadAllLines($out))
         $received.Count | Should -Be $values.Count
