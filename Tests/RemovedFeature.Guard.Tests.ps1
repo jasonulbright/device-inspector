@@ -14,7 +14,8 @@
 BeforeDiscovery {
     $script:Root = Split-Path -Path $PSScriptRoot -Parent
     # One rule set for the path check and the text check. A rule applies to each part of the path, as in .gitignore.
-    $strSkip = '^[\\/]Lib[\\/][^\\/]+$|[\\/](\.git|\.claude|node_modules|TestResults|Logs|Reports)([\\/]|$)|\.local\.|\.prefs\.json([\\/]|$)|\.windowstate\.json([\\/]|$)'
+    # A folder rule needs a separator after the name, so that a file with the name of an ignored folder is checked.
+    $strSkip = '^[\\/]Lib[\\/][^\\/]+$|[\\/]\.git([\\/]|$)|[\\/](\.claude|node_modules|TestResults|Logs|Reports)[\\/]|\.local\.|\.prefs\.json([\\/]|$)|\.windowstate\.json([\\/]|$)'
     $arrBinary = '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.ico', '.dll', '.exe', '.pdb', '.zip', '.cab', '.msi'
     $script:Files = @(Get-ChildItem -LiteralPath $script:Root -Recurse -File |
             Where-Object { $_.FullName.Substring($script:Root.Length) -notmatch $strSkip } |
