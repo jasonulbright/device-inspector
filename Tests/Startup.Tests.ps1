@@ -1,6 +1,8 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.1.0' }
 # Start-up without the Configuration Manager console: the message is plain text,
 # the start script stops with exit code 2, and no raw exception reaches the user.
+[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'The guard text that the tests run reads these variables by name.')]
+param ()
 
 BeforeAll {
     . "$PSScriptRoot\TestHelpers.ps1"
