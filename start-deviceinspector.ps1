@@ -52,9 +52,13 @@ try {
 
 if ([System.Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
     $psExe = (Get-Process -Id $PID).Path
-    $fwd   = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', ('"{0}"' -f $PSCommandPath))
-    $fwd  += @($__argument | ForEach-Object { '"{0}"' -f ($_ -replace '"', '') })
-    Start-Process -FilePath $psExe -ArgumentList $fwd | Out-Null
+    if (-not (Get-Command -Name Get-SuiteStaRelaunchArgument -ErrorAction SilentlyContinue)) {
+        Import-Module -Name (Join-Path -Path $PSScriptRoot -ChildPath 'Lib\SuiteCommon\SuiteCommon.psd1') -Global -DisableNameChecking
+    }
+    # The values go by position: /?, -debug and --no-elevate are not parameter names. Each value is one quoted argument.
+    $strArgument = Get-SuiteStaRelaunchArgument -ScriptPath $PSCommandPath
+    foreach ($__value in $__argument) { $strArgument += ' ' + (ConvertTo-SuiteNativeArgument -Value $__value) }
+    Start-Process -FilePath $psExe -ArgumentList $strArgument | Out-Null
     try { Stop-Transcript | Out-Null } catch { $null = $_ }
     exit 0
 }
