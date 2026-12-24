@@ -249,6 +249,38 @@ Describe 'Script file size' {
 }
 
 Describe 'Child processes of a timed-out run' {
+    BeforeAll {
+        # The stop block of the App-V action, read from the source text. The test runs it alone, so no program starts.
+        $objAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path -Path $script:strRepository -ChildPath 'Module\DeviceInspector.P28.AppV.ps1'), [ref]$null, [ref]$null)
+        $objAssignment = $objAst.Find({ param($objNode) $objNode -is [System.Management.Automation.Language.AssignmentStatementAst] -and $objNode.Left.Extent.Text -eq '$scriptBlockStopChild' }, $true)
+        $objAssignment | Should -Not -BeNullOrEmpty
+        $script:strStopChild = $objAssignment.Right.Extent.Text
+    }
+
+    BeforeEach {
+        $script:listStopped = New-Object -TypeName 'System.Collections.Generic.List[int]'
+        Mock Stop-Process { foreach ($intId in $Id) { $script:listStopped.Add($intId) } }
+    }
+
+    It 'stops the processes that the program started, children first' {
+        Mock Get-CimInstance {
+            if ($Filter -like '*= 7') { [pscustomobject]@{ ProcessId = 70; CreationDate = (Get-Date).AddMinutes(1) } }
+            elseif ($Filter -like '*= 70') { [pscustomobject]@{ ProcessId = 700; CreationDate = (Get-Date).AddMinutes(1) } }
+            elseif ($Filter -like '*= 8') { [pscustomobject]@{ ProcessId = 800; CreationDate = (Get-Date).AddDays(-1) } }
+        }
+        $scriptBlockStopChild = & ([scriptblock]::Create($script:strStopChild))
+        & $scriptBlockStopChild 7 (Get-Date)
+        @($script:listStopped) | Should -Be @(700, 70)
+    }
+
+    It 'leaves a process alone that started before the run' {
+        Mock Get-CimInstance { if ($Filter -like '*= 7') { [pscustomobject]@{ ProcessId = 71; CreationDate = (Get-Date).AddDays(-1) } } }
+        $scriptBlockStopChild = & ([scriptblock]::Create($script:strStopChild))
+        & $scriptBlockStopChild 7 (Get-Date)
+        $script:listStopped.Count | Should -Be 0
+        Should -Invoke Get-CimInstance -Times 1 -Exactly
+    }
+
     It 'stops the children of sftmime.exe in the App-V block' {
         $strText = Get-Content -LiteralPath (Join-Path -Path $script:strRepository -ChildPath 'Module\DeviceInspector.P28.AppV.ps1') -Raw
         $strText.IndexOf('& $scriptBlockStopChild $objProcess.Id') | Should -BeGreaterThan 0
