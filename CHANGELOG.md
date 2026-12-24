@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.24.0035] - 2026-12-24
+
+## 1 page and its catalog download removed
+
 ### Removed
 
 - Remove the RuckZuck page and its catalog and install functions.
