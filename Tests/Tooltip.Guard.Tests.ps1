@@ -76,11 +76,10 @@ BeforeAll {
         'gridFolders', 'menuFolderOpen', 'menuFolderCopy', 'btnReportRead', 'btnReportExport', 'btnReportCopy', 'gridReport',
         'menuReportCopy', 'btnWatchStart', 'btnWatchStop', 'btnWatchClear', 'btnPolicyBody', 'gridWatch', 'menuWatchCopy',
         'splitWatch', 'txtWatchDetail',
-        # The pages of Defender, App-V 4.6, RuckZuck and the program update (Q-264).
-        'btnViewEndpoint', 'btnViewAppV', 'btnViewRuckZuck', 'btnViewProgramUpdate',
+        # The pages of Defender, App-V 4.6 and the program update (Q-264).
+        'btnViewEndpoint', 'btnViewAppV', 'btnViewProgramUpdate',
         'btnDefenderRead', 'btnDefenderQuick', 'btnDefenderFull', 'btnDefenderOn', 'btnDefenderOff', 'gridDefender', 'menuDefenderCopy',
         'btnAppVRead', 'btnAppVLoad', 'btnAppVUnload', 'btnAppVRepair', 'btnAppVDelete', 'gridAppV', 'menuAppVCopy',
-        'btnRzCatalog', 'btnRzInstall', 'btnRzPage', 'txtRzFilter', 'gridRz', 'menuRzCopy',
         'btnUpdateCheck', 'btnUpdateInstall', 'gridUpdate', 'menuUpdateCopy'
     )
 

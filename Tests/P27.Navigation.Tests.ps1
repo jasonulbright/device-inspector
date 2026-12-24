@@ -48,10 +48,10 @@ Describe 'The groups' {
                     if (-not $pairs.ContainsKey('IsGroup')) { $pairs['Name'].Trim("'") }
                 }
             })
-        $names.Count | Should -Be 34
+        $names.Count | Should -Be 33
         $inGroups = @($script:Groups | ForEach-Object { $_.View })
-        $inGroups.Count | Should -Be 33
-        @($inGroups | Select-Object -Unique).Count | Should -Be 33
+        $inGroups.Count | Should -Be 32
+        @($inGroups | Select-Object -Unique).Count | Should -Be 32
         @($names | Where-Object { $_ -ne 'Home' } | Sort-Object) | Should -Be @($inGroups | Sort-Object)
         $inGroups | Should -Not -Contain 'Home'
     }
@@ -228,7 +228,7 @@ Describe 'The window XAML' {
         $first = @($stack.ChildNodes | Where-Object { $_.NodeType -eq 'Element' })[0]
         Get-ElementName $first | Should -Be 'btnViewHome'
         foreach ($node in $stack.SelectNodes(".//*[local-name()='Button']")) { $node.HasAttribute('TabIndex') | Should -BeFalse -Because (Get-ElementName $node) }
-        $stack.SelectNodes(".//*[local-name()='Button'][starts-with(@*[local-name()='Name'], 'btnView')]").Count | Should -Be 34
+        $stack.SelectNodes(".//*[local-name()='Button'][starts-with(@*[local-name()='Name'], 'btnView')]").Count | Should -Be 33
     }
 
     It 'sets a 26 px header style on the theme style of the buttons' {
