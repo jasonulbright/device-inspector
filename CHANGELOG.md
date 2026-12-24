@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.24.0034] - 2026-12-24
+
+## 10 security and hardening fixes in repairs, downloads and logs
+
 ### Fixed
 
 - Download ccmsetup.exe over HTTPS first. Run it only when signer, name and version match.
