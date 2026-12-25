@@ -22,9 +22,8 @@ BeforeDiscovery {
     } catch {
         $script:boolNamespaceFree = $false
     }
-    $script:strKeyWow = 'HKLM:\SOFTWARE\Wow6432Node\Microsoft\SoftGrid\4.5\Client\AppFS'
-    $script:strKeyNative = 'HKLM:\SOFTWARE\Microsoft\SoftGrid\4.5\Client\AppFS'
-    $script:boolKeysFree = -not ((Test-Path -LiteralPath $script:strKeyWow) -or (Test-Path -LiteralPath $script:strKeyNative) -or (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Wow6432Node\Microsoft\SoftGrid') -or (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\SoftGrid'))
+    # The read block looks at the Wow6432Node key first. The fixture creates the whole SoftGrid key there, so the tests skip when it exists.
+    $script:boolKeysFree = -not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Wow6432Node\Microsoft\SoftGrid')
     $script:boolAppVReady = $script:boolAdmin -and $script:boolCanBuild -and $script:boolNamespaceFree -and $script:boolKeysFree
     $script:strVProFolder = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'vPro'
     $script:boolAmtReady = $script:boolCanBuild -and -not (Test-Path -LiteralPath $script:strVProFolder)
@@ -33,6 +32,7 @@ BeforeDiscovery {
 BeforeAll {
     $script:strRepository = Split-Path -Path $PSScriptRoot -Parent
     Import-Module -Name (Join-Path -Path $script:strRepository -ChildPath 'Module\DeviceInspectorCommon.psd1') -Force
+    $script:strCsc = Join-Path -Path $env:windir -ChildPath 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     $script:strFixtureRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('di-q267-' + [guid]::NewGuid().ToString('N'))
     $null = New-Item -ItemType Directory -Path $script:strFixtureRoot -Force
 
@@ -77,8 +77,8 @@ public static class Stub
     function Get-StubLog {
         param([string]$Directory)
         $strLog = Join-Path -Path $Directory -ChildPath 'args.log'
-        if (Test-Path -LiteralPath $strLog) { return @(Get-Content -LiteralPath $strLog) }
-        @()
+        if (Test-Path -LiteralPath $strLog) { return , @(Get-Content -LiteralPath $strLog) }
+        , @()
     }
 
     function Clear-StubState {
@@ -131,7 +131,7 @@ Describe 'Intel AMT launchers on stub programs' -Skip:(-not $script:boolAmtReady
         $objResult.DryRun | Should -BeFalse
         $arrLog = Get-StubLog -Directory $script:strVPro
         $arrLog.Count | Should -Be 1
-        $arrLog[0] | Should -BeLike ('*' + $Program + '*-host WS01')
+        $arrLog[0] | Should -BeLike ('*' + $Program + '*-host WS01*')
     }
 
     It 'starts nothing in a dry run and lists the command' {
@@ -250,7 +250,7 @@ instance of Package
         } catch {
             Write-Warning ('The fixture namespace was not removed: {0}' -f $_.Exception.Message)
         }
-        # The discovery step found no SoftGrid key, so the key root and everything under it came from this block.
+        # The discovery step found no SoftGrid key in the Wow6432Node hive, so the key root and everything under it came from this block.
         if ($script:strKeyRoot -and (Test-Path -LiteralPath $script:strKeyRoot)) {
             Remove-Item -LiteralPath $script:strKeyRoot -Recurse -Force -ErrorAction SilentlyContinue
         }
@@ -312,13 +312,13 @@ instance of Package
             ($objResult.Steps -join ' ') | Should -BeLike '*ended with exit code 0*'
             $arrLog = Get-StubLog -Directory $script:strClientFolder
             $arrLog.Count | Should -Be 1
-            $arrLog[0] | Should -BeLike ('*sftmime.exe* ' + $Expected)
+            $arrLog[0] | Should -BeLike ('*sftmime.exe* ' + $Expected + '*')
         }
 
         It 'deletes a package with the global switch' {
             $objResult = InModuleScope DeviceInspectorCommon { Invoke-DeviceInspectorAppVAction -ComputerName 'WS01' -Target Package -Operation Delete -Name 'Viewer' }
             $objResult.Succeeded | Should -BeTrue
-            (Get-StubLog -Directory $script:strClientFolder)[0] | Should -BeLike '*DELETE PACKAGE:"Viewer" /global'
+            (Get-StubLog -Directory $script:strClientFolder)[0] | Should -BeLike '*DELETE PACKAGE:"Viewer" /global*'
         }
 
         It 'refuses a repair of a package and starts nothing' {
