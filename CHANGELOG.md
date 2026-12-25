@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.25.0036] - 2026-12-25
+
+## 2 tool areas gain fixture tests
+
 ### Added
 
 - Add fixture tests for the App-V 4.6 client and the Intel AMT launchers.
