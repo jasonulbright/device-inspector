@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.26.0037] - 2026-12-26
+
+## Action log names the account that acted
+
 ### Changed
 
 - Update the user guide, the README and the test plan to match the current window.
