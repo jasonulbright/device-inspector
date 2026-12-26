@@ -852,7 +852,7 @@ function Invoke-DeviceInspectorUserApplicationRequest {
         $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $scriptBlockEnd = {
             param([bool]$boolSucceeded, [string]$strSummary)
-            New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray())
+            New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) -Account (Get-DeviceInspectorActionAccount -Function 'Invoke-DeviceInspectorUserApplicationRequest' -Parameter @{ SiteServer = $SiteServer } -Credential $Credential)
         }
         $objConnection = $null
         $boolSent = $false

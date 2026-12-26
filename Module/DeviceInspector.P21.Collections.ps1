@@ -463,7 +463,7 @@ function Invoke-DeviceInspectorCollectionBatch {
             param([bool]$boolSucceeded, [string]$strSummary)
             foreach ($objRow in $listRow) { $listStep.Add(('{0}: {1}. {2}' -f $objRow.Hostname, $objRow.Status, $objRow.Detail)) }
             [pscustomobject]@{
-                Record = (New-DeviceInspectorActionRecord -Action $strAction -ComputerName $strTarget -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()))
+                Record = (New-DeviceInspectorActionRecord -Action $strAction -ComputerName $strTarget -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) -Account (Get-DeviceInspectorActionAccount -Function 'Invoke-DeviceInspectorCollectionBatch' -Parameter @{ SiteServer = $SiteServer } -Credential $Credential))
                 Result = @($listRow.ToArray())
             }
         }

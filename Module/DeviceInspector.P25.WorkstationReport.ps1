@@ -670,6 +670,7 @@ function Export-DeviceInspectorWorkstationReport {
     process {
         $strFullPath = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
         $hashtableRecord = @{ Action = 'Export workstation report'; ComputerName = $Report.ComputerName; DryRun = $DryRun.IsPresent }
+        $hashtableRecord['Account'] = Get-DeviceInspectorActionAccount -Function 'Export-DeviceInspectorWorkstationReport'
         if ($DryRun.IsPresent) {
             return New-DeviceInspectorActionRecord @hashtableRecord -Succeeded $true -Summary 'Dry run: no file was written.' -Steps @('Dry run: would write: {0}' -f $strFullPath)
         }
@@ -724,6 +725,7 @@ function Copy-DeviceInspectorWorkstationReport {
 
     process {
         $hashtableRecord = @{ Action = 'Copy workstation report'; ComputerName = $Report.ComputerName; DryRun = $DryRun.IsPresent }
+        $hashtableRecord['Account'] = Get-DeviceInspectorActionAccount -Function 'Copy-DeviceInspectorWorkstationReport'
         $strText = ConvertTo-DeviceInspectorWorkstationReportText -Report $Report
         if ($DryRun.IsPresent) {
             return New-DeviceInspectorActionRecord @hashtableRecord -Succeeded $true -Summary 'Dry run: the clipboard was not changed.' -Steps @('Dry run: would copy {0} characters.' -f $strText.Length)

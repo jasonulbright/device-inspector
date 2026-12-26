@@ -512,7 +512,7 @@ function Start-DeviceInspectorTool {
         $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $scriptBlockEnd = {
             param([bool]$boolSucceeded, [string]$strSummary)
-            New-DeviceInspectorActionRecord -Action ('Tool: {0}' -f $strTitle) -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray())
+            New-DeviceInspectorActionRecord -Action ('Tool: {0}' -f $strTitle) -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) -Account (Get-DeviceInspectorActionAccount -Function 'Start-DeviceInspectorTool' -ComputerName $ComputerName -Parameter @{ Name = $Name; SiteServer = $SiteServer })
         }
 
         $objProgram = Get-DeviceToolProgramPath -Name $Name
@@ -731,7 +731,7 @@ function Open-DeviceInspectorFolder {
         $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $scriptBlockEnd = {
             param([bool]$boolSucceeded, [string]$strSummary)
-            New-DeviceInspectorActionRecord -Action 'Tool: Open folder' -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray())
+            New-DeviceInspectorActionRecord -Action 'Tool: Open folder' -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) -Account (Get-DeviceInspectorActionAccount -Function 'Open-DeviceInspectorFolder' -ComputerName $ComputerName)
         }
         $hashtableList = @{ ComputerName = $ComputerName }
         if ($SettingsPath) {

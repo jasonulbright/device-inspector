@@ -406,7 +406,7 @@ function Invoke-WinRmChange {
         $hashtableContext = @{ DeviceId = '' }
         $scriptBlockEnd = {
             param([bool]$Succeeded, [string]$Summary)
-            $objRecord = New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $DryRun -Succeeded $Succeeded -Summary $Summary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray())
+            $objRecord = New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $DryRun -Succeeded $Succeeded -Summary $Summary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) -Account (Get-DeviceInspectorActionAccount -Credential $Credential)
             $objRecord | Add-Member -NotePropertyName 'DeviceId' -NotePropertyValue $hashtableContext.DeviceId -PassThru
         }
 

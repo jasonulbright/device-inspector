@@ -347,6 +347,7 @@
         'Set-DeviceInspectorSessionCredential'
         'Clear-DeviceInspectorSessionCredential'
         'Get-DeviceInspectorSessionAccount'
+        'Get-DeviceInspectorActionAccount'
 
         # Adapters of the window pages of steps P20 to P26.
         'Invoke-DeviceInspectorPageCollectionBatch'

@@ -21,7 +21,7 @@ Use it to find a device when you know only its serial number, its MAC address or
 ## Requirements
 
 - The SMS Provider and the site code in [Options](options.md).
-- For the changes: **Enable Actions** is on, and your account can change the collection (see [Permissions](../reference/permissions.md)).
+- For the changes: **Enable Actions** is on, and the account in use can change the collection (see [Permissions](../reference/permissions.md)).
 
 ## Steps
 
@@ -92,7 +92,7 @@ The summary line says how the device matched, or why it did not.
 | Message | Cause | Fix |
 |---|---|---|
 | Set the SMS Provider and the site code in Options. | The site is not set. | Open **Options** and set both values. |
-| The device was not searched. | The site did not answer. The log file has the reason. | Check the SMS Provider and your rights on the site. |
+| The device was not searched. | The site did not answer. The log file has the reason. | Check the SMS Provider and the rights of the account in use on the site. |
 | Mark for reimage: enter the ID of the reimage collection. | The ID is not eight letters or digits. | Enter the collection ID. |
 | Members and batch: enter one device name in each line. | The list box is empty. | Enter the device names. |
 

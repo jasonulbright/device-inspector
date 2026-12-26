@@ -870,6 +870,108 @@ function Get-DeviceInspectorSessionAccount {
     }
 }
 
+function Get-DeviceInspectorActionAccount {
+    # .SYNOPSIS
+    # Returns the account that performs an action.
+    #
+    # .DESCRIPTION
+    # The action log and the confirmations name this account. It is the explicit credential, else the
+    # alternate credential of the session, else the signed-in account. Some actions use the signed-in
+    # account also when a credential applies: an action on the files or the programs of this computer,
+    # an Intel AMT tool, a tool or a folder of this computer, a local catalog action, and a change of
+    # the site when the SMS Provider is this computer. Resource Explorer and Status Message Viewer
+    # connect to the SMS Provider, so the SMS Provider decides for them. The Remote Control viewer
+    # connects to the device and to the SMS Provider. A remote console that gets a user name uses
+    # that account. The result never holds a password.
+    #
+    # .PARAMETER Function
+    # The function that does the action. Without it, the account of a connection applies.
+    #
+    # .PARAMETER ComputerName
+    # The target of the action.
+    #
+    # .PARAMETER Parameter
+    # The parameters of the action that change the answer: SiteServer, Name, UserName, ActionId or
+    # RunsOn.
+    #
+    # .PARAMETER Credential
+    # The explicit credential of the action. $null means none.
+    #
+    # .EXAMPLE
+    # Get-DeviceInspectorActionAccount -Function 'Invoke-DeviceInspectorPolicyUpdate' -ComputerName 'WS01'
+    #
+    # # The alternate account when one is set, else the signed-in account.
+    #
+    # .INPUTS
+    # None. You can't pipe objects to this function.
+    #
+    # .OUTPUTS
+    # [string] The account name.
+    #
+    # .NOTES
+    # Positional parameters: none.
+    #
+    # Version: 1.1.20261226.0
+    [CmdletBinding(PositionalBinding = $false)]
+    [OutputType([string])]
+    param (
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$Function = '',
+        [Parameter(Mandatory = $false)][AllowEmptyString()][string]$ComputerName = '',
+        [Parameter(Mandatory = $false)][hashtable]$Parameter = @{},
+        [Parameter(Mandatory = $false)][AllowNull()][System.Management.Automation.PSCredential]$Credential
+    )
+
+    process {
+        # The console asks for the password of this account itself, with or without a session credential.
+        if ($Function -eq 'Open-DeviceInspectorRemoteConsole' -and $Parameter['UserName']) {
+            return [string]$Parameter['UserName']
+        }
+        $objCredential = Resolve-InspectorJobCredential -Credential $Credential
+        if ($null -ne $objCredential) {
+            $boolSignedIn = switch ($Function) {
+                { $_ -in 'Install-DeviceInspectorUpdate', 'Invoke-DeviceInspectorPagePackInstall', 'Export-DeviceInspectorWorkstationReport', 'Copy-DeviceInspectorWorkstationReport' } { $true; break }
+                # These start on this computer with the alternate account for network connections only.
+                'Start-DeviceInspectorTool' {
+                    if ([string]$Parameter['Name'] -in 'ResourceExplorer', 'StatusMessageViewer') {
+                        Test-InspectorLocalComputer -ComputerName ([string]$Parameter['SiteServer'])
+                    } else {
+                        ([string]$Parameter['Name'] -like 'Amt*') -or (Test-InspectorLocalComputer -ComputerName $ComputerName)
+                    }
+                    break
+                }
+                'Start-DeviceInspectorRemoteControl' {
+                    # The viewer gets the SMS Provider too, so both computers must be this one.
+                    (Test-InspectorLocalComputer -ComputerName $ComputerName) -and
+                    ((-not $Parameter['SiteServer']) -or (Test-InspectorLocalComputer -ComputerName ([string]$Parameter['SiteServer'])))
+                    break
+                }
+                { $_ -in 'Open-DeviceInspectorFolder', 'Open-DeviceInspectorRemoteConsole' } {
+                    Test-InspectorLocalComputer -ComputerName $ComputerName
+                    break
+                }
+                { $_ -in 'Invoke-DeviceInspectorCollectionChange', 'Invoke-DeviceInspectorCollectionBatch', 'Invoke-DeviceInspectorPageCollectionBatch', 'Set-DeviceInspectorReimageMark', 'Invoke-DeviceInspectorPageReimageMark', 'Remove-DeviceInspectorSiteDevice', 'Invoke-DeviceInspectorUserApplicationRequest' } {
+                    # Windows refuses a credential for a connection to this computer.
+                    Test-InspectorLocalComputer -ComputerName ([string]$Parameter['SiteServer'])
+                    break
+                }
+                { $_ -in 'Invoke-DeviceInspectorCatalogAction', 'Invoke-DeviceInspectorPageCatalogAction' } {
+                    $strRunsOn = [string]$Parameter['RunsOn']
+                    if (-not $strRunsOn -and $Parameter['ActionId']) {
+                        $strRunsOn = [string](@((Get-DeviceInspectorCatalogSource).Actions | Where-Object { $_.Id -ceq [string]$Parameter['ActionId'] }) | Select-Object -First 1 -ExpandProperty 'RunsOn')
+                    }
+                    (-not $ComputerName) -or $strRunsOn -eq 'Local'
+                    break
+                }
+                default { $false }
+            }
+            if (-not $boolSignedIn) {
+                return [string]$objCredential.UserName
+            }
+        }
+        '{0}\{1}' -f [System.Environment]::UserDomainName, [System.Environment]::UserName
+    }
+}
+
 #endregion Public functions
 
 #region Share sessions

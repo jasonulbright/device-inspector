@@ -3,10 +3,13 @@
     Main window of Device Inspector, a tool that shows the discovery data, the hardware inventory and the client health of one device from a Configuration Manager site and the data from the device itself, with optional actions.
 
 .DESCRIPTION
-    Sidebar navigation across twenty-three views (Home, Device List, Device, Device Details,
-    Applications, Deployments, User Applications, Execution History, Updates, Client Updates,
-    Maintenance Windows, Collections, Baselines, Services, Processes, Health, Client Actions,
-    Remote Access, Logs, Status Messages, WMI Browser, Cache, Problems). The action bar holds the device name, the site
+    Sidebar navigation with Home and 32 views in six groups. Devices: Device List, Device,
+    Device Details, Collections, Device Lookup, Report. Inventory: Applications, Updates, Client
+    Updates, Baselines, WMI Browser. Software Distribution: Deployments, User Applications,
+    Execution History, Maintenance Windows, App-V 4.6. Monitoring: Services, Processes, Logs,
+    Status Messages, Event Monitoring. Client Agent: Health, Problems, Client Actions, Cache,
+    Maintenance, Endpoint Protection. Tools: Remote Access, Scripts, Action Catalog, Tools,
+    Program Update. The action bar holds the device name, the site
     server, the Inspect button and the JSON and HTML exports.
 
     The inspection only reads. It reads the site with the ConfigurationManager
@@ -1087,7 +1090,7 @@ function Invoke-Inspect {
             Write-ErrorLog ('Inspect failed: {0}' -f $State.ErrorMsg)
             Add-LogLine 'Inspect failed. The log file has the reason.'
             Set-StatusText 'Inspect failed. The log file has the reason.'
-            [void](Show-ThemedMessage -Owner $window -Title 'Inspect' -Message $(if ($State.ToolMessage) { [string]$State.ToolMessage } else { 'The inspection failed. Check the SMS Provider, the site code and your account rights in Options. The log file has the reason.' }) -Icon Error)
+            [void](Show-ThemedMessage -Owner $window -Title 'Inspect' -Message $(if ($State.ToolMessage) { [string]$State.ToolMessage } else { 'The inspection failed. Check the SMS Provider, the site code and the rights of the account in use in Options. The log file has the reason.' }) -Icon Error)
             return
         }
         $r = $State.Result
@@ -1882,7 +1885,9 @@ function Invoke-DeviceAction {
     $dry = ($choice -eq 'DryRun')
     # Each run and each dry run has an ID. The STARTED line, the result line and the close line carry it.
     $actionId = New-DeviceInspectorActionId
-    $run = New-DeviceInspectorActionRun -ActionId $actionId -Action $Name -ComputerName $device -DryRun $dry -ResourceId (Get-ActionTargetResourceId)
+    # The account of the lines that the window writes for this run. No credential change is possible while it runs.
+    $account = Get-DeviceInspectorActionAccount -Function $Function -ComputerName $device -Parameter $Parameters
+    $run = New-DeviceInspectorActionRun -ActionId $actionId -Action $Name -ComputerName $device -DryRun $dry -ResourceId (Get-ActionTargetResourceId) -Account $account
     # The confirmation dialog is open for a while, so the targets are checked again.
     if ($targets.Count -gt 0) {
         $why = Get-TargetBlockText -TargetName $targets
@@ -1904,7 +1909,7 @@ function Invoke-DeviceAction {
     }
     if (-not $dry) {
         # A run that stops part way (window closed, connection lost) still leaves this line.
-        $start = New-DeviceInspectorActionRecord -Action $Name -ComputerName $device -DryRun $false -Succeeded $false -Outcome 'STARTED' -ActionId $actionId -Summary 'The run started.' -Steps $Detail
+        $start = New-DeviceInspectorActionRecord -Action $Name -ComputerName $device -DryRun $false -Succeeded $false -Outcome 'STARTED' -ActionId $actionId -Summary 'The run started.' -Steps $Detail -Account $account
         try { $null = Write-DeviceInspectorActionLog -Path $script:ActionLogPath -Result $start }
         catch {
             $logProblem = [string]$_.Exception.Message
@@ -1930,7 +1935,7 @@ function Invoke-DeviceAction {
             $startProblem = [string]$_.Exception.Message
             [void](Unregister-DeviceInspectorActionRun -Runs $script:RunList -ActionId $actionId)
             try { Update-ControlState } catch { Write-Log -Message ('The controls could not update: {0}' -f $_.Exception.Message) -Level ERROR -Quiet }
-            $failed = New-DeviceInspectorActionRecord -Action $Name -ComputerName $device -DryRun $dry -Succeeded $false -ActionId $actionId -Summary 'The run did not start. The action log has the reason.' -Steps $Detail -Detail @($startProblem)
+            $failed = New-DeviceInspectorActionRecord -Action $Name -ComputerName $device -DryRun $dry -Succeeded $false -ActionId $actionId -Summary 'The run did not start. The action log has the reason.' -Steps $Detail -Detail @($startProblem) -Account $account
             Write-ActionResult -Result $failed
             [void](Show-ThemedMessage -Owner $window -Title 'Action' -Message 'The run did not start. The action log has the reason.' -Icon Error)
             return
@@ -1945,7 +1950,7 @@ function Invoke-DeviceAction {
     }
     $script:ActionAfterRun = $AfterRun
     $script:ActionContext = $Context
-    $script:ActionPending = @{ Id = $actionId; Name = $Name; Device = $device; DryRun = $dry; Detail = $Detail }
+    $script:ActionPending = @{ Id = $actionId; Name = $Name; Device = $device; DryRun = $dry; Detail = $Detail; Account = $account }
     $title = $(if ($dry) { 'Dry run: {0} on {1}' -f $Name, $device } else { '{0} on {1}' -f $Name, $device })
     try {
         Start-ActionWork -Title $title -Arguments $arguments -Step $(if ($targets.Count -gt 0) { 'Running...' } else { 'Connecting to the site...' })
@@ -1956,7 +1961,7 @@ function Invoke-DeviceAction {
         $script:IsBusy = $false
         $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
         Update-ControlState
-        $failed = New-DeviceInspectorActionRecord -Action $Name -ComputerName $device -DryRun $dry -Succeeded $false -ActionId $actionId -Summary 'The run did not start. The action log has the reason.' -Steps $Detail -Detail @([string]$_.Exception.Message)
+        $failed = New-DeviceInspectorActionRecord -Action $Name -ComputerName $device -DryRun $dry -Succeeded $false -ActionId $actionId -Summary 'The run did not start. The action log has the reason.' -Steps $Detail -Detail @([string]$_.Exception.Message) -Account $account
         Write-ActionResult -Result $failed
         [void](Show-ThemedMessage -Owner $window -Title 'Action' -Message 'The run did not start. The action log has the reason.' -Icon Error)
     }
@@ -2053,7 +2058,7 @@ function Complete-DeviceActionRun {
     $script:RunspaceIdle += ,$Job.Runspace
     $record = $null
     try { $record = Resolve-DeviceInspectorRunResult -Run $run -Result $state.Result -ErrorMessage $problem -Detail ([string[]]@($Job.Detail)) }
-    catch { $record = New-DeviceInspectorActionRecord -Action ([string]$run.Action) -ComputerName ([string]$run.ComputerName) -DryRun ([bool]$run.DryRun) -Succeeded $false -ActionId ([string]$run.ActionId) -Summary 'The result could not be read. The action log has the reason.' -Steps @() -Detail @([string]$_.Exception.Message) }
+    catch { $record = New-DeviceInspectorActionRecord -Action ([string]$run.Action) -ComputerName ([string]$run.ComputerName) -DryRun ([bool]$run.DryRun) -Succeeded $false -ActionId ([string]$run.ActionId) -Summary 'The result could not be read. The action log has the reason.' -Steps @() -Detail @([string]$_.Exception.Message) -Account ([string]$run.Account) }
     # A page whose module function has one name for several buttons gives the name of its button.
     if ($Job.Context -and $Job.Context['ActionName']) { $record.Action = [string]$Job.Context['ActionName'] }
     try { Write-ActionResult -Result $record }
@@ -2109,7 +2114,7 @@ function Start-ActionWork {
         param($State)
         $script:SiteChangeRunning = $false
         if ($State.ErrorMsg) {
-            $failed = New-DeviceInspectorActionRecord -Action $script:ActionPending.Name -ComputerName $script:ActionPending.Device -DryRun ([bool]$script:ActionPending.DryRun) -Succeeded $false -ActionId ([string]$script:ActionPending.Id) -Summary 'The action failed. The action log has the reason.' -Steps ([string[]]@($script:ActionPending.Detail)) -Detail @([string]$State.ErrorMsg)
+            $failed = New-DeviceInspectorActionRecord -Action $script:ActionPending.Name -ComputerName $script:ActionPending.Device -DryRun ([bool]$script:ActionPending.DryRun) -Succeeded $false -ActionId ([string]$script:ActionPending.Id) -Summary 'The action failed. The action log has the reason.' -Steps ([string[]]@($script:ActionPending.Detail)) -Detail @([string]$State.ErrorMsg) -Account ([string]$script:ActionPending.Account)
             Write-ActionResult -Result $failed
             Add-LogLine 'Action failed. The action log has the reason.'
             Set-StatusText 'Action failed. The action log has the reason.'
@@ -2308,7 +2313,7 @@ function Invoke-AddToCollection {
         if ($State.ErrorMsg) {
             Write-ErrorLog ('Add to collection: the collections cannot be read: {0}' -f $State.ErrorMsg)
             Add-LogLine 'Add to collection: the collections cannot be read. The log file has the reason.'
-            [void](Show-ThemedMessage -Owner $window -Title 'Add to Collection' -Message $(if ($State.ToolMessage) { [string]$State.ToolMessage } else { 'The collections cannot be read. Check the SMS Provider, the site code and your account rights. The log file has the reason.' }) -Icon Error)
+            [void](Show-ThemedMessage -Owner $window -Title 'Add to Collection' -Message $(if ($State.ToolMessage) { [string]$State.ToolMessage } else { 'The collections cannot be read. Check the SMS Provider, the site code and the rights of the account in use. The log file has the reason.' }) -Icon Error)
             return
         }
         $choices = @(Select-DeviceInspectorAddableCollection -Collections @($State.Result) -Rows @($gridCollections.ItemsSource))
@@ -2364,7 +2369,7 @@ function Invoke-DeviceListSearch {
             $gridDeviceList.ItemsSource = @()
             $txtListSummary.Text = 'The search failed. The log file has the reason.'
             Update-ControlState
-            [void](Show-ThemedMessage -Owner $window -Title 'Device List' -Message $(if ($State.ToolMessage) { [string]$State.ToolMessage } else { 'The search failed. Check the SMS Provider, the site code and your account rights. The log file has the reason.' }) -Icon Error)
+            [void](Show-ThemedMessage -Owner $window -Title 'Device List' -Message $(if ($State.ToolMessage) { [string]$State.ToolMessage } else { 'The search failed. Check the SMS Provider, the site code and the rights of the account in use. The log file has the reason.' }) -Icon Error)
             return
         }
         $list = $State.Result

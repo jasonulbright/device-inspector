@@ -203,7 +203,7 @@ function Invoke-DeviceInspectorScript {
     $scriptBlockLog = {
         param($strOutcome, $strSummary, $arrStep)
         if (-not $LogPath) { return }
-        $objRecord = New-DeviceInspectorActionRecord -Action ('Run script {0}' -f $Script.Name) -ComputerName ($arrTarget -join ',') -DryRun $DryRun.IsPresent -Succeeded ($strOutcome -eq 'OK') -Outcome $strOutcome -ActionId $strActionId -Summary $strSummary -Steps ([string[]]$arrStep)
+        $objRecord = New-DeviceInspectorActionRecord -Action ('Run script {0}' -f $Script.Name) -ComputerName ($arrTarget -join ',') -DryRun $DryRun.IsPresent -Succeeded ($strOutcome -eq 'OK') -Outcome $strOutcome -ActionId $strActionId -Summary $strSummary -Steps ([string[]]$arrStep) -Account (Get-DeviceInspectorActionAccount -Credential $Credential)
         $null = Write-DeviceInspectorActionLog -Path $LogPath -Result $objRecord
     }
     $scriptBlockReturn = {

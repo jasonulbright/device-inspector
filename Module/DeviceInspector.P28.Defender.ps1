@@ -262,7 +262,7 @@ function Set-DeviceInspectorDefenderRealTimeProtection {
     process {
         $strAction = 'Turn {0} real-time protection' -f $State.ToLowerInvariant()
         if ($State -eq 'Off' -and -not $AcknowledgeProtectionOff) {
-            return New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $DryRun.IsPresent -Succeeded $false -Summary 'Turning protection off needs a confirmation. Nothing changed.' -Steps @()
+            return New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $DryRun.IsPresent -Succeeded $false -Summary 'Turning protection off needs a confirmation. Nothing changed.' -Steps @() -Account (Get-DeviceInspectorActionAccount -Credential $Credential)
         }
         $hashtableAction = @{
             Action       = $strAction

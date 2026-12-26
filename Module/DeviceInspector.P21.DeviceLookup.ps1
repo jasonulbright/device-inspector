@@ -273,7 +273,7 @@ function Set-DeviceInspectorReimageMark {
         $scriptBlockRefuse = {
             param([string]$strSummary)
             [pscustomobject]@{
-                Record = (New-DeviceInspectorActionRecord -Action 'Mark for reimage' -ComputerName $ComputerName -DryRun $DryRun.IsPresent -Succeeded $false -Summary $strSummary -Steps @())
+                Record = (New-DeviceInspectorActionRecord -Action 'Mark for reimage' -ComputerName $ComputerName -DryRun $DryRun.IsPresent -Succeeded $false -Summary $strSummary -Steps @() -Account (Get-DeviceInspectorActionAccount -Function 'Set-DeviceInspectorReimageMark' -Parameter @{ SiteServer = $SiteServer } -Credential $Credential))
                 Result = @()
             }
         }
@@ -371,7 +371,7 @@ function Remove-DeviceInspectorSiteDevice {
         $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $scriptBlockEnd = {
             param([bool]$boolSucceeded, [string]$strSummary)
-            New-DeviceInspectorActionRecord -Action 'Delete from the site' -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray())
+            New-DeviceInspectorActionRecord -Action 'Delete from the site' -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) -Account (Get-DeviceInspectorActionAccount -Function 'Remove-DeviceInspectorSiteDevice' -Parameter @{ SiteServer = $SiteServer } -Credential $Credential)
         }
         $hashtableConnect = @{ SiteServer = $SiteServer; SiteCode = $SiteCode }
         if ($PSBoundParameters.ContainsKey('Credential')) {

@@ -200,8 +200,10 @@ function Invoke-RemoteControlStart {
 }
 
 function Invoke-RemoteConsoleOpen {
+    $target = if ($script:Inspection) { [string]$script:Inspection.ComputerName } else { '' }
+    $account = Get-DeviceInspectorActionAccount -Function 'Open-DeviceInspectorRemoteConsole' -ComputerName $target
     Invoke-DeviceAction -NoWinRm -Name 'Open PowerShell console' -Function 'Open-DeviceInspectorRemoteConsole' `
-        -Message 'The tool opens a PowerShell window on this computer with a remote session to the device, as your account. Commands in that window can change the device.'
+        -Message ('The tool opens a PowerShell window on this computer with a remote session to the device, with the account {0}. Commands in that window can change the device.' -f $account)
 }
 
 $btnRemoteRead.Add_Click({ Invoke-RemoteRead })
@@ -818,7 +820,7 @@ function Invoke-MessageList {
         Set-PageData -Key 'Messages' -Data @{ Items = $rows; Summary = $summary + $note }
         Show-MessageList
         Add-LogLine ('Status messages: {0}' -f $summary)
-    } -OnFail { Clear-MessageView -Message 'The status messages were not read. Check the SMS Provider and your rights on the site. The log file has the reason.' }
+    } -OnFail { Clear-MessageView -Message 'The status messages were not read. Check the SMS Provider and the rights of the account in use on the site. The log file has the reason.' }
 }
 
 function Get-MessageDetailText {

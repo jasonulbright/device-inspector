@@ -251,7 +251,7 @@ The device reads the item again and checks that it still holds the same content.
 
 ## The action log
 
-The action log is `DeviceInspector-actions.log` in the site folder (`%LOCALAPPDATA%\AppPackagerData\sites\<SITE>\tools\device-inspector`), or `Logs\DeviceInspector-actions.log` in the script folder when no site is chosen. See [Files and logs](../reference/files-and-logs.md). The tool appends to it and never deletes it. It keeps every run and every dry run of every session of the site. Each entry has one line with the UTC time, the action ID, the signed-in account (also when alternate credentials apply), the device, the action, the mode (`RUN` or `DRY RUN`), the outcome and a summary, then one indented line for each step. A line break in a field from the device becomes a space.
+The action log is `DeviceInspector-actions.log` in the site folder (`%LOCALAPPDATA%\AppPackagerData\sites\<SITE>\tools\device-inspector`), or `Logs\DeviceInspector-actions.log` in the script folder when no site is chosen. See [Files and logs](../reference/files-and-logs.md). The tool appends to it and never deletes it. It keeps every run and every dry run of every session of the site. Each entry has one line with the UTC time, the action ID, the account that performed the action (with [alternate credentials](window.md#use-alternate-credentials), usually the alternate account), the device, the action, the mode (`RUN` or `DRY RUN`), the outcome and a summary, then one indented line for each step. A line break in a field from the device becomes a space.
 
 The outcomes are:
 

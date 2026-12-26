@@ -37,7 +37,7 @@ function Get-DeviceInspectorOrgScriptWarning {
     [CmdletBinding()]
     [OutputType([string])]
     param ()
-    'Organization scripts run with your permissions on the target. Run only a script that you know.'
+    'Organization scripts run with the permissions of the account in use on the target. Run only a script that you know.'
 }
 
 function Get-DeviceInspectorOrgScriptRisk {

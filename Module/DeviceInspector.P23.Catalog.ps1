@@ -621,7 +621,8 @@ function Invoke-DeviceInspectorCatalogAction {
     $scriptBlockLog = {
         param([string]$Outcome, [string]$Summary)
         $objRecord = New-DeviceInspectorActionRecord -Action $strLogName -ComputerName $strLogTarget -DryRun $DryRun.IsPresent -Succeeded ($Outcome -eq 'OK') `
-            -Outcome $Outcome -ActionId $strRunId -Summary $Summary -Steps ([string[]]@($hashtableValue.Keys | Sort-Object | ForEach-Object { "Parameter: $_" }))
+            -Outcome $Outcome -ActionId $strRunId -Summary $Summary -Steps ([string[]]@($hashtableValue.Keys | Sort-Object | ForEach-Object { "Parameter: $_" })) `
+            -Account (Get-DeviceInspectorActionAccount -Function 'Invoke-DeviceInspectorCatalogAction' -ComputerName $ComputerName -Parameter @{ RunsOn = [string]$(if ($null -ne $objAction) { $objAction.RunsOn }) } -Credential $Credential)
         if ($LogPath) { $null = Write-DeviceInspectorActionLog -Path $LogPath -Result $objRecord }
         $objRecord
     }
