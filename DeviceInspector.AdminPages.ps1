@@ -350,7 +350,7 @@ function Invoke-SetupScriptRun {
     $text = [string]$txtSetupScript.Text
     if (-not $text.Trim()) { Add-LogLine 'Client setup: load the install script first.'; return }
     Invoke-DeviceAction -Name 'Run the Client Install Script' -Function 'Invoke-DeviceInspectorClientInstallScript' -Parameters @{ ScriptText = $text } `
-        -Message ('The tool runs the script of the box on the device with your account. The script has {0} lines.' -f @($text -split "`n").Count) -Context @{ AlwaysRefresh = $true; Part = 'Setup' }
+        -Message ('The tool runs the script of the box on the device with the account {0}. The script has {1} lines.' -f (Get-DeviceInspectorActionAccount), @($text -split "`n").Count) -Context @{ AlwaysRefresh = $true; Part = 'Setup' }
 }
 
 $cboMaintShow.Add_SelectionChanged({ Show-MaintPart })
@@ -1556,7 +1556,7 @@ function Invoke-UpdateInstall {
             return
         }
         foreach ($line in @($result.Detail)) { if ($line) { Write-ErrorLog ('Install Update: {0}' -f $line) } }
-        $record = New-DeviceInspectorActionRecord -Action 'Install update' -ComputerName ([Environment]::MachineName) -DryRun ([bool]$result.DryRun) -Succeeded ([bool]$result.Succeeded) -Summary ([string]$result.Summary) -Steps @() -Detail @($result.Detail | ForEach-Object { [string]$_ })
+        $record = New-DeviceInspectorActionRecord -Action 'Install update' -ComputerName ([Environment]::MachineName) -DryRun ([bool]$result.DryRun) -Succeeded ([bool]$result.Succeeded) -Summary ([string]$result.Summary) -Steps @() -Detail @($result.Detail | ForEach-Object { [string]$_ }) -Account (Get-DeviceInspectorActionAccount -Function 'Install-DeviceInspectorUpdate')
         Write-ActionResult -Result $record
         if ($result.Succeeded -and $result.MustClose -and -not $result.DryRun) { $window.Close() }
     }

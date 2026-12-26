@@ -43,7 +43,7 @@ A repair refuses to run during a task sequence, a client setup or an installatio
 3. To clear the client cache items that are not in use first, select **Clear Cache First**.
 4. Select **Install Client...**. The confirmation shows the command line of ccmsetup with the values that it uses. Select **Run**, **Dry Run** or **Cancel**.
 5. To remove the client, select **Remove Client...**. The confirmation says that the device is not managed until a client is installed again.
-6. To run your own install script, select **Load Install Script**, read the text in the box, then select **Run Install Script...**. The confirmation gives the number of lines. The script runs on the device with your account.
+6. To run your own install script, select **Load Install Script**, read the text in the box, then select **Run Install Script...**. The confirmation gives the number of lines. The script runs on the device with the account that the confirmation names.
 
 For an installation, the device downloads `ccmsetup.exe` from the management point over HTTPS first, and over HTTP only when HTTPS fails. When both fail, it uses the copy on the device. The file runs only when its signature is valid, the signer is Microsoft Corporation, and its name, product and version are those of the Configuration Manager setup.
 

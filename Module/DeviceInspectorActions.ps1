@@ -785,6 +785,10 @@ function New-DeviceInspectorActionRecord {
     # Optional. The raw technical reasons of a failure, for example the text of an exception.
     # The window does not show them. The action log file holds them.
     #
+    # .PARAMETER Account
+    # Optional. The account that performed the action, see Get-DeviceInspectorActionAccount.
+    # Without it, the alternate credential of the session applies, else the signed-in account.
+    #
     # .EXAMPLE
     # $objResult = New-DeviceInspectorActionRecord -Action 'Machine policy cycle' -ComputerName 'WS01' -DryRun $true -Succeeded $true -Summary 'Done.' -Steps @()
     #
@@ -833,7 +837,11 @@ function New-DeviceInspectorActionRecord {
 
         [Parameter(Mandatory = $false)]
         [AllowEmptyCollection()]
-        [string[]]$Detail = @()
+        [string[]]$Detail = @(),
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$Account = ''
     )
 
     process {
@@ -848,9 +856,9 @@ function New-DeviceInspectorActionRecord {
                 $strOutcome = 'OK'
             }
         }
-        $strAccount = [System.Environment]::UserName
-        if (-not [string]::IsNullOrEmpty([System.Environment]::UserDomainName)) {
-            $strAccount = '{0}\{1}' -f [System.Environment]::UserDomainName, [System.Environment]::UserName
+        $strAccount = $Account
+        if (-not $strAccount) {
+            $strAccount = Get-DeviceInspectorActionAccount
         }
         [pscustomobject]@{
             ActionId     = $ActionId
@@ -951,6 +959,7 @@ function Invoke-ActionOnDevice {
         if ($PSBoundParameters.ContainsKey('Credential')) {
             $hashtableInvoke['Credential'] = $Credential
         }
+        $strAccount = Get-DeviceInspectorActionAccount -Credential $Credential
         try {
             $objRaw = @(Invoke-ActionDeviceScript @hashtableInvoke) | Select-Object -Last 1
         } catch {
@@ -960,16 +969,16 @@ function Invoke-ActionOnDevice {
             if (-not $boolDryRun) {
                 $strSummary = '{0} The connection can fail after a step ran. Inspect the device to see its state.' -f $strSummary
             }
-            return New-DeviceInspectorActionRecord -Action $Action -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $false -Summary $strSummary -Steps @() -Detail ([string[]]$arrDetail)
+            return New-DeviceInspectorActionRecord -Action $Action -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $false -Summary $strSummary -Steps @() -Detail ([string[]]$arrDetail) -Account $strAccount
         }
         if ($null -eq $objRaw -or $null -eq $objRaw.PSObject.Properties['Succeeded']) {
-            return New-DeviceInspectorActionRecord -Action $Action -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $false -Summary 'The device returned no result.' -Steps @()
+            return New-DeviceInspectorActionRecord -Action $Action -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $false -Summary 'The device returned no result.' -Steps @() -Account $strAccount
         }
         $arrDetail = @()
         if ($null -ne $objRaw.PSObject.Properties['Detail']) {
             $arrDetail = @($objRaw.Detail | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
         }
-        New-DeviceInspectorActionRecord -Action $Action -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded ([bool]$objRaw.Succeeded) -Summary ([string]$objRaw.Summary) -Steps ([string[]]@($objRaw.Steps)) -Detail ([string[]]$arrDetail)
+        New-DeviceInspectorActionRecord -Action $Action -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded ([bool]$objRaw.Succeeded) -Summary ([string]$objRaw.Summary) -Steps ([string[]]@($objRaw.Steps)) -Detail ([string[]]$arrDetail) -Account $strAccount
     }
 }
 
@@ -1627,7 +1636,8 @@ function Invoke-DeviceInspectorCollectionChange {
         $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $scriptBlockEnd = {
             param([bool]$boolSucceeded, [string]$strSummary)
-            New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray())
+            New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) `
+                -Account (Get-DeviceInspectorActionAccount -Function 'Invoke-DeviceInspectorCollectionChange' -Parameter @{ SiteServer = $SiteServer } -Credential $Credential)
         }
         if ($CollectionId.StartsWith('SMS', [System.StringComparison]::OrdinalIgnoreCase)) {
             return (& $scriptBlockEnd $false ('{0} is a built-in collection. Built-in collections have no direct membership rules.' -f $CollectionId))
@@ -1973,7 +1983,8 @@ function Write-DeviceInspectorCloseLog {
                 continue
             }
             $strSummary = 'The window closed while this run was open. The tool stopped waiting for it. The run can stop before it is complete. The result is not known.'
-            $objRecord = New-DeviceInspectorActionRecord -Action ([string]$objRun.Action) -ComputerName ([string]$objRun.ComputerName) -DryRun ([bool]$objRun.DryRun) -Succeeded $false -Outcome 'CLOSED' -ActionId ([string]$objRun.ActionId) -Summary $strSummary -Steps @(('The run started at {0}.' -f [string]$objRun.StartedAt))
+            $objRecord = New-DeviceInspectorActionRecord -Action ([string]$objRun.Action) -ComputerName ([string]$objRun.ComputerName) -DryRun ([bool]$objRun.DryRun) -Succeeded $false -Outcome 'CLOSED' -ActionId ([string]$objRun.ActionId) -Summary $strSummary -Steps @(('The run started at {0}.' -f [string]$objRun.StartedAt)) `
+                -Account $(if ($objRun.PSObject.Properties['Account']) { [string]$objRun.Account })
             $null = Write-DeviceInspectorActionLog -Path $Path -Result $objRecord
             $intWritten++
         }
@@ -2378,7 +2389,12 @@ function New-DeviceInspectorActionRun {
         [bool]$DryRun,
 
         [Parameter(Mandatory = $false)]
-        [long]$ResourceId = 0
+        [long]$ResourceId = 0,
+
+        # The account that performs the run, for the close line and the failure line.
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$Account = ''
     )
 
     process {
@@ -2397,6 +2413,7 @@ function New-DeviceInspectorActionRun {
             Mode         = $strMode
             StartedAt    = $dateStart.ToString('HH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture)
             StartedAtUtc = $dateStart.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+            Account      = $Account
         }
     }
 }
@@ -2714,7 +2731,8 @@ function Resolve-DeviceInspectorRunResult {
             }
         }
         if (-not [string]::IsNullOrEmpty($strProblem)) {
-            return New-DeviceInspectorActionRecord -Action ([string]$Run.Action) -ComputerName ([string]$Run.ComputerName) -DryRun ([bool]$Run.DryRun) -Succeeded $false -ActionId ([string]$Run.ActionId) -Summary $strProblem -Steps @($Detail) -Detail ([string[]]$arrReason)
+            return New-DeviceInspectorActionRecord -Action ([string]$Run.Action) -ComputerName ([string]$Run.ComputerName) -DryRun ([bool]$Run.DryRun) -Succeeded $false -ActionId ([string]$Run.ActionId) -Summary $strProblem -Steps @($Detail) -Detail ([string[]]$arrReason) `
+                -Account $(if ($Run.PSObject.Properties['Account']) { [string]$Run.Account })
         }
         $objRecord = Add-DeviceInspectorActionId -Result ([pscustomobject]$arrResult[0]) -ActionId ([string]$Run.ActionId)
         if (@($objRecord.Steps).Count -eq 0 -and @($Detail).Count -gt 0) {

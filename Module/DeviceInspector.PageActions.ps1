@@ -116,7 +116,8 @@ function Invoke-DeviceInspectorPageCatalogAction {
         $arrDetail = @(@($objRun.Error, $objRun.AuditError) | Where-Object { $_ } | ForEach-Object { [string]$_ })
         $objRecord = New-DeviceInspectorActionRecord -Action ('Catalog action {0}' -f $objRun.Name) -ComputerName $ComputerName `
             -DryRun $DryRun.IsPresent -Succeeded ($objRun.Status -in 'Succeeded', 'Planned') -Summary ([string]$objRun.Summary) `
-            -Steps @() -Detail ([string[]]$arrDetail)
+            -Steps @() -Detail ([string[]]$arrDetail) `
+            -Account (Get-DeviceInspectorActionAccount -Function 'Invoke-DeviceInspectorPageCatalogAction' -ComputerName $ComputerName -Parameter @{ ActionId = $ActionId })
         $strOutput = (@($objRun.Output, $objRun.Error) | Where-Object { $_ }) -join [Environment]::NewLine
         $objRecord | Add-Member -NotePropertyName 'OutputText' -NotePropertyValue $strOutput -Force -PassThru
     }
@@ -137,6 +138,7 @@ function Invoke-DeviceInspectorPagePackInstall {
     )
     process {
         $hashtableRecord = @{ Action = 'Install action pack'; ComputerName = $ComputerName; DryRun = $DryRun.IsPresent; Steps = @() }
+        $hashtableRecord['Account'] = Get-DeviceInspectorActionAccount -Function 'Invoke-DeviceInspectorPagePackInstall'
         try {
             if ($DryRun) {
                 $objReport = Test-DeviceInspectorPack -Path $Source

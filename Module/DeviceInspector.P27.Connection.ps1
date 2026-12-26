@@ -166,7 +166,7 @@ function Get-DeviceInspectorConnectionProbe {
         }
         $hashtableFact = Invoke-ActionDeviceScript @hashtableRead
     } catch {
-        $strMessage = 'No WinRM connection to {0}. Check the name, the network, WinRM on the device and your rights.' -f $ComputerName
+        $strMessage = 'No WinRM connection to {0}. Check the name, the network, WinRM on the device and the rights of the account in use.' -f $ComputerName
         if ($_.Exception.Data.Contains('CredentialRefused')) {
             $strMessage = [string]$_.Exception.Message
         }

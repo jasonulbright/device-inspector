@@ -57,7 +57,7 @@ Use it to see what the site knows about a device: the messages of a deployment, 
 | Message | Cause | Fix |
 |---|---|---|
 | Status messages: inspect a device with an SMS Provider first. | The inspection has no site. | Set the SMS Provider in **Options** and inspect again. |
-| The status messages were not read. Check the SMS Provider and your rights on the site. | The site did not answer. The log file has the reason. | Check the SMS Provider and your role. |
+| The status messages were not read. Check the SMS Provider and the rights of the account in use on the site. | The site did not answer. The log file has the reason. | Check the SMS Provider and your role. |
 | Status messages: select 500 messages or fewer. | **Read Message Text** had more than 500 rows. | Select fewer rows. |
 
 ## Links

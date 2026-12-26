@@ -384,7 +384,7 @@ function Install-DeviceInspectorSoftwareUpdate {
         if ($PSBoundParameters.ContainsKey('Credential')) { $hashtableCommon['Credential'] = $Credential }
         $scriptBlockRefuse = {
             param([string]$strSummary, [string[]]$arrDetail)
-            New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $DryRun.IsPresent -Succeeded $false -Summary $strSummary -Steps @() -Detail $arrDetail
+            New-DeviceInspectorActionRecord -Action $strAction -ComputerName $ComputerName -DryRun $DryRun.IsPresent -Succeeded $false -Summary $strSummary -Steps @() -Detail $arrDetail -Account (Get-DeviceInspectorActionAccount -Credential $Credential)
         }
         if ($Scope -eq 'Selected' -and @($UpdateId).Count -eq 0) {
             return & $scriptBlockRefuse 'No update is selected. Nothing changed.' @()
@@ -652,6 +652,7 @@ function Open-DeviceInspectorRemoteConsole {
         $strFile = Join-Path -Path ([System.Environment]::SystemDirectory) -ChildPath 'WindowsPowerShell\v1.0\powershell.exe'
         $strArgument = '-NoExit -NoProfile -Command "{0}"' -f $strCommand
         $hashtableRecord = @{ Action = 'Open remote console'; ComputerName = $ComputerName; DryRun = $DryRun.IsPresent }
+        $hashtableRecord['Account'] = Get-DeviceInspectorActionAccount -Function 'Open-DeviceInspectorRemoteConsole' -ComputerName $ComputerName
         if ($DryRun) {
             return New-DeviceInspectorActionRecord @hashtableRecord -Succeeded $true -Summary 'Dry run: no window opened.' -Steps @(('Dry run: would start: powershell.exe {0}' -f $strArgument))
         }

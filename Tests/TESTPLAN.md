@@ -31,6 +31,7 @@ Window tests: `Window.Tests.ps1` and the other `*.Window.Tests.ps1` files open w
 | Text guards | `Lexicon.Guard.Tests.ps1`, `Tooltip.Guard.Tests.ps1`, `TitleCase.Data.Tests.ps1` | ConfigMgr wording and banned names, the tooltips, and the Title Case of the labels that the module hands to the window |
 | Other guards | `Loading.Guard.Tests.ps1`, `RemovedFeature.Guard.Tests.ps1` | A load can be cancelled, and a removed third-party software catalog stays out of every file path and file text (the changelog keeps its history) |
 | Alternate credentials | `Credential.Tests.ps1`, `Credential.Window.Tests.ps1` | The one credential in memory, one attempt after a refusal, no password outside memory, and the button in the window |
+| Acting account | `ActingAccount.Tests.ps1` | The account that the action log and the confirmations name, for each kind of action |
 | Site data | `Site.Isolation.Tests.ps1` | The data of each site stays in its own folder |
 | Shell part | `Shell.Part.Tests.ps1` | The functions of `DeviceInspector.Shell.ps1` cut from its syntax tree |
 | Page functions | `P*.Tests.ps1` | The module functions of each page or area, from WinRM and remote control to Defender, App-V 4.6, program update and the Intel AMT launchers, with mocks, stand-ins or fixtures |

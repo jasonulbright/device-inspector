@@ -1205,7 +1205,7 @@ Describe 'Module surface' {
                 'Set-DeviceInspectorConnectionOption', 'Get-DeviceInspectorConnectionProbe', 'Get-DeviceInspectorDossier', 'Connect-DeviceInspectorShare',
                 'Disconnect-DeviceInspectorShare', 'Open-DeviceInspectorProjectPage', 'Get-DeviceInspectorAbout', 'Get-DeviceInspectorPrerequisite',
                 'Get-DeviceInspectorConsoleFolder', 'Register-DeviceInspectorConsoleExtension', 'Unregister-DeviceInspectorConsoleExtension',
-                'Set-DeviceInspectorSessionCredential', 'Clear-DeviceInspectorSessionCredential', 'Get-DeviceInspectorSessionAccount'
+                'Set-DeviceInspectorSessionCredential', 'Clear-DeviceInspectorSessionCredential', 'Get-DeviceInspectorSessionAccount', 'Get-DeviceInspectorActionAccount'
             ) | Sort-Object)
     }
 

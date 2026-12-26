@@ -7,6 +7,11 @@ All notable changes to Device Inspector are documented in this file.
 ### Changed
 
 - Update the user guide, the README and the test plan to match the current window.
+- Name the account that performs the action in the confirmations, and name the account in use in the messages about rights.
+
+### Fixed
+
+- Record the alternate account, not the signed-in account, in the action log when alternate credentials perform the action.
 
 ## [2026.12.25.0036] - 2026-12-25
 

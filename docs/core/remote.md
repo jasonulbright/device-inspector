@@ -9,7 +9,7 @@ The Remote Access page shows whether WinRM and Remote Control work on the inspec
 - **Turn On WinRM...** turns on WinRM on a device that does not answer. The tool connects over DCOM, records the present state and runs `Enable-PSRemoting`. When WinRM does not turn on, the device puts the recorded state back.
 - **Restore Earlier State...** puts back the WinRM state that was recorded before the tool turned WinRM on.
 - **Start Remote Control...** starts the Remote Control viewer on this computer for the device.
-- **Open PowerShell Console...** opens a PowerShell window on this computer with a remote session to the device, with your account. With [alternate credentials](window.md#use-alternate-credentials), the window uses that account for the connection.
+- **Open PowerShell Console...** opens a PowerShell window on this computer with a remote session to the device, with the account that the confirmation names. With [alternate credentials](window.md#use-alternate-credentials), the window uses that account for the connection.
 
 ![The Remote Access page of CLIENT01](../images/remote-page.png)
 

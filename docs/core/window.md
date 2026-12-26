@@ -40,7 +40,7 @@ Special cases:
 - When the SMS Provider is this computer, the tool uses the signed-in account for the site. It uses the alternate account for the devices.
 - A tool that the window starts runs as the signed-in user. It uses the alternate account for network connections only, as `runas /netonly` does.
 - The Intel AMT tools get no alternate account. File Explorer also starts as the signed-in user. For **Open Folder...**, the tool first opens a share session to the device with the alternate account.
-- The action log names the signed-in account, also for an action that used the alternate credentials.
+- The action log and the confirmations name the account that performs the action. With alternate credentials, that is the alternate account. It is the signed-in account for a change of the site when the SMS Provider is this computer, for an update of the tool, for an action pack installation, for a local catalog action, for the report file or clipboard, for the Intel AMT tools, and for a tool or a folder of this computer.
 
 ### Pin a page to the home page
 
