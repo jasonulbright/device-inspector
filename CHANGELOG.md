@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- The log now tells you to restart the tool after you save a site code in a session that started with no site. Before, the footer showed the site and the log only said that no site is chosen.
+
 ## [2026.12.26.0037] - 2026-12-26
 
 ## Action log names the account that acted
