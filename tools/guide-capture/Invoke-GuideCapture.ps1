@@ -12,7 +12,8 @@
     One capture runs at a time on a lab computer. The script takes the lock file
     C:\guide\capture.lock (New-Item fails when the file exists) and waits while another
     capture holds it. The script touches the lock every 5 seconds while its capture runs, so a
-    live capture never looks stale. A lock older than 60 minutes is stale and the script removes it.
+    live capture never looks stale. The script never renames, removes or changes
+    the lock of another owner, whatever its age.
     The script works in its own run folder C:\guide\runs\device-inspector-<yyyyMMdd-HHmmss> and its own task
     GuideShots-device-inspector. It removes the lock and its run folder at the end. It never
     removes the folders C:\guide and C:\guide\runs.
@@ -131,11 +132,10 @@ $session = $null
 try {
     $session = New-PSSession -ComputerName $Target -Credential $LabCredential
     # The lock (D-16): C:\guide\capture.lock, text owner|pid|start. New-Item fails with an IOException when the file exists: busy.
-    # A lock is stale only when its last write is older than 30 minutes AND its owner pid runs neither on the lab computer nor on
-    # this computer. The lock of a live owner is never removed. A lock in a format this tool does not know blocks and is reported.
-    # A removed lock is reported with a warning. The holder refreshes the lock in its poll loop.
+    # The script never renames, removes or changes the lock of another owner, whatever its age. After the wait it stops; a person
+    # removes a lock that was left behind. The holder refreshes its own lock in its poll loop.
     $lockEnd = (Get-Date).AddMinutes($LockWaitMinutes)
-    $unknownReported = $false
+    $heldReported = $false
     while (-not $haveLock) {
         $got = Invoke-Command $session {
             param($path, $text)
@@ -146,23 +146,16 @@ try {
                 if (-not $item) { 'gone' }
                 else {
                     $held = ([string](Get-Content -LiteralPath $path -Raw -ErrorAction SilentlyContinue)).Trim()
-                    if ($held -notmatch '^[^|\s][^|]*\|\d+\|\d{4}-\d{2}-\d{2}T') { 'unknown: ' + $held }
-                    else { 'held: {0}|{1}|{2}' -f [int]((Get-Date) - $item.LastWriteTime).TotalMinutes, [bool](Get-Process -Id ([int]($held -split '\|')[1]) -ErrorAction SilentlyContinue), $held }
+                    'held: {0}|{1}' -f [int]((Get-Date) - $item.LastWriteTime).TotalMinutes, $held
                 }
             }
         } -ArgumentList $lockPath, $lockToken
         if ($got -eq 'taken') { $haveLock = $true; continue }
         if ($got -eq 'gone') { continue }
-        if ($got -like 'unknown:*') {
-            if (-not $unknownReported) { Write-Warning "The lab lock $lockPath has a format this tool does not know and blocks the capture ($got). Waiting; the lock is not removed."; $unknownReported = $true }
-        }
-        elseif ($got -like 'held:*') {
-            $age, $aliveLab, $heldText = $got.Substring(6) -split '\|', 3
-            $ownerPid = [int]($heldText -split '\|')[1]
-            if ([int]$age -gt 30 -and $aliveLab -ne 'True' -and -not (Get-Process -Id $ownerPid -ErrorAction SilentlyContinue)) {
-                $removed = Invoke-Command $session { param($path, $text) if (([string](Get-Content -LiteralPath $path -Raw -ErrorAction SilentlyContinue)).Trim() -eq $text) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; $true } else { $false } } -ArgumentList $lockPath, $heldText
-                if ($removed) { Write-Warning "The stale lab lock $lockPath was removed ($heldText; last write $age minutes ago; owner pid $ownerPid is not running)."; continue }
-            }
+        if ($got -like 'held:*' -and -not $heldReported) {
+            $age, $heldText = $got.Substring(6) -split '\|', 2
+            Write-Warning "The lab lock $lockPath is held by ""$heldText"" (last write $age minutes ago). Waiting; the lock is not changed."
+            $heldReported = $true
         }
         if ((Get-Date) -gt $lockEnd) { throw "Another capture holds $lockPath. The wait of $LockWaitMinutes minutes is over." }
         Start-Sleep -Seconds 15

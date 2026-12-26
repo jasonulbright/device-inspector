@@ -105,7 +105,7 @@ Describe 'Capture scripts' {
         $script:InvokeText | Should -Match '-ArgumentList \$root, \$LogonUser, \$captureJson, \$taskName, \$ownerNames'
     }
 
-    It 'takes the capture lock with New-Item and an IOException catch, and treats a lock as stale only after 30 minutes with no running owner' {
+    It 'takes the capture lock with New-Item and an IOException catch, and never removes the lock of another owner' {
         $newItem = @($script:InvokeAst.FindAll({
                     param($n)
                     $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'New-Item' -and
@@ -120,9 +120,9 @@ Describe 'Capture scripts' {
         $catch.Count | Should -Be 1
         $script:InvokeText | Should -Match "\`$lockPath = 'C:\\guide\\capture\.lock'"
         $script:InvokeText | Should -Match '-ArgumentList \$lockPath, \$lockToken'
-        $script:InvokeText | Should -Match '\[int\]\$age -gt 30 -and \$aliveLab -ne ''True'' -and -not \(Get-Process -Id \$ownerPid'
-        $script:InvokeText | Should -Match 'The stale lab lock .* was removed'
-        $script:InvokeText | Should -Match '''unknown: '' \+ \$held'
+        $script:InvokeText | Should -Not -Match 'The stale lab lock|\$age -gt'
+        $script:InvokeText | Should -Match 'Waiting; the lock is not changed\.'
+        ([regex]::Matches($script:InvokeText, 'Remove-Item -LiteralPath \$path')).Count | Should -Be 1
     }
 
     It 'works in its own folder and its own task, removes only its own files and the lock, and never removes C:\guide' {
