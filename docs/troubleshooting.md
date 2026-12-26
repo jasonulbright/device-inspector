@@ -37,7 +37,7 @@ None. Some fixes need rights on the site or on the device.
 | **OK** in **Options** opens a message box with the title **Device Inspector**, and the dialog stays open. | The SMS Provider or the site code has a wrong value. | Review the message. Correct the value. See [Options dialog](core/options.md). |
 | The status bar shows "Set an SMS Provider in Options, or clear Site Only." | **Site Only** is on and the SMS Provider is empty. | Set the SMS Provider in **Options**, or clear **Site Only** to inspect the device. |
 
-## Alternate credentials
+## Alternate Credentials
 
 | Message or symptom | Cause | Fix |
 |---|---|---|

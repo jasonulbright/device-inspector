@@ -18,7 +18,7 @@ Use it to check the protection state of one device, or to start a scan on it.
 
 ## Steps
 
-### Read the state
+### View the state
 
 1. Select **Endpoint Protection** in the sidebar.
 2. Select **Read Status**.

@@ -32,7 +32,7 @@ None.
 | Inspect: Site Only needs an SMS Provider. | Log. The status bar says "Set an SMS Provider in Options, or clear Site Only." | **Site Only** is on and the SMS Provider is empty. | Set the SMS Provider in **Options**, or clear **Site Only**. |
 | The inspection failed. Check the SMS Provider, the site code and your account rights in Options. The log file has the reason. | Dialog **Inspect**. The log says "Inspect failed. The log file has the reason." The status bar says "Inspect failed. The log file has the reason." | The inspection stopped on an error that no part caught. | Select **Open Log File**, find the line "Inspect failed:" in the file, and read the reason. |
 
-### Alternate credentials
+### Alternate Credentials
 
 | Message | Where | Cause | Fix |
 |---|---|---|---|
