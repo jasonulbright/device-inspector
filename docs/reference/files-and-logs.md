@@ -39,6 +39,13 @@ When the AppPackager Suite launcher chose a site, the tool keeps these files per
 
 The first start for a site after an update copies the old data into the site folder (the action log, the exports and the site settings) and keeps the old files. A later start does not copy again.
 
+### Update files
+
+| Path | Content | Written when |
+|---|---|---|
+| `%LOCALAPPDATA%\AppPackagerSuite\update-check.json` | The result of the suite update check. | A suite install checks for an update. |
+| `%LOCALAPPDATA%\AppPackagerSuite\update\<id>\` | The downloaded suite installer and `checksums.txt`. | **Install Update**. A later download deletes folders older than two days. |
+
 ### Open the log file
 
 Select **Open Log File** at the right of **Log Output**. The log file of this session opens in the program that Windows uses for `.log` files.

@@ -17,13 +17,13 @@ None.
 ## Rule
 
 - Data that comes from the device itself stays live. The tool reads it on the device over WinRM (CIM and the registry on the device).
-- Data that the site holds (hardware inventory and discovery data) comes from a ConfigurationManager cmdlet first. A read that no cmdlet returns uses `Invoke-CMWmiQuery` (a ConfigurationManager cmdlet that runs a WQL `SELECT` on the open site drive).
+- Data that the site holds (hardware inventory and discovery data) comes from the ConfigurationManager module. The device record comes from `Get-CMDevice`. Other reads use `Invoke-CMWmiQuery` (a ConfigurationManager cmdlet that runs a WQL `SELECT` on the open site drive): a read that no cmdlet returns, and a read for which the cmdlet returns more objects than the device needs.
 - The tool needs the Configuration Manager console on the computer that runs it. The ConfigurationManager module comes only with the console. The site code is required when an SMS Provider is set.
 - The cmdlets work only from a site drive. The tool opens a `CMSite` drive for the site code, checks the site with `Get-CMSite`, reads, and then removes the drive that it created.
 
 ## Site data
 
-Compared on 2026-11-06 on the lab site for the workstation and the server. "Old" is the CIM read of version 2026.11.06.0001 (`root\sms\site_<site code>`, `Get-CimInstance`). "New" is the cmdlet read.
+Compared on 2026-11-06 on the lab site for the workstation and the server. "Old" is the CIM read of version 2026.11.06.0001 (`root\sms\site_<site code>`, `Get-CimInstance`). "New" is the cmdlet read. The column "New source" shows the source that the tool uses now. For collection names, deployments and required updates, a later version replaced the cmdlet of the comparison with a query. The results in those three rows are those of the cmdlet read.
 
 | Field | New source | Old CIM class | Result | Notes |
 |---|---|---|---|---|
@@ -36,9 +36,9 @@ Compared on 2026-11-06 on the lab site for the workstation and the server. "Old"
 | Last Hardware Inventory | `Invoke-CMWmiQuery` on `SMS_G_System_WORKSTATION_STATUS` (`LastHardwareScan`), as the local clock time of the device. Fallback with no row: `Get-CMDevice` `LastHardwareScan`. | `SMS_G_System_WORKSTATION_STATUS.LastHardwareScan` | **Differs** | See below. |
 | Installed applications | `Invoke-CMWmiQuery` on `SMS_G_System_ADD_REMOVE_PROGRAMS` and `_64` | same classes | Match (18 rows on the workstation, 74 on the server) | No cmdlet returns the hardware inventory classes of one device. |
 | Collection memberships (IDs) | `Invoke-CMWmiQuery` on `SMS_FullCollectionMembership` | same class | Match (11 on the workstation, 5 on the server) | A cmdlet route exists: `Get-CMCollectionMember -ResourceId` for each device collection. It returned the same sets. It made one call for each of the 26 device collections and took about 4 s, against about 0.3 s for the one query. The tool keeps the query. |
-| Collection names | `Get-CMDeviceCollection` (one call, then a filter) | `SMS_Collection` | Match | |
-| Deployments of those collections | `Get-CMDeployment` (one call, then a filter) | `SMS_DeploymentSummary` | Rows match (13 on the workstation, 1 on the server). **Deadline text differs.** | See below. |
-| Required updates | `Invoke-CMWmiQuery` on `SMS_UpdateComplianceStatus` (all rows of the device, then status 2), details from `Get-CMSoftwareUpdate -Fast -IncludeUpgrade` (one call, then a filter) | `SMS_UpdateComplianceStatus`, `SMS_SoftwareUpdate` | Match (7 on the workstation, 4 on the server) | No cmdlet returns the update status of one device. Expired updates are left out. |
+| Collection names | `Invoke-CMWmiQuery` on `SMS_Collection`, for the collection IDs of the device (the lab compared `Get-CMDeviceCollection`) | `SMS_Collection` | Match | |
+| Deployments of those collections | `Invoke-CMWmiQuery` on `SMS_DeploymentSummary`, for the collection IDs of the device (the lab compared `Get-CMDeployment`) | `SMS_DeploymentSummary` | Rows match (13 on the workstation, 1 on the server). **Deadline text differs.** | See below. |
+| Required updates | `Invoke-CMWmiQuery` on `SMS_UpdateComplianceStatus` (all rows of the device, then status 2), details from `SMS_SoftwareUpdate`, 100 update IDs for each query (the lab compared `Get-CMSoftwareUpdate`) | `SMS_UpdateComplianceStatus`, `SMS_SoftwareUpdate` | Match (7 on the workstation, 4 on the server) | No cmdlet returns the update status of one device. Expired updates are left out. |
 
 ### Last hardware inventory differs
 
@@ -88,7 +88,7 @@ These stay on the device. `Invoke-Command` runs one script block on the device o
 
 ## Time
 
-Both devices, site data only, from the workstation to the server: 1.6 s with CIM (version 0001) and 6.5 s with the cmdlets (measured on 2026-11-06, including the first load of the module). One call for each collection or update took about ten times longer than one call for all, so the tool reads collections, deployments and updates in one call each and filters.
+Both devices, site data only, from the workstation to the server: 1.6 s with CIM (version 0001) and 6.5 s with the cmdlets (measured on 2026-11-06, including the first load of the module). These times are of the cmdlet read. The tool now names the collection IDs and the update IDs of the device in its queries, so the site returns only those objects.
 
 ## Links
 

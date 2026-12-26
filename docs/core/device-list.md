@@ -41,13 +41,13 @@ The panel reads the devices of the site with the SMS Provider and the site code 
 | **Search** | Reads the matching devices from the site. |
 | **Inspect Selected** | Inspects the selected device. On when a row is selected. |
 
-The search reads with `Get-CMDevice -Name <pattern> -Fast`, or with `Get-CMCollectionMember -CollectionId <ID>` (and `-Name <pattern>` when a pattern is given). Members of a collection that are not systems are left out. The site drive is closed after each search.
+The search reads with two WQL `SELECT` queries through `Invoke-CMWmiQuery`. Both read the members of one collection from the class `SMS_CM_RES_COLL_<collection ID>`, with a `LIKE` filter for the name pattern. A search with no collection ID reads the collection **All Systems** (`SMS00001`). One query counts the matches. The other returns the rows in name order. Members of a collection that are not systems are left out. The tool removes a site drive that it created after each search.
 
 ## Limits
 
 - The panel shows at most 500 devices. The summary line gives the total and asks you to narrow the pattern.
 - A search needs a name pattern, a collection ID, or both. A name pattern without a collection needs at least one letter or digit, so that a search does not read every device of the site.
-- The site returns all matching devices; the limit of 500 applies after the read.
+- The tool keeps the first 500 rows of the query and reads no more of them. The count query gives the total.
 
 ## Troubleshooting
 
@@ -60,5 +60,4 @@ The search reads with `Get-CMDevice -Name <pattern> -Fast`, or with `Get-CMColle
 
 ## Links
 
-- [Get-CMDevice](https://learn.microsoft.com/powershell/module/configurationmanager/get-cmdevice): Describes the device read and its name wildcards.
-- [Get-CMCollectionMember](https://learn.microsoft.com/powershell/module/configurationmanager/get-cmcollectionmember): Describes the member read of a collection.
+- [Invoke-CMWmiQuery](https://learn.microsoft.com/powershell/module/configurationmanager/invoke-cmwmiquery): Describes the cmdlet that runs the queries.

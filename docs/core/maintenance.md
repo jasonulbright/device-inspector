@@ -45,6 +45,8 @@ A repair refuses to run during a task sequence, a client setup or an installatio
 5. To remove the client, select **Remove Client...**. The confirmation says that the device is not managed until a client is installed again.
 6. To run your own install script, select **Load Install Script**, read the text in the box, then select **Run Install Script...**. The confirmation gives the number of lines. The script runs on the device with your account.
 
+For an installation, the device downloads `ccmsetup.exe` from the management point over HTTPS first, and over HTTP only when HTTPS fails. When both fail, it uses the copy on the device. The file runs only when its signature is valid, the signer is Microsoft Corporation, and its name, product and version are those of the Configuration Manager setup.
+
 ![The Client Setup part with the confirmation of Install Client](../images/maintenance-setup-confirm.png)
 
 ### Read and reset DCOM permissions

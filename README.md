@@ -15,8 +15,16 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 
 ## Features
 
-- One window, thirty views: Home, Device List, Device, Device Details, Applications, Deployments, User Applications, Execution History, Updates, Client Updates, Maintenance Windows, Collections, Baselines, Services, Processes, Health, Client Actions, Remote Access, Logs, Status Messages, WMI Browser, Cache, Problems, Maintenance, Device Lookup, Scripts, Action Catalog, Tools, Report, Event Monitoring.
+- One window with Home and 32 views in six groups:
+  - **Devices**: Device List, Device, Device Details, Collections, Device Lookup, Report.
+  - **Inventory**: Applications, Updates, Client Updates, Baselines, WMI Browser.
+  - **Software Distribution**: Deployments, User Applications, Execution History, Maintenance Windows, App-V 4.6.
+  - **Monitoring**: Services, Processes, Logs, Status Messages, Event Monitoring.
+  - **Client Agent**: Health, Problems, Client Actions, Cache, Maintenance, Endpoint Protection.
+  - **Tools**: Remote Access, Scripts, Action Catalog, Tools, Program Update.
+- **Alternate Credentials** uses one other account for the SMS Provider and for every device. The password stays in memory only. See [Alternate credentials](docs/core/window.md#use-alternate-credentials).
 - The pages for services, processes, baselines, deployments, client actions and client agent settings change the device only behind Enable Actions, after a confirmation that offers a dry run.
+- The pages for Endpoint Protection and App-V 4.6 use the same switch, confirmation and dry run for each change.
 - The pages for maintenance, device lookup, scripts, the action catalog and tools use the same confirmation and dry run for each change. A change of several devices shows the device count.
 - Shows the applications that the device lists in its uninstall registry keys now (64-bit and 32-bit). Each row has a type, MSI or EXE. A right-click uninstalls or repairs an entry from its key, behind Enable Actions.
 - Lists the updates that the site requires for the device and the updates pending in the client policy on the device.
@@ -38,7 +46,7 @@ The user guide is in [docs/index.md](docs/index.md). It has one page for each pa
 - WinRM access to the device. The account needs local administrator rights on the device, because the tool reads the device remotely.
 - For the site: a domain admin account that is also a local administrator of the SMS Provider computer. It needs no Configuration Manager security role (a new site has no roles). An account with fewer rights on the site is not tested. Do not rely on one.
 
-The window connects with the Windows account that runs it. It stores no password and has no credential field. The command-line script accepts `-Credential`.
+The window connects with the Windows account that runs it, or with the account that you enter with **Alternate Credentials**. It stores no password. The command-line script accepts `-Credential`.
 
 ## Quick Start
 
@@ -58,13 +66,13 @@ Clear the SMS Provider in **Options** to read only the device. Select **Site Onl
 Buttons, headers, menu items, check boxes, field labels, check names, group and row names, and window titles are in Title Case. Body text, messages and tooltips are in sentence case.
 
 - **Device** -- a summary line, then a table of properties: operating system, client health (service state, client version, assigned site code, management point, last Hardware Inventory Cycle and last Discovery Data Collection Cycle) and the discovery data and hardware inventory of the site (resource ID, client installed, client version, active, operating system, last logon user, last hardware inventory time).
-- **Applications** -- the device list and the site inventory list, merged by name. A filter box and a status filter narrow the rows.
+- **Applications** -- the uninstall registry keys of the device, one row for each key. A filter box and a type list (All, MSI, EXE) limit the rows.
 - **Updates** -- the update verdict, the updates that the site lists as required for the device (expired updates are left out; superseded updates are marked) and updates pending on the device with their evaluation state and deadline.
 - **Collections** -- the collection memberships, and the deployments that target those collections.
 - **Logs** -- the client logs of the device, read over WinRM, with the text of each error code.
 - **Cache** -- the content in the client cache of the device, with a delete of one item behind **Enable Actions**.
 - **Problems** -- the parts that failed.
-- **Device Details** -- hardware, client events, client agent settings, power settings and collection variables, one part at a time, with a change of some client agent settings behind **Enable Actions**.
+- **Device Details** -- hardware, client events, client agent settings, power settings, collection variables and discovery data, one part at a time, with a change of some client agent settings behind **Enable Actions**. **Group Policy Result...** saves the Group Policy report of the device as HTML.
 - **Deployments** -- application, package and task sequence deployments of the client and the installed software details, with install, uninstall, repair, cancel, run again, evaluation and policy changes behind **Enable Actions**.
 - **Baselines** -- compliance baselines and their configuration items, with an evaluation behind **Enable Actions**.
 - **Services** -- the Windows services of the device, with start, stop, restart and startup type behind **Enable Actions**.
@@ -82,9 +90,13 @@ Buttons, headers, menu items, check boxes, field labels, check names, group and 
 - **Device Lookup** -- find a device on the site, list collections and members, add or remove devices, mark a device for reimage and remove its record.
 - **Scripts** -- the script library, an editor with saved scripts, and a run on one device or on several devices. A script that needs a value gets it only where the page knows it: **Reinstall the client** takes the Client Reinstall values of **Options** (or the management point and site code that you typed in the Setup part of **Maintenance**; a run on a list of devices never uses the values read from the inspected device, and its confirmation shows the values and the device count). A script with another mandatory parameter is marked as not runnable from the page, and its tooltip says why.
 - **Action Catalog** -- the built-in actions and the actions of trusted action packs, with their parameters.
-- **Tools** -- remote and admin tools and the folders of the device.
+- **Tools** -- remote and admin tools, three Intel AMT tools and the folders of the device.
 - **Report** -- the workstation report, with an export and a copy.
 - **Event Monitoring** -- the client events of the device while you watch.
+- **Device List** -- the devices of the site by name or by collection.
+- **Endpoint Protection** -- the Microsoft Defender Antivirus state of the device, with a quick or full scan and real-time protection on or off behind **Enable Actions**.
+- **App-V 4.6** -- the App-V 4.6 applications and packages of the device, with load, unload, repair and delete behind **Enable Actions**.
+- **Program Update** -- a check for a newer version of Device Inspector, and the install of a newer suite release.
 
 ![Applications](docs/images/apps-panel.png)
 
@@ -98,7 +110,7 @@ The right-click menus of the Applications, Updates and Collections grids hold th
 
 ## Command line
 
-`start-deviceinspector.ps1 [device]` or `-ComputerName <device>` connects to the device at start. `/RegisterConsole` adds Device Inspector to the device menus of the Configuration Manager console (run as administrator), `/UnRegisterConsole` removes it, and `/?` shows the list. See [docs/core/window.md](docs/core/window.md).
+`start-deviceinspector.ps1 [device]` or `-ComputerName <device>` connects to the device at start. `/RegisterConsole` adds Device Inspector to the device menus of the Configuration Manager console (run as administrator), and `/UnRegisterConsole` removes it. `-debug` connects to `127.0.0.1`. `--no-elevate` is accepted and has no effect. `/?` or `-h` shows the list. See [Start arguments](docs/core/window.md#start-arguments).
 
 The window wraps the same module as the script `Invoke-DeviceInspector.ps1`. The script prints the text report and writes JSON with `-JsonPath`:
 
@@ -120,7 +132,7 @@ The window wraps the same module as the script `Invoke-DeviceInspector.ps1`. The
 
 | File | Purpose |
 |------|---------|
-| `DeviceInspector.prefs.json` | Theme, Site Only. With no site chosen, also the site code, the SMS Provider and the last device name |
+| `DeviceInspector.prefs.json` | Theme, Site Only and the other settings. With no site chosen, also the site code, the SMS Provider and the last device name |
 | `DeviceInspector.windowstate.json` | Window size, position and last-used panel |
 | `Logs\DeviceInspector-*.log` | Per-session tool log |
 | `Logs\DeviceInspector-startup-*.txt`, `Logs\DeviceInspector-crash-*.txt` | Start transcript; details of an unhandled error |
@@ -134,15 +146,17 @@ The AppPackager Suite launcher chooses the site. The tool keeps the site data pe
 .\Invoke-Checks.ps1
 ```
 
-The script runs PSScriptAnalyzer with the shared settings, then the Pester tests. The tests need no lab. CI runs the tests under Windows PowerShell 5.1 and PowerShell 7. The window tests (Tests/Window.Tests.ps1) open windows off screen and run only when SUITE_ALLOW_WINDOW_TESTS is 1. CI sets it.
+The script runs PSScriptAnalyzer with the shared settings, then the Pester tests. The tests need no lab. CI runs the tests under Windows PowerShell 5.1 and PowerShell 7. The window tests (`Tests/Window.Tests.ps1` and the other `*.Window.Tests.ps1` files) open windows off screen and run only when SUITE_ALLOW_WINDOW_TESTS is 1. CI sets it.
 
 ## Project Structure
 
 ```
 device-inspector/
 +- start-deviceinspector.ps1         # WPF shell
++- DeviceInspector.Shell.ps1         # Connection row, alternate credentials, Options and setup
 +- DeviceInspector.Pages.ps1         # Pages for services, health, client actions, processes, baselines, details, deployments
 +- DeviceInspector.ToolPages.ps1     # Pages for remote access, user applications, history, client updates, maintenance windows, messages, WMI
++- DeviceInspector.AdminPages.ps1    # Pages for maintenance, lookup, scripts, catalog, tools, report, events, Endpoint Protection, App-V, update
 +- MainWindow.xaml                   # Main window layout
 +- Invoke-DeviceInspector.ps1        # Command line entry point
 +- Invoke-Checks.ps1                 # Linter and tests

@@ -37,12 +37,18 @@ None. Some fixes need rights on the site or on the device.
 | **OK** in **Options** opens a message box with the title **Device Inspector**, and the dialog stays open. | The SMS Provider or the site code has a wrong value. | Review the message. Correct the value. See [Options dialog](core/options.md). |
 | The status bar shows "Set an SMS Provider in Options, or clear Site Only." | **Site Only** is on and the SMS Provider is empty. | Set the SMS Provider in **Options**, or clear **Site Only** to inspect the device. |
 
+## Alternate Credentials
+
+| Message or symptom | Cause | Fix |
+|---|---|---|
+| Windows refused the account `<account>` on `<computer>`. ... | The user name or the password is wrong, or the account has no right there. | Check the account, then select **Alternate Credentials** and enter it again. See [Alternate credentials](core/window.md#use-alternate-credentials). |
+
 ## Problems panel
 
 | Message or symptom | Cause | Fix |
 |---|---|---|
 | Device: Connecting to remote server `<name>` failed ... the server name cannot be resolved. | The device name is wrong, or the name does not resolve. | Check the name and the DNS. |
-| Device: ... Access is denied. | The account has no remote management right on the device. | Run the tool as an account with the right. |
+| Device: ... Access is denied. | The account has no remote management right on the device. | Run the tool as an account with the right, or select **Alternate Credentials**. |
 | Device: ... WinRM cannot process the request. | The device is off, or WinRM is not on. | Start the device. Check the WinRM service and the firewall. |
 | Site: no device named `<name>` exists in site `<code>`. | The site has no device with that name. | Check the name. The device must be in the site. |
 | Device: Client health: the CcmExec service does not exist. | The device has no ConfigMgr client. | Install the client, or inspect another device. |

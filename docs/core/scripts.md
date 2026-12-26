@@ -89,6 +89,7 @@ The trust settings of [Options](options.md) apply too.
 - A run on more than one device needs a signed script. Only a shipped script is free of this rule.
 - The action log holds the name, the hash and the status of each device. It holds no script text, no value and no output.
 - A run takes at most 50 devices. The list box takes at most 200 names.
+- The page refuses a script file larger than 4 MB.
 - The output of a device is cut at 1 MB. Text that looks like a secret is replaced with `***`.
 
 ## Troubleshooting

@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Update the user guide, the README and the test plan to match the current window.
+
 ## [2026.12.25.0036] - 2026-12-25
 
 ## 2 tool areas gain fixture tests

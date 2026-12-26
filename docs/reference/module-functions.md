@@ -38,20 +38,13 @@ A call from PowerShell has no **Enable Actions** switch and no confirmation dial
 
 The scripts in `PackTools` write (`New-DeviceInspectorPackContent.ps1`), check (`Test-DeviceInspectorPackContent.ps1`) and install (`Install-DeviceInspectorPackContent.ps1`) an action pack.
 
-### Defender and update of the tool
-
-| Functions | What they do |
-|---|---|
-| `Get-DeviceInspectorDefenderStatus`, `Start-DeviceInspectorDefenderScan`, `Set-DeviceInspectorDefenderRealTimeProtection` | Read the Microsoft Defender Antivirus state, start a scan, and turn real-time protection on or off. Off needs `-AcknowledgeProtectionOff`. |
-| `Get-DeviceInspectorUpdateState`, `Install-DeviceInspectorUpdate` | Check for a newer version, and install a newer suite release with its signed installer. |
-
 ### Connection
 
 The window uses the other start, settings, connection and console functions. See [The window](../core/window.md).
 
 | Functions | What they do |
 |---|---|
-| `Get-DeviceInspectorDossier`, `Connect-DeviceInspectorShare` | Collect a summary of a device, and open a share session with a given credential. |
+| `Get-DeviceInspectorDossier`, `Connect-DeviceInspectorShare` | Collect a summary of a device, and open a share session with a given credential. With alternate credentials, **Open Folder...** of the Tools page opens such a session itself. |
 
 ## Options and settings of this page
 

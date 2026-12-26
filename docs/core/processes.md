@@ -38,7 +38,7 @@ Use it to find a process that blocks an installation, or to start a program on t
 2. Enter the command line in the box below the list, then select **Start Process...**.
 3. Select **Dry Run** or **Run**.
 
-The process runs as your account. No user at the device sees a window of it.
+The process runs as the account of the connection: your account, or the [alternate credentials](window.md#use-alternate-credentials). No user at the device sees a window of it.
 
 The right-click menu also has **Copy Command Line**, **Copy Executable Path** and **Copy Row as JSON**.
 
