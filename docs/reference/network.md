@@ -32,7 +32,7 @@ None.
 
 The tool sends no user data and no telemetry. To stop the check at the start of a copy that is not in a suite install, clear **Check for Update at Start** in [Options](../core/options.md).
 
-Some functions that have no page in the window make other calls when you call them from PowerShell. For example, `Get-DeviceInspectorUpdateState` connects to `api.github.com`, and `Get-DeviceInspectorPolicyBody` connects to the management point. The Remote Access page reads the WinRM state of a device over DCOM. See [Module functions](module-functions.md).
+Some functions that have no page in the window make other calls when you call them from PowerShell. For example, `Get-DeviceInspectorPolicyBody` connects to the management point. The Remote Access page reads the WinRM state of a device over DCOM. See [Module functions](module-functions.md).
 
 ## Steps
 
