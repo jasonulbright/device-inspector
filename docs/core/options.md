@@ -1,10 +1,10 @@
 # Options dialog
 
-The Options dialog sets the connection, the theme, the script trust and the client reinstall values, and shows the version and the requirements of the tool.
+The Options dialog sets the connection, the theme, the script trust, the client reinstall values and the update check, and shows the version and the requirements of the tool.
 
 ## What it does
 
-The dialog has five sections. **Connection** holds the SMS Provider, the site code, **Clear Site**, **Show Ping Button** and **Run Setup**. **Appearance** holds **Theme** (System, Dark, Light). **Scripts** holds **Allow Unsigned Scripts**, **Trust Any Signer** and the **Signer Thumbprint**. **Client Reinstall** holds the ccmsetup switches and client.msi properties of a client installation. **About** shows the version, the build date, the license, the components, the requirements and links to the project pages.
+The dialog has six sections. **Connection** holds the SMS Provider, the site code, **Clear Site**, **Show Ping Button** and **Run Setup**. **Appearance** holds **Theme** (System, Dark, Light). **Scripts** holds **Allow Unsigned Scripts**, **Trust Any Signer** and the **Signer Thumbprint**. **Client Reinstall** holds the ccmsetup switches and client.msi properties of a client installation. **Updates** holds the automatic update check. **About** shows the version, the build date, the license, the components, the requirements and links to the project pages.
 
 ## When to use it
 
@@ -87,6 +87,17 @@ An empty box or a clear check box keeps what the device already uses. The comman
 
 The functions `Invoke-DeviceInspectorClientInstall` and `Get-DeviceInspectorClientInstallCommand` and the shipped script **Reinstall the client** take these values. See [Module functions](../reference/module-functions.md).
 
+### Set the update check
+
+These settings apply to a copy that is not part of a suite install. A suite install checks for updates through the suite.
+
+1. Select **Updates**.
+2. Select **Check for Update at Start**, or clear it.
+3. In **Check Interval in Hours**, enter a whole number from 1 to 720.
+4. Select **OK**.
+
+**Last Check** shows the local time of the last check, or "No check yet.". The check sends no device data. See [Program Update](program-update.md).
+
 ### View the version
 
 1. Select **About**.
@@ -104,12 +115,14 @@ The functions `Invoke-DeviceInspectorClientInstall` and `Get-DeviceInspectorClie
 |---|---|---|
 | **SMS Provider (FQDN)** | Empty, or the value that the suite launcher hands over | The SMS Provider computer. The footer and the read-only SMS Provider box on the Inspect bar show this value, for example `Site MCM`, a middle dot, and `cm01.contoso.com`. |
 | **Site Code** | Empty, or the value that the suite launcher hands over | A three-character site code. Required with an SMS Provider. The tool no longer asks the provider for it. Read-only when the launcher chose a site. |
+| **Check for Update at Start** | On | A copy outside a suite install looks for a newer release at start, when the interval passed. |
+| **Check Interval in Hours** | 24 | The hours between two checks at start, 1 to 720. |
 
-The text under the boxes says that the tool connects with the Windows account that runs it and stores no password, that the tool needs the Configuration Manager console on this computer, that the account needs local administrator rights on the device (WinRM), and that a domain admin account that is a local administrator of the SMS Provider computer needs no Configuration Manager role, that an account with fewer rights on the site is not tested, and that the tool only reads. The rights statement was tested on the lab only. For another account, check the Configuration Manager roles and scopes in your site. An account with other rights is not tested.
+The text under the boxes says that the tool connects with the Windows account that runs it, that you can enter alternate credentials with **Alternate Credentials** in the window, that the tool holds them in memory only and stores no password, that the tool needs the Configuration Manager console on this computer, that the account needs local administrator rights on the device (WinRM), and that a domain admin account that is a local administrator of the SMS Provider computer needs no Configuration Manager role, that an account with fewer rights on the site is not tested, and that only actions make changes. The rights statement was tested on the lab only. For another account, check the Configuration Manager roles and scopes in your site. An account with other rights is not tested.
 
 ## Limits
 
-- The dialog has no credential field. To use another account, start the tool as that account.
+- The dialog has no credential field. To use another account, select **Alternate Credentials** in the window. See [Alternate credentials](window.md#use-alternate-credentials).
 - A site code needs an SMS Provider. See [Inspect bar](inspect.md).
 
 ## Troubleshooting
@@ -119,6 +132,7 @@ Each message opens in a message box with the title **Device Inspector**.
 | Message | Cause | Fix |
 |---|---|---|
 | The site code is three letters or digits. | The site code has another form. | Enter three letters or digits. |
+| Check Interval in Hours: enter a whole number from 1 to 720. | The interval has another form. | Enter a whole number from 1 to 720. |
 | An SMS Provider needs a site code. Enter it in Options. | The SMS Provider is set and the site code is empty. | Enter the site code. |
 | A site code needs an SMS Provider. | The site code is set and the SMS Provider is empty. | Enter the SMS Provider, or clear the site code. |
 | Enter the SMS Provider as a computer name or an FQDN. | The SMS Provider holds another character. | Enter a computer name or an FQDN. |

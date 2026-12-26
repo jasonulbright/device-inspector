@@ -8,11 +8,11 @@ Device Inspector shows the operating system, client health, discovery data, hard
 
 ## Core
 
-- [Window, connection and home page](core/window.md): Connect, recent devices, port and SSL, the home page, page search, first setup.
+- [Window, connection and home page](core/window.md): Connect, Alternate Credentials, recent devices, port and SSL, the home page, page search, first setup, start arguments.
 - [Inspect bar](core/inspect.md): the device name, the SMS Provider, Site Only, Inspect and the checks before a run.
 - [Device List](core/device-list.md): find devices of the site by name or collection, and inspect one.
 - [Device panel](core/device.md): the operating system, the client health, the discovery data and the hardware inventory.
-- [Device Details page](core/device-details.md): hardware, client events, client agent settings, power settings and collection variables.
+- [Device Details page](core/device-details.md): hardware, client events, client agent settings, power settings, collection variables, discovery data and the Group Policy result.
 - [Applications panel](core/applications.md): the uninstall keys of the device, live, with a filter and Uninstall and Repair.
 - [Deployments page](core/deployments.md): application, package and task sequence deployments of the client, and installed software details.
 - [Updates panel](core/updates.md): the updates that the site requires and the updates pending on the device.
@@ -39,9 +39,12 @@ Device Inspector shows the operating system, client health, discovery data, hard
 - [Logs panel](core/logs.md): the client logs of the device, read over WinRM, with the text of each error code.
 - [Cache panel](core/cache.md): the content in the client cache of the device, and the delete of one item.
 - [Problems panel](core/problems.md): the parts that failed, and what a failed part leaves.
+- [Endpoint Protection page](core/endpoint-protection.md): the Microsoft Defender Antivirus state, scans and real-time protection.
+- [App-V 4.6 page](core/app-v.md): the App-V 4.6 applications and packages of the device.
+- [Program Update page](core/program-update.md): check for a newer version and install it.
 - [Export](core/export.md): Export JSON and Export HTML.
 - [Actions](core/actions.md): Enable Actions, the confirmation, the dry run, the action log, and each action.
-- [Options dialog](core/options.md): the SMS Provider, the site code, the theme, the script trust and About.
+- [Options dialog](core/options.md): the SMS Provider, the site code, the theme, the script trust, the client reinstall values, the update check and About.
 - [Command line](core/command-line.md): `Invoke-DeviceInspector.ps1`, its parameters and its output.
 
 ## Reference

@@ -15,8 +15,7 @@ This page lists the Microsoft Learn pages for each feature of Device Inspector. 
 
 ### [Device List](core/device-list.md)
 
-- [Get-CMDevice](https://learn.microsoft.com/powershell/module/configurationmanager/get-cmdevice): Describes the device read and its name wildcards.
-- [Get-CMCollectionMember](https://learn.microsoft.com/powershell/module/configurationmanager/get-cmcollectionmember): Describes the member read of a collection.
+- [Invoke-CMWmiQuery](https://learn.microsoft.com/powershell/module/configurationmanager/invoke-cmwmiquery): Describes the cmdlet that runs the queries. Checked on 2026-12-26.
 
 ### [Device panel](core/device.md)
 
@@ -82,6 +81,14 @@ These links were checked on 2026-12-16.
 - [About client settings](https://learn.microsoft.com/intune/configmgr/core/clients/deploy/about-client-settings)
 - [CCM_Application client WMI class](https://learn.microsoft.com/intune/configmgr/develop/reference/core/clients/sdk/ccm_application-client-wmi-class)
 - [ExecutePrograms method in class CCM_ProgramsManager](https://learn.microsoft.com/intune/configmgr/develop/reference/core/clients/sdk/executeprograms-method-in-class-ccm_programsmanager)
+
+### Endpoint Protection, App-V 4.6 and Program Update
+
+These links were checked on 2026-12-26.
+
+- [Set-MpPreference](https://learn.microsoft.com/powershell/module/defender/set-mppreference): Describes the setting of real-time protection.
+- [Tamper protection overview](https://learn.microsoft.com/defender-endpoint/tamper-protection-overview): Describes the settings that tamper protection keeps.
+- [Deploy App-V virtual applications with Configuration Manager](https://learn.microsoft.com/intune/configmgr/apps/get-started/deploying-app-v-virtual-applications): Lists the App-V versions that Configuration Manager supports.
 
 ## Reference
 

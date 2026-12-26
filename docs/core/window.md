@@ -1,14 +1,14 @@
 # Window, connection and home page
 
-This page covers the parts of the window that do not belong to one device panel: the connection row, the home page, the page search, the first setup and the start arguments.
+This page covers the parts of the window that do not belong to one device panel: the connection row, the alternate credentials, the home page, the page search, the first setup and the start arguments.
 
 ## What it does
 
-The connection row tests the WinRM connection to a device and then inspects it. The home page holds the pages that you pinned. The page search opens a page by a part of its title. The tool uses the Windows account that runs it. No part of the window takes an account or a password.
+The connection row tests the WinRM connection to a device and then inspects it. The home page holds the pages that you pinned. The page search opens a page by a part of its title. The tool uses the Windows account that runs it, or the account that you enter with **Alternate Credentials**. The window has no password box of its own.
 
 ## When to use it
 
-Use it to change to another device, to set the WinRM port or SSL, or to search for a page.
+Use it to change to another device, to use another account, to set the WinRM port or SSL, or to search for a page.
 
 ## Requirements
 
@@ -23,6 +23,24 @@ WinRM access to the device for **Connect**.
 3. Select **Connect**. The line below the row shows the authentication, the operating system, the client, the site and the pending restart. Then the tool inspects the device.
 
 The window title names the device. A new connection clears the data of the device before it from each panel, and drops a late result of that device. **Disconnect** stops a running read and clears the panels. A device action that runs is not stopped. **Ping** shows only when **Show Ping Button** is on in **Options**.
+
+### Use alternate credentials
+
+1. Select **Alternate Credentials** in the connection row, or select the account text in the footer.
+2. In the Windows credential dialog, enter the account and the password.
+
+The tool uses this one account for the SMS Provider and for every device. The password stays in memory only. The tool does not save it, show it or write it to a log. The account is gone when you close the window.
+
+The footer shows the account in use, for example `Account: CONTOSO\admin1 (Signed In)`. The text in parentheses is **Signed In**, **Alternate** or **Refused**. **Clear Alternate Credentials** shows next to it while alternate credentials apply. It removes them, closes the share sessions that they opened, and returns to the signed-in account. You cannot change or clear the credentials while a read or an action runs.
+
+When Windows refuses the account on a computer, the tool makes no other attempt with it there until you set the credentials again. This prevents an account lockout. The log names the computer.
+
+Special cases:
+
+- When the SMS Provider is this computer, the tool uses the signed-in account for the site. It uses the alternate account for the devices.
+- A tool that the window starts runs as the signed-in user. It uses the alternate account for network connections only, as `runas /netonly` does.
+- The Intel AMT tools get no alternate account. File Explorer also starts as the signed-in user. For **Open Folder...**, the tool first opens a share session to the device with the alternate account.
+- The action log names the signed-in account, also for an action that used the alternate credentials.
 
 ### Pin a page to the home page
 
@@ -59,6 +77,21 @@ The setup opens at the first start when no SMS Provider is set. It has the steps
 
 ![The Review step of the setup](../images/setup-review.png)
 
+### Start arguments
+
+Give the arguments after the script name, for example `powershell -ExecutionPolicy Bypass -File start-deviceinspector.ps1 WS01`.
+
+| Argument | Effect |
+|---|---|
+| `<device>` or `-ComputerName <device>` | Connects to the device at start. |
+| `/RegisterConsole` or `-RegisterConsole` | Adds Device Inspector to the device menus of the Configuration Manager console, then closes. Run as administrator. |
+| `/UnRegisterConsole` or `-UnRegisterConsole` | Removes that menu entry, then closes. |
+| `-debug` | Connects to `127.0.0.1`. |
+| `--no-elevate` | Accepted. It has no effect. |
+| `/?`, `-?`, `-h` or `--help` | Shows the list of arguments, then closes. |
+
+A device name holds letters, digits, dots, hyphens and underscores. An argument that is not known gives a warning with its position, and the tool does not connect. The warning does not repeat the text of the argument. No argument takes an account or a password.
+
 ## Labels
 
 Buttons, headers, menu items, check boxes, field labels, group and row names, and window titles are in Title Case, for example **Client Logs** in the folder list and **Operating System (Device)** on the **Device** panel. Body text, messages and tooltips are in sentence case. A name that you create, such as a saved script or a folder that you add, keeps the spelling that you wrote. The settings keys and the page names that the settings save do not change, and a folder name of an older version still opens the folder.
@@ -72,6 +105,9 @@ Buttons, headers, menu items, check boxes, field labels, group and row names, an
 
 | Message | Cause | Fix |
 |---|---|---|
+| Windows refused the account `<account>` on `<computer>`. ... | The user name or the password is wrong, or the account has no right there. | Check the account, then select **Alternate Credentials** and enter it again. |
+| Alternate credentials: wait until the running work and the running actions end, then change the credentials. | A read or an action runs. | Wait until it ends. |
+| Argument `<n>` is not known. Use /? for the list. | A start argument has a wrong form. | Correct the argument. |
 | The settings file cannot be read. The default settings apply until you save a setting. | `DeviceInspector.prefs.json` is not valid JSON. | Correct the file, or delete it. |
 
 ## Links

@@ -1,6 +1,6 @@
 # Device Details page
 
-The Device Details page shows hardware, client events, client agent settings, power settings and collection variables of the inspected device, one part at a time.
+The Device Details page shows hardware, client events, client agent settings, power settings, collection variables and discovery data of the inspected device, one part at a time. It also saves the Group Policy result of the device.
 
 ## What it does
 
@@ -13,6 +13,7 @@ Select a part in the box, then select **Read Details**.
 | **Client Agent Settings** | Assigned site code, automatic site assignment, ports, DNS suffix, management points, server locator point, client ID and the client folders. |
 | **Power Settings** | The settings of the active power plan, on power and on battery. |
 | **Collection Variables** | The collection variables of the device. When the inspection read the site, the tool also reads the values there. It shows no value of a hidden variable, or of a variable whose name looks like a secret. |
+| **Discovery Data** | The values of the resource record of the device on the site. This part reads the site with `Get-CMDevice`, so it needs an inspection with an SMS Provider. |
 
 ![The Device Details page of CLIENT01](../images/device-details-page.png)
 
@@ -32,6 +33,15 @@ Use it to check one part of a device without a remote desktop session.
 1. Inspect the device.
 2. Select **Device Details** in the sidebar.
 3. Select the part, then select **Read Details**.
+
+### Save the Group Policy result
+
+1. Inspect the device. Select **Device Details** in the sidebar.
+2. Select **Group Policy Result...**.
+3. In the **Group Policy Result** dialog, enter a user as `DOMAIN\name`, or leave the box empty for the computer part only.
+4. In the Save As dialog, select the folder and the file name.
+
+The tool runs `gpresult.exe` on the device over WinRM, reads the HTML report and removes the temporary file on the device. It refreshes and changes no policy. A user part exists only for a user who has signed in on the device.
 
 ### Change a client agent setting
 
@@ -62,6 +72,9 @@ None.
 | Message | Cause | Fix |
 |---|---|---|
 | The details were not read. Check that the device is on and that WinRM is on. The log file has the reason. | The device did not answer. | Check the name, the network and WinRM. |
+| Device details: the discovery data needs an inspection with an SMS Provider. | The inspection read no site. | Set the SMS Provider in **Options**, then inspect again. |
+| Group Policy result: check that the device is on and that WinRM is on. | The read failed. | Check the name, the network and WinRM. |
+| The device made no Group Policy report. The log file has the reason. | `gpresult.exe` gave no report. | Review the log file. For a user report, the user must have signed in on the device. |
 
 ## Links
 

@@ -28,6 +28,8 @@ Write access for your account to the folder of the script.
 | Ping button | **Options** | `ShowPingButton` | `false` | **OK** in Options | `DeviceInspector.prefs.json` |
 | Script trust | **Options** | `AllowUnsignedScripts`, `TrustAnyScriptSigner`, `ScriptSignerThumbprint` | `false`, `false`, empty | **OK** in Options | `DeviceInspector.prefs.json` |
 | Client reinstall | **Options** | `ReinstallUsePkiCert`, `ReinstallNoCrlCheck`, `ReinstallManagementPoint`, `ReinstallSource`, `ReinstallSiteCode`, `ReinstallArgument` | `false`, `false`, empty, empty, empty, empty | **OK** in Options | `DeviceInspector.prefs.json` |
+| Update check at start | **Options**, **Updates** | `UpdateCheckEnabled`, `UpdateCheckIntervalHours` | `true`, `24` | **OK** in Options | `DeviceInspector.prefs.json` |
+| Last update check | Shown as **Last Check** | `UpdateLastCheckUtc` | Empty | After a check at start that got an answer | `DeviceInspector.prefs.json` |
 | Setup done | First setup | `SetupComplete` | `false` | **Skip**, **Finish** | `DeviceInspector.prefs.json` |
 | SMS Provider | **Options** | `SMSProvider` | Empty, or `SUITE_CM_PROVIDER` | **OK** in Options | The site, or `DeviceInspector.prefs.json` with no site |
 | Site code | **Options** (read-only when the launcher chose a site) | `SiteCode` | Empty, or `SUITE_CM_SITECODE`. Required when an SMS Provider is set. | **OK** in Options | The site, or `DeviceInspector.prefs.json` with no site |
@@ -53,6 +55,8 @@ Write access for your account to the folder of the script.
 
 With no site chosen, a value that is saved in `DeviceInspector.prefs.json` and is not empty wins over the variable, and an empty saved value is filled from the variable. With a site chosen, the site decides and the tool ignores the two variables.
 
+The alternate credentials are not a setting. The tool holds them in memory only.
+
 ## Steps
 
 ### Reset the tool
@@ -69,7 +73,7 @@ The tool does not save the filter boxes of the Applications, Baselines, Processe
 
 | Message | Cause | Fix |
 |---|---|---|
-| The window opens on the wrong panel or in the wrong place. | `DeviceInspector.windowstate.json` holds an old state. | Delete the file. |
+| The window opens in the wrong place or at the wrong size. | `DeviceInspector.windowstate.json` holds an old state. | Delete the file. |
 
 ## Links
 

@@ -20,34 +20,34 @@ None.
 |---|---|---|
 | Site | `Get-CMSite` | No data. The tool runs it once, when it opens the site drive, to check that the site answers. |
 | Site | `Get-CMDevice -Name <name> -Fast -DisableWildcardHandling` | Device object (resource ID, client installed, client version, active, operating system, last logon user). Its last hardware inventory time is the fallback for the Last hardware inventory property. |
-| Site | `Get-CMDevice -Name <pattern> -Fast`, `Get-CMCollectionMember -CollectionId <ID>` | The Device List panel: the devices that match a name pattern or a collection. |
+| Site | `Invoke-CMWmiQuery` on `SMS_CM_RES_COLL_<collection ID>` | The Device List panel: the devices that match a name pattern or a collection. |
 | Site | `Invoke-CMWmiQuery` on `SMS_G_System_WORKSTATION_STATUS` | The last hardware inventory time, as the local clock time of the client. One read serves the Last hardware inventory property and the inventory check. |
 | Site | `Invoke-CMWmiQuery` on `SMS_G_System_ADD_REMOVE_PROGRAMS` and `SMS_G_System_ADD_REMOVE_PROGRAMS_64` | Installed applications from hardware inventory (32-bit and 64-bit). |
 | Site | `Invoke-CMWmiQuery` on `SMS_FullCollectionMembership` | Collection memberships (collection IDs, and `IsDirect` for the membership rule). |
-| Site | `Get-CMDeviceCollection` | Collection names. One call, then a filter. |
-| Site | `Get-CMDeployment` | Deployments targeted at those collections. One call, then a filter. |
-| Site | `Invoke-CMWmiQuery` on `SMS_UpdateComplianceStatus` (all rows of the device, then status 2), then `Get-CMSoftwareUpdate -Fast -IncludeUpgrade` | Updates that the site lists as required for the device. Expired updates are left out. |
+| Site | `Invoke-CMWmiQuery` on `SMS_Collection` | The names of the collections of the device. One query names them by ID. |
+| Site | `Invoke-CMWmiQuery` on `SMS_DeploymentSummary` | Deployments targeted at those collections. One query names the collections. |
+| Site | `Invoke-CMWmiQuery` on `SMS_UpdateComplianceStatus` (all rows of the device, then status 2), then on `SMS_SoftwareUpdate` (100 update IDs for each query) | Updates that the site lists as required for the device. Expired updates are left out. |
 | The device | `Invoke-Command` with one script block | Operating system (caption, version, build, architecture, last boot). Client health (`CcmExec` service state and start mode, client version, assigned site code, current management point, last Hardware Inventory Cycle, last Discovery Data Collection Cycle). Installed applications from the uninstall registry keys (one entry for each key, with the view, the key name and the uninstall strings). Client application policy (`CCM_Application`, for the text report and the JSON export only). Pending updates in the client policy (`CCM_SoftwareUpdate`). For the update verdict: the software update client setting (`CCM_SoftwareUpdatesClientConfig`), the last scan (`CCM_ScanUpdateSourceHistory`), the maintenance windows (`CCM_ServiceWindow`) and the restart state (`CCM_ClientUtilities.DetermineIfRebootPending`). |
 | The device | `Invoke-Command` with one script block (Logs panel) | The log folder of the client (`LogDirectory` of `HKLM\SOFTWARE\Microsoft\CCM\Logging\@Global`, or `CCM\Logs` in the Windows folder), the names, sizes and times of its `.log` and `.lo_` files, and the last lines of one log (`Get-Content -Tail`). The log name goes to the device as an argument and is checked on both sides: one file name, no folder. |
 | The device | `Invoke-Command` with one script block (Cache panel) | `CacheConfig` (location and size) and `CacheInfoEx` (content ID, version, size, reference count, persist setting, last reference, folder) of `root\ccm\SoftMgmtAgent`. |
 
-`Invoke-CMWmiQuery` is a ConfigurationManager cmdlet. The tool uses it only for the four reads that no cmdlet returns: the installed applications of hardware inventory, the collection memberships of the device, the required updates of the device and the last hardware inventory time of the device (for the Last hardware inventory property and the inventory check). See [Data sources](data-sources.md).
+`Invoke-CMWmiQuery` is a ConfigurationManager cmdlet. The tool uses it where no cmdlet returns the data of one device: the installed applications of hardware inventory, the collection memberships, the required updates and the last hardware inventory time. It also uses it where the cmdlet reads more objects than the device needs: the device list, the collection names, the deployments and the update details. See [Data sources](data-sources.md).
 
 Two "last hardware inventory" values exist on purpose. The site value is the last hardware inventory time that the site stored. The device value is the start time of the last Hardware Inventory Cycle on the client. They can differ.
 
 ### What the pages read
 
-**Services**, **Processes**, **Health**, **Baselines**, **Device Details** and **Deployments** read the device over WinRM when you select their list or read button. They change nothing. Each page names its content: see [Documentation](../index.md). After an inspection that read the site, **Collection Variables** also calls `Get-CMDevice`, a `SELECT` on `SMS_FullCollectionMembership` and `Get-CMDeviceCollectionVariable`.
+**Services**, **Processes**, **Health**, **Baselines**, **Device Details**, **Deployments**, **Endpoint Protection** and **App-V 4.6** read the device over WinRM when you select their list or read button. They change nothing. Each page names its content: see [Documentation](../index.md). After an inspection that read the site, **Collection Variables** also calls `Get-CMDevice`, a `SELECT` on `SMS_FullCollectionMembership` and `Get-CMDeviceCollectionVariable`.
 
 ## Read-only design
 
-- The site is read with the `Get-CM*` cmdlets in the table and with `Invoke-CMWmiQuery`. Every `Invoke-CMWmiQuery` call goes through the private function `Invoke-SiteQuery`, which refuses every query that does not start with `SELECT`. No command of the site read creates, changes or removes an object on the site.
+- The site is read with `Get-CMSite`, `Get-CMDevice` and `Invoke-CMWmiQuery`, as in the table. Every `Invoke-CMWmiQuery` call goes through the private function `Invoke-SiteQuery`, which refuses every query that does not start with `SELECT`. No command of the site read creates, changes or removes an object on the site.
 - To use the cmdlets, the tool creates a `CMSite` drive in its own PowerShell session and sets the location to it. After the read, it sets the location back and removes the drive that it created. The drive exists only in the session on this computer.
 - The device is read with `Invoke-Command` and one fixed script block. The block calls `Get-CimInstance` and `Get-ItemProperty` and no write command. It calls one client method, `CCM_ClientUtilities.DetermineIfRebootPending`, which returns the restart state and changes nothing. A test allows this one `Invoke-CimMethod` call in the inspection code and no other.
 - A Pester test parses the module with the PowerShell parser and fails if the module calls a command from a list of state-changing commands. The read-only panels live in `Module/DeviceInspectorPanels.ps1`, and a test of their own parses that file and the text that it sends to the device against the same list, with `Invoke-CimMethod` added. A second test does the same for the window script, and also fails if the window script calls `Invoke-Command`. A third test checks that the site query function refuses a `DELETE` and an `UPDATE` query.
 - The computer name is validated by pattern. The site read uses the name without a domain suffix. Collection IDs from the site are checked against `^[A-Za-z0-9]{8}$` before they are used.
 - The only files the tool writes are its log files, its settings files and the exports that the person names. In an installation of the suite, the shared update check also writes `%LOCALAPPDATA%\AppPackagerSuite\update-check.json`.
-- The tool uses the permissions of the Windows account that runs it. It stores no password.
+- The tool uses the permissions of the Windows account that runs it, or of the [alternate credentials](../core/window.md#use-alternate-credentials). It holds that password in memory only and stores no password.
 
 ## Actions
 
@@ -61,7 +61,7 @@ In the window, only the actions change the device or the site. The actions of th
 - In `Module/DeviceInspectorActions.ps1`, the calls that change state (`Invoke-CimMethod`, `Start-Process`) appear only in the device scripts. `Start-Process` appears only in the application action script block, which runs the installer. A test checks this.
 - The module also holds functions that change a device or the site and have no page in the window. A call from PowerShell has no **Enable Actions** switch and no confirmation. See [Module functions](module-functions.md).
 
-The right-click menus of the Applications, Updates and Collections grids hold the action entries: the Updates menu installs pending updates, the Applications menu uninstalls and repairs applications, and the Collections menu removes and adds a direct membership rule (see [Actions](../core/actions.md)). The collection browser reads the device collections with one `Get-CMDeviceCollection` call.
+The right-click menus of the Applications, Updates and Collections grids hold the action entries: the Updates menu installs pending updates, the Applications menu uninstalls and repairs applications, and the Collections menu removes and adds a direct membership rule (see [Actions](../core/actions.md)). The collection browser reads the device collections with one `SELECT` query on `SMS_Collection`.
 
 The site actions use the ConfigurationManager cmdlets with the site drive, as the site read does. The cmdlets that change the site (`Add-CMDeviceCollectionDirectMembershipRule`, `Remove-CMDeviceCollectionDirectMembershipRule`, `Invoke-CMCollectionUpdate`, `Invoke-CMClientAction`) appear only in the collection change function. A test checks this.
 

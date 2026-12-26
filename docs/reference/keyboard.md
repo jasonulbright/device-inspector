@@ -24,6 +24,7 @@ None.
 | Alt+Left | The window | Goes to the page that you came from. |
 | Tab, Shift+Tab | The window | Moves the focus forward or back. |
 | Space or Enter | A button | Selects the button. On a group header of the sidebar, it collapses or expands the group. |
+| Space or Enter | The account texts of the footer | Opens the credential dialog, or clears the alternate credentials. |
 | Right, Left | A group header of the sidebar | Expands or collapses the group. |
 | Up, Down | A list or a grid | Moves the selection. |
 | Esc | **Options**, a file dialog | Cancels the dialog. |
@@ -32,7 +33,7 @@ None.
 ### Tab order
 
 1. The sidebar, from the top: **Home**, then each group header followed by its pages (a collapsed group shows only the open page), and **Options**.
-2. The Inspect bar: **Inspect**, the device box, the SMS Provider box, **Site Only**, **Export JSON**, **Export HTML**. A button that is off is skipped.
+2. The Inspect bar: **Inspect**, the device box, the SMS Provider box, **Site Only**, **Export JSON**, **Export HTML**, then the connection row: **Connect**, **Disconnect**, **Ping** (when it shows), **Alternate Credentials**, **Recent Devices**, **WinRM Port**, **Use SSL**. A button that is off is skipped.
 3. The open panel: on the Device panel, the action buttons, then the grid.
 4. **Open Log File**, then the log.
 
@@ -42,7 +43,7 @@ The focus shows as a thin white frame on a button. A tooltip shows for the butto
 
 ## Limits
 
-- The Applications filter box and the status list follow the Tab order of the panel.
+- The Applications filter box and the type list follow the Tab order of the panel.
 
 ## Troubleshooting
 
