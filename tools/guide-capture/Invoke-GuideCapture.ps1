@@ -48,8 +48,8 @@
 .PARAMETER UninstallApp
     The name of an application on the lab workstation that the Applications panel lists as an MSI row with the Uninstall entry on,
     for the images of the right-click menu and of the uninstall confirmation. The capture never runs the uninstall: it chooses Cancel.
-    The default is the Microsoft Visual C++ 2022 X86 Minimum Runtime. Name another application when the workstation lists that one as a
-    system component.
+    The default is PowerShell 7-x64, the MSI package of PowerShell 7. Name another application when the workstation does not have it or
+    lists it with no Uninstall entry.
 
 .PARAMETER Minutes
     The time limit of the capture run. A full run takes the time of all pages.
@@ -91,7 +91,7 @@ param(
     [Parameter(Mandatory)][string]$Device,
     [Parameter(Mandatory)][string]$SecondDevice,
     [string]$UnreachableDevice = 'no-such-device',
-    [string]$UninstallApp = 'Microsoft Visual C++ 2022 X86 Minimum Runtime',
+    [string]$UninstallApp = 'PowerShell 7-x64',
     [int]$Minutes = 90,
     [int]$LockWaitMinutes = 90,
     [string[]]$Section,

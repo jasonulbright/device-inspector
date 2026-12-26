@@ -7,6 +7,7 @@ All notable changes to Device Inspector are documented in this file.
 ### Fixed
 
 - The log now tells you to restart the tool after you save a site code in a session that started with no site. Before, the footer showed the site and the log only said that no site is chosen.
+- Use PowerShell 7-x64 as the default application to uninstall in the guide capture. The full capture no longer stops on a system component.
 
 ## [2026.12.26.0037] - 2026-12-26
 

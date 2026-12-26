@@ -191,6 +191,12 @@ Describe 'Capture scripts' {
         }
     }
 
+    It 'defaults UninstallApp to the same application in the command and in the steps' {
+        $cmd = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\guide-capture\Invoke-GuideCapture.ps1'), [ref]$null, [ref]$null)
+        ($cmd.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'UninstallApp' }).DefaultValue.Value | Should -Be 'PowerShell 7-x64'
+        Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\guide-capture\steps-guide.ps1') -Raw | Should -Match "else \{ 'PowerShell 7-x64' \}"
+    }
+
     It 'takes an optional UninstallApp name and hands it to the steps, which use it for the filter and the row' {
         $cmd = Get-Command $script:InvokePath
         $cmd.Parameters.ContainsKey('UninstallApp') | Should -BeTrue
