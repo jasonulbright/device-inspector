@@ -63,9 +63,30 @@ Describe 'Account of an action record' {
         @{ Function = 'Invoke-DeviceInspectorPageCatalogAction'; Target = 'WS01'; Parameter = @{ RunsOn = 'Target' }; Expected = 'alternate' }
         @{ Function = 'Remove-DeviceInspectorSiteDevice'; Target = 'WS01'; Parameter = @{ SiteServer = 'sms01' }; Expected = 'alternate' }
         @{ Function = 'Remove-DeviceInspectorSiteDevice'; Target = 'WS01'; Parameter = @{ SiteServer = 'localhost' }; Expected = 'signed-in' }
+        @{ Function = 'Start-DeviceInspectorTool'; Target = 'localhost'; Parameter = @{ Name = 'ResourceExplorer'; SiteServer = 'sms01' }; Expected = 'alternate' }
+        @{ Function = 'Start-DeviceInspectorTool'; Target = 'WS01'; Parameter = @{ Name = 'ResourceExplorer'; SiteServer = 'localhost' }; Expected = 'signed-in' }
+        @{ Function = 'Start-DeviceInspectorTool'; Target = 'localhost'; Parameter = @{ Name = 'StatusMessageViewer'; SiteServer = 'sms01' }; Expected = 'alternate' }
+        @{ Function = 'Start-DeviceInspectorTool'; Target = 'WS01'; Parameter = @{ Name = 'StatusMessageViewer'; SiteServer = 'localhost' }; Expected = 'signed-in' }
+        @{ Function = 'Start-DeviceInspectorRemoteControl'; Target = 'localhost'; Parameter = @{ SiteServer = 'sms01' }; Expected = 'alternate' }
+        @{ Function = 'Start-DeviceInspectorRemoteControl'; Target = 'WS01'; Parameter = @{ SiteServer = 'localhost' }; Expected = 'alternate' }
+        @{ Function = 'Start-DeviceInspectorRemoteControl'; Target = 'localhost'; Parameter = @{ SiteServer = 'localhost' }; Expected = 'signed-in' }
     ) {
         $want = $(if ($Expected -eq 'alternate') { 'LABX\alt.user' } else { $script:SignedIn })
         Get-DeviceInspectorActionAccount -Function $Function -ComputerName $Target -Parameter $Parameter | Should -Be $want
+    }
+
+    It 'records the SMS Provider account for <Name> when the SMS Provider is <Provider>' -ForEach @(
+        @{ Name = 'ResourceExplorer'; Provider = 'sms01'; Target = 'localhost'; Expected = 'alternate' }
+        @{ Name = 'StatusMessageViewer'; Provider = 'localhost'; Target = 'WS01'; Expected = 'signed-in' }
+    ) {
+        $want = $(if ($Expected -eq 'alternate') { 'LABX\alt.user' } else { $script:SignedIn })
+        (Start-DeviceInspectorTool -Name $Name -ComputerName $Target -SiteServer $Provider -SiteCode 'XYZ' -ResourceId 1 -DryRun).Account | Should -Be $want
+    }
+
+    It 'records the user name of a remote console, with and without a session credential' {
+        (Open-DeviceInspectorRemoteConsole -ComputerName 'WS01' -UserName 'LABX\other.user' -DryRun).Account | Should -Be 'LABX\other.user'
+        $null = Clear-DeviceInspectorSessionCredential
+        (Open-DeviceInspectorRemoteConsole -ComputerName 'WS01' -UserName 'LABX\other.user' -DryRun).Account | Should -Be 'LABX\other.user'
     }
 
     It 'keeps the account of a run for its close line' {

@@ -879,7 +879,10 @@ function Get-DeviceInspectorActionAccount {
     # alternate credential of the session, else the signed-in account. Some actions use the signed-in
     # account also when a credential applies: an action on the files or the programs of this computer,
     # an Intel AMT tool, a tool or a folder of this computer, a local catalog action, and a change of
-    # the site when the SMS Provider is this computer. The result never holds a password.
+    # the site when the SMS Provider is this computer. Resource Explorer and Status Message Viewer
+    # connect to the SMS Provider, so the SMS Provider decides for them. The Remote Control viewer
+    # connects to the device and to the SMS Provider. A remote console that gets a user name uses
+    # that account. The result never holds a password.
     #
     # .PARAMETER Function
     # The function that does the action. Without it, the account of a connection applies.
@@ -888,7 +891,8 @@ function Get-DeviceInspectorActionAccount {
     # The target of the action.
     #
     # .PARAMETER Parameter
-    # The parameters of the action that change the answer: SiteServer, Name, ActionId or RunsOn.
+    # The parameters of the action that change the answer: SiteServer, Name, UserName, ActionId or
+    # RunsOn.
     #
     # .PARAMETER Credential
     # The explicit credential of the action. $null means none.
@@ -907,7 +911,7 @@ function Get-DeviceInspectorActionAccount {
     # .NOTES
     # Positional parameters: none.
     #
-    # Version: 1.0.20261226.0
+    # Version: 1.1.20261226.0
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([string])]
     param (
@@ -918,13 +922,31 @@ function Get-DeviceInspectorActionAccount {
     )
 
     process {
+        # The console asks for the password of this account itself, with or without a session credential.
+        if ($Function -eq 'Open-DeviceInspectorRemoteConsole' -and $Parameter['UserName']) {
+            return [string]$Parameter['UserName']
+        }
         $objCredential = Resolve-InspectorJobCredential -Credential $Credential
         if ($null -ne $objCredential) {
             $boolSignedIn = switch ($Function) {
                 { $_ -in 'Install-DeviceInspectorUpdate', 'Invoke-DeviceInspectorPagePackInstall', 'Export-DeviceInspectorWorkstationReport', 'Copy-DeviceInspectorWorkstationReport' } { $true; break }
-                { $_ -in 'Start-DeviceInspectorTool', 'Open-DeviceInspectorFolder', 'Start-DeviceInspectorRemoteControl', 'Open-DeviceInspectorRemoteConsole' } {
-                    # These start on this computer with the alternate account for network connections only.
-                    ([string]$Parameter['Name'] -like 'Amt*') -or (Test-InspectorLocalComputer -ComputerName $ComputerName)
+                # These start on this computer with the alternate account for network connections only.
+                'Start-DeviceInspectorTool' {
+                    if ([string]$Parameter['Name'] -in 'ResourceExplorer', 'StatusMessageViewer') {
+                        Test-InspectorLocalComputer -ComputerName ([string]$Parameter['SiteServer'])
+                    } else {
+                        ([string]$Parameter['Name'] -like 'Amt*') -or (Test-InspectorLocalComputer -ComputerName $ComputerName)
+                    }
+                    break
+                }
+                'Start-DeviceInspectorRemoteControl' {
+                    # The viewer gets the SMS Provider too, so both computers must be this one.
+                    (Test-InspectorLocalComputer -ComputerName $ComputerName) -and
+                    ((-not $Parameter['SiteServer']) -or (Test-InspectorLocalComputer -ComputerName ([string]$Parameter['SiteServer'])))
+                    break
+                }
+                { $_ -in 'Open-DeviceInspectorFolder', 'Open-DeviceInspectorRemoteConsole' } {
+                    Test-InspectorLocalComputer -ComputerName $ComputerName
                     break
                 }
                 { $_ -in 'Invoke-DeviceInspectorCollectionChange', 'Invoke-DeviceInspectorCollectionBatch', 'Invoke-DeviceInspectorPageCollectionBatch', 'Set-DeviceInspectorReimageMark', 'Invoke-DeviceInspectorPageReimageMark', 'Remove-DeviceInspectorSiteDevice', 'Invoke-DeviceInspectorUserApplicationRequest' } {

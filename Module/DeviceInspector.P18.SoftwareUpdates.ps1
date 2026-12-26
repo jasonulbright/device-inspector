@@ -652,7 +652,7 @@ function Open-DeviceInspectorRemoteConsole {
         $strFile = Join-Path -Path ([System.Environment]::SystemDirectory) -ChildPath 'WindowsPowerShell\v1.0\powershell.exe'
         $strArgument = '-NoExit -NoProfile -Command "{0}"' -f $strCommand
         $hashtableRecord = @{ Action = 'Open remote console'; ComputerName = $ComputerName; DryRun = $DryRun.IsPresent }
-        $hashtableRecord['Account'] = Get-DeviceInspectorActionAccount -Function 'Open-DeviceInspectorRemoteConsole' -ComputerName $ComputerName
+        $hashtableRecord['Account'] = Get-DeviceInspectorActionAccount -Function 'Open-DeviceInspectorRemoteConsole' -ComputerName $ComputerName -Parameter @{ UserName = $UserName }
         if ($DryRun) {
             return New-DeviceInspectorActionRecord @hashtableRecord -Succeeded $true -Summary 'Dry run: no window opened.' -Steps @(('Dry run: would start: powershell.exe {0}' -f $strArgument))
         }

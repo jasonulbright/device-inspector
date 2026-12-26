@@ -361,7 +361,7 @@ function Start-DeviceInspectorRemoteControl {
         $listDetail = New-Object -TypeName 'System.Collections.Generic.List[string]'
         $scriptBlockEnd = {
             param([bool]$boolSucceeded, [string]$strSummary)
-            New-DeviceInspectorActionRecord -Action 'Remote Control' -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) -Account (Get-DeviceInspectorActionAccount -Function 'Start-DeviceInspectorRemoteControl' -ComputerName $ComputerName)
+            New-DeviceInspectorActionRecord -Action 'Remote Control' -ComputerName $ComputerName -DryRun $boolDryRun -Succeeded $boolSucceeded -Summary $strSummary -Steps ([string[]]$listStep.ToArray()) -Detail ([string[]]$listDetail.ToArray()) -Account (Get-DeviceInspectorActionAccount -Function 'Start-DeviceInspectorRemoteControl' -ComputerName $ComputerName -Parameter @{ SiteServer = $SiteServer })
         }
 
         $hashtableStatus = @{ ComputerName = $ComputerName }
