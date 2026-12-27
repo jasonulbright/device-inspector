@@ -12,16 +12,21 @@
 #>
 
 BeforeDiscovery {
+    . "$PSScriptRoot\SourceFiles.ps1"
     $script:Root = Split-Path -Path $PSScriptRoot -Parent
     # One rule set for the path check and the text check. A rule applies to each part of the path, as in .gitignore.
     # A folder rule needs a separator after the name, so that a file with the name of an ignored folder is checked.
     $strSkip = '^[\\/]Lib[\\/][^\\/]+$|[\\/]\.git([\\/]|$)|[\\/](\.claude|node_modules|TestResults|Logs|Reports)[\\/]|\.local\.|\.prefs\.json([\\/]|$)|\.windowstate\.json([\\/]|$)'
     $arrBinary = '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.ico', '.dll', '.exe', '.pdb', '.zip', '.cab', '.msi'
-    $script:Files = @(Get-ChildItem -LiteralPath $script:Root -Recurse -File |
+    $script:Files = @(Get-ChildItem -LiteralPath $script:Root -Recurse -File | Select-SourceFile -Root $script:Root |
             Where-Object { $_.FullName.Substring($script:Root.Length) -notmatch $strSkip } |
             ForEach-Object { @{ Path = $_.FullName; Name = $_.FullName.Substring($script:Root.Length + 1); Binary = ($arrBinary -contains $_.Extension.ToLowerInvariant()) } })
     # An empty list would make no test, and the guard would pass with nothing checked.
     if ($script:Files.Count -lt 100) { throw ('The guard found only {0} files to check below {1}.' -f $script:Files.Count, $script:Root) }
+}
+
+BeforeAll {
+    . "$PSScriptRoot\SourceFiles.ps1"
 }
 
 Describe 'The removed software catalog stays out of the repository' {

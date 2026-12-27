@@ -4,6 +4,10 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep app run output out of the guard tests.
+
 ## [2026.12.26.0038] - 2026-12-26
 
 ## 3 fixes
