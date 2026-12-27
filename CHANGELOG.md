@@ -7,6 +7,7 @@ All notable changes to Device Inspector are documented in this file.
 ### Fixed
 
 - Keep app run output out of the guard tests.
+- Remove test stubs correctly in Windows PowerShell 5.1.
 
 ## [2026.12.26.0038] - 2026-12-26
 

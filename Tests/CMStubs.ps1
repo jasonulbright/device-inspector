@@ -38,5 +38,6 @@ foreach ($strStubName in $script:hashtableStub.Keys) {
 }
 
 # The teardown function holds the stub names as text, so no global variable is needed.
-$strRemoveBody = 'foreach ($strStubName in @({0})) {{ Remove-Item -LiteralPath (''Function:\global:{{0}}'' -f $strStubName) -ErrorAction SilentlyContinue }}; Remove-Item -LiteralPath ''Function:\global:Remove-CMTestStub'' -ErrorAction SilentlyContinue' -f (($script:hashtableStub.Keys | ForEach-Object { "'{0}'" -f $_ }) -join ', ')
+# Remove-Item with a scope name in the path (function:global:Name) removes nothing and gives no error (Q-306).
+$strRemoveBody = 'foreach ($strStubName in @({0})) {{ Remove-Item -LiteralPath (''Function:\{{0}}'' -f $strStubName) -ErrorAction SilentlyContinue }}; Remove-Item -LiteralPath ''Function:\Remove-CMTestStub'' -ErrorAction SilentlyContinue' -f (($script:hashtableStub.Keys | ForEach-Object { "'{0}'" -f $_ }) -join ', ')
 . ([scriptblock]::Create(('function global:Remove-CMTestStub {{ {0} }}' -f $strRemoveBody)))

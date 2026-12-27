@@ -64,6 +64,16 @@ BeforeAll {
     }
 }
 
+Describe 'ConfigMgr test stubs' {
+    It 'removes its stubs, so that a later file or run sees the real cmdlet' {
+        . (Join-Path -Path $PSScriptRoot -ChildPath 'CMStubs.ps1')
+        Test-Path -Path function:Get-CMSite | Should -BeTrue
+        Remove-CMTestStub
+        Test-Path -Path function:Get-CMSite | Should -BeFalse
+        Test-Path -Path function:Remove-CMTestStub | Should -BeFalse
+    }
+}
+
 Describe 'Calls into app functions and SuiteCommon' {
     It 'checks a useful number of named parameters' {
         $script:Checked | Should -BeGreaterThan 100
