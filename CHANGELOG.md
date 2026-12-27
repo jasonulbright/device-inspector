@@ -4,11 +4,15 @@ All notable changes to Device Inspector are documented in this file.
 
 ## [Unreleased]
 
+## [2026.12.26.0038] - 2026-12-26
+
+## 3 fixes
+
 ### Fixed
 
 - Never remove the capture lock of another owner.
-- The log now tells you to restart the tool after you save a site code in a session that started with no site. Before, the footer showed the site and the log only said that no site is chosen.
-- Use PowerShell 7-x64 as the default application to uninstall in the guide capture. The full capture no longer stops on a system component.
+- Tell the user to restart after a site code is saved.
+- Use PowerShell 7-x64 as the default uninstall application in guide captures.
 
 ## [2026.12.26.0037] - 2026-12-26
 
