@@ -78,7 +78,7 @@ The images in `docs/images` come from one command. Run it on a computer with Pow
 
 The credential script sets `$LabCredential`. Keep it outside the repository. The images of the `-SecondDevice` server end with `-server`. `-UnreachableDevice` names a device that does not exist, for the images of an unreachable device. The default is `no-such-device`. The steps are in `tools/guide-capture/steps-guide.ps1` and `tools/guide-capture/steps-console-missing.ps1`.
 
-The images of the uninstall menu need an MSI row with the Uninstall entry on. Add `-UninstallApp` with the name of such an application when the workstation lists the default (Microsoft Visual C++ 2022 X86 Minimum Runtime) as a system component. The capture never runs the uninstall: it chooses **Cancel**.
+The images of the uninstall menu need an MSI row with the Uninstall entry on. The default application is PowerShell 7-x64. Add `-UninstallApp` with the name of another such application when the workstation does not have it. The capture never runs the uninstall: it chooses **Cancel**.
 
 Every image that `README.md` shows is a file of `docs/images`. A README image that is only a copy of a capture image goes in `tools/guide-capture/readme-images.json` (README path to `docs/images` file). After a capture, run `tools/guide-capture/Sync-ReadmeImages.ps1` to copy the images over the README copies. `Tests/Readme.Images.Guard.Tests.ps1` checks that every README image is current.
 
