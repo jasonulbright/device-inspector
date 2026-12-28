@@ -73,11 +73,16 @@ Describe 'Script run and script files' {
 
 Describe 'Device names with a domain' {
     BeforeAll {
+        $script:ownedStubs = @()
         foreach ($strName in 'Get-CMDeviceCollection', 'Get-CMDevice', 'Get-CMDeviceCollectionDirectMembershipRule', 'Get-CMCollectionMember', 'Add-CMDeviceCollectionDirectMembershipRule', 'Remove-CMDeviceCollectionDirectMembershipRule') {
             if (-not (Get-Command -Name $strName -ErrorAction SilentlyContinue)) {
                 Set-Item -Path "function:global:$strName" -Value { [CmdletBinding()] param ($Id, $Name, $CollectionId, $ResourceId, [switch]$Fast, [switch]$DisableWildcardHandling, [switch]$Force) }
+                $script:ownedStubs += $strName
             }
         }
+    }
+    AfterAll {
+        foreach ($strName in $script:ownedStubs) { Remove-Item -LiteralPath "function:$strName" -ErrorAction SilentlyContinue }
     }
     BeforeEach {
         Mock Test-DeviceInspectorConsole { [pscustomobject]@{ Available = $true; Message = '' } }
