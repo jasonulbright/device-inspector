@@ -11,7 +11,7 @@ BeforeAll {
 
 AfterAll {
     Remove-CMTestStub
-    Remove-Item -LiteralPath 'Function:\global:Remove-CMResource' -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath 'Function:\Remove-CMResource' -ErrorAction SilentlyContinue
     Remove-Module -Name DeviceInspectorCommon -Force
 }
 
